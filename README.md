@@ -97,7 +97,7 @@ cd google-colab-mobile
 bash colab-manager.sh
 ```
 
-The menu can check/create a named session, check and mount Google Drive only when it is not already mounted, execute a local Python or Shell file on the remote runtime, switch the selected session name, and stop a runtime after confirmation. The default session name is `google-colab-manager`; override it with `COLAB_SESSION_NAME`.
+The menu can check/create a named session, check and mount Google Drive only when it is not already mounted, package a selected script's project folder (including sibling configuration files), transfer it to the runtime, and execute it as a real remote file. Python scripts run with `__file__` and their project folder as the working directory; Shell scripts run with Bash. Caches, virtual environments, generated outputs, model folders, and large media/model binaries are excluded from the upload. The default upload limit is 32 MB and can be changed with `COLAB_MAX_UPLOAD_MB`. The menu can also switch the selected session name and stop a runtime after confirmation. The default session name is `google-colab-manager`; override it with `COLAB_SESSION_NAME`.
 
 For example:
 
