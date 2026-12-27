@@ -19,7 +19,9 @@
 - [x] Document official Colab v1beta runtime endpoints and OAuth scope
 - [x] Implement HTTP transport, error mapping, runtime/spec models
 - [x] Implement runtime list/get/create/delete and long-running operation polling
-- [x] Native Google Sign-In integration and Colab scope authorization (requires configured OAuth client ID)
+- [x] Native Google Sign-In integration and Colab scope authorization
+- [x] Configure Google Cloud project, Android OAuth client, Web OAuth client, Colab API, scope, and test user
+- [x] Set project Web OAuth Client ID as the default in the Colab build script
 - [x] Connect session UI to the active Google identity
 - [x] Add eligible runtime spec selector and destructive-action confirmation
 
