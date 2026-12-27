@@ -9,6 +9,7 @@
 - [x] Dashboard and feature pages
 - [x] SQLite repositories for account metadata and task records
 - [x] Google Sign-In SDK credential lifecycle (no duplicate app token storage)
+- [x] Save selected Google account before requesting optional Colab API consent, so a canceled scope prompt does not discard the account
 - [x] Persisted appearance preference
 - [x] Android Gradle/manifest/Kotlin activity scaffold
 - [x] Initial widget test source
