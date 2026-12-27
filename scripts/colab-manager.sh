@@ -73,6 +73,7 @@ ensure_session() {
 }
 
 check_drive() {
+  if [[ -n "${TMP_DIR:-}" && -d "$TMP_DIR" ]]; then rm -rf "$TMP_DIR"; fi
   TMP_DIR="$(mktemp -d "${TMPDIR:-$PREFIX/tmp}/colab-manager.XXXXXX")"
   local check_file="$TMP_DIR/check_drive.py"
   local output_file="$TMP_DIR/output.txt"
