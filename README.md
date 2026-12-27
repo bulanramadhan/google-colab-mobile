@@ -38,7 +38,7 @@ The Web client ID can be overridden for another Google Cloud project using `GOOG
 
 ## Build on Google Colab
 
-Use a Colab Linux runtime with Flutter 3.32+, Android SDK, and Java 17 installed. Clone this feature branch, then run:
+Use a Google Colab Linux runtime. The build script automatically provisions Flutter 3.32.8, Java 17 (if missing), Android command-line tools, Android platform 35, and build-tools 35.0.0 when Flutter is not already installed. Clone this feature branch, then run:
 
 ```bash
 git clone --branch feature/android-app-foundation https://github.com/bulanramadhan/google-colab-mobile.git
@@ -46,7 +46,7 @@ cd google-colab-mobile
 bash scripts/build_android.sh debug
 ```
 
-The script uses the configured Web OAuth Client ID by default. It runs dependency resolution, static analysis, tests, builds the debug APK, copies it to `dist/`, and prints its SHA-256 checksum. It creates missing Gradle wrapper files from a temporary Flutter scaffold without replacing the checked-in Android app configuration. No GitHub Actions workflow is required.
+The Termux companion stages the complete repository root when the selected file belongs to a Git/Flutter project, so invoking `scripts/build_android.sh` remotely preserves the expected project layout. The build script uses the configured Web OAuth Client ID by default. It provisions the missing Colab toolchain, resolves dependencies, runs static analysis and tests, builds the debug APK, copies it to `dist/`, and prints its SHA-256 checksum. It creates missing Gradle wrapper files from a temporary Flutter scaffold without replacing the checked-in Android app configuration. No GitHub Actions workflow is required.
 
 For an alternative OAuth project, set the public Web client ID explicitly:
 
