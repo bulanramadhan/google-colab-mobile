@@ -3,6 +3,7 @@
 ## Milestone 1 — Android foundation
 - [x] Optional interactive Termux CLI companion with session and idempotent Drive management
 - [x] Termux execution stages project files and runs Python with `runpy` (`__file__` available) or Shell with Bash
+- [x] Run remote Bash as a subprocess so the Colab Jupyter kernel remains alive and exit status is propagated
 - [x] Flutter application entry point
 - [x] Material 3 light/dark themes and responsive navigation
 - [x] Dashboard and feature pages
