@@ -138,8 +138,11 @@ show_status() {
 
 execute_file() {
   ensure_session || return 1
-  echo
-  read -r -p "Path file Python/Shell di Termux: " file_path
+  local file_path="${1:-}"
+  if [[ -z "$file_path" ]]; then
+    echo
+    read -r -p "Path file Python/Shell di Termux: " file_path
+  fi
   [[ -n "$file_path" ]] || { echo "[ERROR] Path tidak boleh kosong."; return 1; }
   file_path="${file_path/#\~/$HOME}"
   [[ -f "$file_path" ]] || { echo "[ERROR] File tidak ditemukan: $file_path"; return 1; }
@@ -243,6 +246,10 @@ show_help() {
 
 main() {
   require_commands
+  if (($# > 0)); then
+    execute_file "$1"
+    return $?
+  fi
   while true; do
     header
     cat <<'MENU'
