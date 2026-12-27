@@ -253,6 +253,12 @@ else:
         sessionId: runtime.id,
       ));
       await _load();
+      if (!mounted) {
+        log.dispose();
+        completed.dispose();
+        cancelAction.dispose();
+        return;
+      }
 
       dialog = showDialog<void>(
         context: context,
