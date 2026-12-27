@@ -78,3 +78,31 @@ Runtime execution uses the Jupyter server connection information returned by the
 ## Branch policy
 
 Development continues on feature branches. `main` remains the stable release branch and is updated only after implementation, security review, device testing, and release verification.
+
+
+## Run from Termux (optional companion CLI)
+
+The Android app remains standalone and does not depend on Termux. For users who prefer a terminal workflow, this branch also provides an interactive Termux launcher that follows the same practical pattern as a local shell wrapper around the Colab CLI.
+
+Requirements in Termux:
+- Python and the Google Colab CLI installed and authenticated.
+- The `colab` command available in `PATH`.
+- A working Colab CLI session/account.
+
+Clone the feature branch and launch:
+
+```bash
+git clone --branch feature/android-app-foundation https://github.com/bulanramadhan/google-colab-mobile.git
+cd google-colab-mobile
+bash colab-manager.sh
+```
+
+The menu can check/create a named session, check and mount Google Drive only when it is not already mounted, execute a local Python or Shell file on the remote runtime, switch the selected session name, and stop a runtime after confirmation. The default session name is `google-colab-manager`; override it with `COLAB_SESSION_NAME`.
+
+For example:
+
+```bash
+COLAB_SESSION_NAME=anime-enhance bash colab-manager.sh
+```
+
+This CLI is an optional Termux companion, not a requirement for the Android APK. It deliberately uses the installed `colab` CLI instead of embedding or storing Google credentials itself. Runtime command availability follows the installed Colab CLI version; use menu 7 to inspect its help.
