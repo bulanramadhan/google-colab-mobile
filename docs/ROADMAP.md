@@ -10,6 +10,8 @@
 - [x] SQLite repositories for account metadata and task records
 - [x] Google Sign-In SDK credential lifecycle (no duplicate app token storage)
 - [x] Save selected Google account before requesting optional Colab API consent, so a canceled scope prompt does not discard the account
+- [x] Persist Android debug signing keystore on Google Drive and print SHA-1/SHA-256 fingerprints for matching Google OAuth Android client
+- [ ] Verify the Drive-backed debug certificate SHA-1 is registered on the Google Cloud Android OAuth client and confirm multi-account sign-in on device
 - [x] Persisted appearance preference
 - [x] Android Gradle/manifest/Kotlin activity scaffold
 - [x] Initial widget test source
