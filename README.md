@@ -27,14 +27,14 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 Configured Google Cloud project: `fourth-fact-515800-c7`.
 
 - Android package: `com.bulanramadhan.googlecolabmanager`.
-- Android OAuth client: `Colab Manager Android`, registered with the persistent Colab debug keystore SHA-1.
+- Android OAuth client: `Colab Manager Android`, which must contain the SHA-1 printed by `scripts/build_android.sh` for the persistent Drive-backed debug keystore. The build script now creates/restores that keystore at `keystore/debug.keystore` on Google Drive, so fresh Colab VMs use the same signing identity.
 - Web OAuth client: `Colab Manager Web`.
 - Colab API: enabled.
 - OAuth audience: External / Testing, with the owner's Google account added as a test user.
 - Colab scope: `https://www.googleapis.com/auth/colaboratory`.
 - Web OAuth Client ID is a public identifier and is configured as the build script default. No client secret is stored in this repository.
 
-The Web client ID can be overridden for another Google Cloud project using `GOOGLE_SERVER_CLIENT_ID`.
+The Web client ID can be overridden for another Google Cloud project using `GOOGLE_SERVER_CLIENT_ID`. For Android Google Sign-In, the Android OAuth client must match both package name `com.bulanramadhan.googlecolabmanager` and the SHA-1 printed during the build. If account selection returns `GoogleSignInExceptionCode.canceled` immediately after choosing an account, verify this Android client registration and confirm the Web client ID belongs to the same Google Cloud project. The plugin may report configuration errors as cancellation. Do not register the Web client ID as an Android client or vice versa.
 
 ## Build on Google Colab
 
