@@ -155,32 +155,55 @@ execute_file() {
   local archive="$TMP_DIR/project.tar.gz" runner="$TMP_DIR/remote_runner.py" encoded="$TMP_DIR/project.b64"
   local size_mb
   echo "[INFO] Mengemas script dan file pendukung..."
-  python - "$file_path" "$archive" <<'PY'
+  local target_relative="$TMP_DIR/target-relative.txt"
+  python - "$file_path" "$archive" "$target_relative" <<'PY'
 import os, sys, tarfile
 from pathlib import Path
 source = Path(sys.argv[1]).resolve()
-root = source.parent
 archive = Path(sys.argv[2])
-skip_dirs = {".git", ".venv", "venv", "__pycache__", ".cache", ".pytest_cache",
-             ".mypy_cache", ".ruff_cache", "node_modules", "site-packages",
-             "outputs", "output", "downloads", "models", "weights", "checkpoints"}
-skip_suffixes = {".pyc", ".pyo", ".mp4", ".mkv", ".webm", ".mov", ".avi",
-                 ".pt", ".pth", ".ckpt", ".safetensors", ".onnx", ".engine"}
+target_file = Path(sys.argv[3])
+root = source.parent
+for candidate in source.parents:
+    if (candidate / "pubspec.yaml").is_file() and (candidate / "android").is_dir():
+        root = candidate
+        break
+    if (candidate / ".git").exists():
+        root = candidate
+        break
+relative = source.relative_to(root).as_posix()
+target_file.write_text(relative, encoding="utf-8")
+skip_dirs = {
+    ".git", ".venv", "venv", "__pycache__", ".cache", ".pytest_cache",
+    ".mypy_cache", ".ruff_cache", "node_modules", "site-packages",
+    "outputs", "output", "downloads", "models", "weights", "checkpoints",
+    ".dart_tool", ".idea", ".gradle", "build", "dist"
+}
+skip_names = {"local.properties", "key.properties"}
+skip_suffixes = {
+    ".pyc", ".pyo", ".mp4", ".mkv", ".webm", ".mov", ".avi",
+    ".pt", ".pth", ".ckpt", ".safetensors", ".onnx", ".engine",
+    ".jks", ".keystore"
+}
 with tarfile.open(archive, "w:gz") as tar:
     for current, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d not in skip_dirs and not d.startswith(".colab-manager"))
         for name in sorted(files):
             path = Path(current) / name
-            if path.suffix.lower() in skip_suffixes: continue
+            if name in skip_names or path.suffix.lower() in skip_suffixes or path.is_symlink():
+                continue
             try:
                 if path.stat().st_size > 100 * 1024 * 1024:
                     print(f"[SKIP] File besar: {path.relative_to(root)}")
                     continue
-            except OSError: continue
+            except OSError:
+                continue
             tar.add(path, arcname=str(Path(root.name) / path.relative_to(root)), recursive=False)
+expected = f"{root.name}/{relative}"
 with tarfile.open(archive, "r:gz") as tar:
-    if not any(m.name.endswith(source.name) for m in tar.getmembers()):
-        raise SystemExit(f"File utama tidak masuk arsip: {source}")
+    if expected not in tar.getnames():
+        raise SystemExit(f"File utama tidak masuk arsip: {expected}")
+print(f"[INFO] Root proyek: {root}")
+print(f"[INFO] File target: {relative}")
 print(f"[OK] Paket proyek dibuat: {archive.stat().st_size} bytes")
 PY
   size_mb="$(python -c 'import os,sys; print((os.path.getsize(sys.argv[1])+1048575)//1048576)' "$archive")"
@@ -190,26 +213,30 @@ PY
     return 1
   fi
   base64 "$archive" | tr -d '\n' > "$encoded"
-  python - "$encoded" "$runner" "$(basename "$file_path")" "${file_path##*.}" <<'PY'
+  python - "$encoded" "$runner" "$target_relative" "${file_path##*.}" <<'PY'
 import sys
 payload = open(sys.argv[1], encoding="ascii").read()
-filename, extension = sys.argv[3], sys.argv[4]
+relative, extension = sys.argv[3], sys.argv[4]
 with open(sys.argv[2], "w", encoding="utf-8") as f:
-    f.write("import base64, io, os, runpy, subprocess, tarfile\n")
-    f.write("PAYLOAD = " + repr(payload) + "\n")
-    f.write("ROOT = '/content/colab-manager-jobs'\n")
-    f.write("os.makedirs(ROOT, exist_ok=True)\n")
-    f.write("tarfile.open(fileobj=io.BytesIO(base64.b64decode(PAYLOAD)), mode='r:gz').extractall(ROOT)\n")
-    f.write("target = None\n")
-    f.write("for base, dirs, files in os.walk(ROOT):\n")
-    f.write("    if " + repr(filename) + " in files and target is None: target = os.path.join(base, " + repr(filename) + ")\n")
-    f.write("if target is None: raise FileNotFoundError(" + repr(filename) + ")\n")
-    f.write("os.chdir(os.path.dirname(target))\n")
-    f.write("print('[REMOTE] Folder kerja:', os.getcwd(), flush=True)\n")
+    f.write("import base64, io, os, runpy, subprocess, sys, tarfile\\n")
+    f.write("PAYLOAD = " + repr(payload) + "\\n")
+    f.write("ROOT = '/content/colab-manager-jobs'\\n")
+    f.write("os.makedirs(ROOT, exist_ok=True)\\n")
+    f.write("archive = tarfile.open(fileobj=io.BytesIO(base64.b64decode(PAYLOAD)), mode='r:gz')\\n")
+    f.write("members = archive.getmembers()\\n")
+    f.write("for member in members:\\n")
+    f.write("    if os.path.isabs(member.name) or '..' in member.name.split('/') or member.issym() or member.islnk(): raise RuntimeError('Unsafe archive member: ' + member.name)\\n")
+    f.write("archive.extractall(ROOT, members=members)\\n")
+    f.write("target = os.path.abspath(os.path.join(ROOT, " + repr(relative) + "))\\n")
+    f.write("if not os.path.isfile(target): raise FileNotFoundError(target)\\n")
+    f.write("os.chdir(os.path.dirname(target))\\n")
+    f.write("sys.path.insert(0, os.path.dirname(target))\\n")
+    f.write("print('[REMOTE] File target:', target, flush=True)\\n")
+    f.write("print('[REMOTE] Folder kerja:', os.getcwd(), flush=True)\\n")
     if extension == "py":
-        f.write("runpy.run_path(target, run_name='__main__')\n")
+        f.write("runpy.run_path(target, run_name='__main__')\\n")
     else:
-        f.write("raise SystemExit(subprocess.run(['bash', target], cwd=os.path.dirname(target)).returncode)\n")
+        f.write("raise SystemExit(subprocess.run(['bash', target], cwd=os.path.dirname(target)).returncode)\\n")
 PY
   echo "[INFO] Mengirim paket ($size_mb MB), lalu menjalankan sebagai file sungguhan..."
   run_visible colab exec -s "$SESSION_NAME" -f "$runner" --timeout 0
