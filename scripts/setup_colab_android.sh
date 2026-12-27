@@ -11,13 +11,17 @@ FLUTTER_HOME="${FLUTTER_HOME:-/content/flutter}"
 export ANDROID_HOME ANDROID_SDK_ROOT
 mkdir -p "$ANDROID_HOME"
 
-if ! command -v java >/dev/null 2>&1; then
+JAVA_MAJOR=""
+if command -v java >/dev/null 2>&1; then
+  JAVA_MAJOR="$(java -version 2>&1 | awk -F '"' '/version/ { split($2, v, "."); if (v[1] == "1") print v[2]; else print v[1]; exit }')"
+fi
+if [[ -z "$JAVA_MAJOR" || "$JAVA_MAJOR" -lt 17 ]]; then
   echo "[INFO] Installing Java 17..."
   if command -v apt-get >/dev/null 2>&1; then
     apt-get update -qq
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-17-jdk
   else
-    echo "[ERROR] Java is missing and apt-get is unavailable." >&2
+    echo "[ERROR] Java 17+ is required and apt-get is unavailable." >&2
     return 1
   fi
 fi
@@ -44,9 +48,8 @@ if ! command -v flutter >/dev/null 2>&1; then
   export PATH="$FLUTTER_HOME/bin:$PATH"
 fi
 
-if ! command -v sdkmanager >/dev/null 2>&1; then
-  SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-  if [[ ! -x "$SDKMANAGER" ]]; then
+SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+if [[ ! -x "$SDKMANAGER" ]]; then
     echo "[INFO] Installing Android command-line tools..."
     TMP_SDK_DIR="$(mktemp -d)"
     trap 'rm -rf "$TMP_SDK_DIR"' RETURN
@@ -59,9 +62,8 @@ if ! command -v sdkmanager >/dev/null 2>&1; then
     mv "$TMP_SDK_DIR/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
     rm -rf "$TMP_SDK_DIR"
     trap - RETURN
-  fi
-  export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 fi
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 echo "[INFO] Installing Android SDK platform/build tools..."
