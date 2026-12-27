@@ -43,42 +43,42 @@ if [[ "$MODE" == "release" && ! -f android/key.properties ]]; then
 fi
 
 # Google Sign-In Android OAuth validation depends on the exact SHA-1 of the
-# APK signing certificate. Colab VMs are disposable, so persist the debug
-# keystore on mounted Drive and restore it before every debug build.
+# APK signing certificate. Both Android projects share the original keystore
+# created by google-colab-manager; never silently generate a different key.
 if [[ "$MODE" == "debug" ]]; then
   ANDROID_USER_HOME="${ANDROID_USER_HOME:-$HOME/.android}"
   LOCAL_DEBUG_KEYSTORE="$ANDROID_USER_HOME/debug.keystore"
-  DRIVE_KEYSTORE_DIR="/content/drive/MyDrive/colab-projects/google-colab-mobile/keystore"
-  DRIVE_DEBUG_KEYSTORE="$DRIVE_KEYSTORE_DIR/debug.keystore"
-  mkdir -p "$ANDROID_USER_HOME"
+  CANONICAL_DEBUG_KEYSTORE="/content/drive/MyDrive/colab-projects/google-colab-manager/keys/debug.keystore"
+  MIRROR_KEYSTORE_DIR="/content/drive/MyDrive/colab-projects/google-colab-mobile/keystore"
+  MIRROR_DEBUG_KEYSTORE="$MIRROR_KEYSTORE_DIR/debug.keystore"
+  EXPECTED_DEBUG_SHA1="D4:61:2F:51:53:85:01:80:93:93:2D:AB:2F:CE:F5:95:FB:F3:59:6B"
 
-  if [[ -d "/content/drive/MyDrive" ]]; then
-    mkdir -p "$DRIVE_KEYSTORE_DIR"
-    if [[ -f "$DRIVE_DEBUG_KEYSTORE" ]]; then
-      install -m 600 "$DRIVE_DEBUG_KEYSTORE" "$LOCAL_DEBUG_KEYSTORE"
-      echo "[INFO] Restored persistent debug signing key from Google Drive."
-    elif [[ -f "$LOCAL_DEBUG_KEYSTORE" ]]; then
-      install -m 600 "$LOCAL_DEBUG_KEYSTORE" "$DRIVE_DEBUG_KEYSTORE"
-      echo "[INFO] Backed up existing debug signing key to Google Drive."
-    else
-      keytool -genkeypair -v \
-        -keystore "$LOCAL_DEBUG_KEYSTORE" \
-        -storepass android -alias androiddebugkey -keypass android \
-        -dname "CN=Android Debug,O=Android,C=US" \
-        -keyalg RSA -keysize 2048 -validity 10000 >/dev/null 2>&1
-      install -m 600 "$LOCAL_DEBUG_KEYSTORE" "$DRIVE_DEBUG_KEYSTORE"
-      echo "[INFO] Created and persisted a stable debug signing key on Google Drive."
-    fi
-  else
-    echo "[WARN] Google Drive is not mounted. Debug signing key may change on a fresh Colab VM."
+  if [[ ! -d "/content/drive/MyDrive" ]]; then
+    echo "[ERROR] Google Drive belum ter-mount. Build dihentikan agar tidak memakai/membuat keystore berbeda." >&2
+    exit 1
+  fi
+  if [[ ! -f "$CANONICAL_DEBUG_KEYSTORE" ]]; then
+    echo "[ERROR] Keystore utama tidak ditemukan: $CANONICAL_DEBUG_KEYSTORE" >&2
+    echo "        Tidak ada keystore baru yang dibuat. Periksa folder google-colab-manager/keys di Drive." >&2
+    exit 1
+  fi
+
+  mkdir -p "$ANDROID_USER_HOME" "$MIRROR_KEYSTORE_DIR"
+  install -m 600 "$CANONICAL_DEBUG_KEYSTORE" "$LOCAL_DEBUG_KEYSTORE"
+  install -m 600 "$CANONICAL_DEBUG_KEYSTORE" "$MIRROR_DEBUG_KEYSTORE"
+  echo "[INFO] Menggunakan keystore utama dari google-colab-manager."
+
+  DEBUG_CERT_INFO="$(keytool -list -v -keystore "$LOCAL_DEBUG_KEYSTORE" \
+    -storepass android -alias androiddebugkey 2>&1)"
+  if ! grep -Fq "SHA1: $EXPECTED_DEBUG_SHA1" <<< "$DEBUG_CERT_INFO"; then
+    echo "[ERROR] SHA-1 keystore utama tidak sesuai dengan sertifikat Android OAuth yang sudah didaftarkan." >&2
+    grep -E 'SHA1:|SHA256:' <<< "$DEBUG_CERT_INFO" >&2 || true
+    exit 1
   fi
 
   echo "[INFO] Debug signing certificate fingerprints:"
-  keytool -list -v -keystore "$LOCAL_DEBUG_KEYSTORE" \
-    -storepass android -alias androiddebugkey 2>/dev/null \
-    | grep -E 'SHA1:|SHA256:'
-  echo "[INFO] Register the SHA-1 above in Google Cloud > OAuth client ID (Android),"
-  echo "       with package name com.bulanramadhan.googlecolabmanager."
+  grep -E 'SHA1:|SHA256:' <<< "$DEBUG_CERT_INFO"
+  echo "[INFO] SHA-1 cocok dengan Android OAuth client."
 fi
 
 # Generate only the Gradle wrapper files from a temporary Flutter scaffold.
