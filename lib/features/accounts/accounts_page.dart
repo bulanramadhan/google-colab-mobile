@@ -47,11 +47,15 @@ class _AccountsPageState extends State<AccountsPage> {
   }
 
   Future<void> _connectGoogle() async {
-    setState(() { _connecting = true; _error = null; });
+    setState(() {
+      _connecting = true;
+      _error = null;
+    });
+
     try {
+      // Persist the selected Google identity first. Colab consent is a
+      // separate permission step and must not prevent adding the account.
       final user = await _identity.signIn();
-      // Request the Colab API scope while this action is directly user initiated.
-      await _identity.authorizeColab();
       await _repository.saveAccount(
         id: user.id,
         email: user.email,
@@ -59,25 +63,42 @@ class _AccountsPageState extends State<AccountsPage> {
       );
       await _repository.setDefault(user.id);
       await _load();
+
+      String? authorizationWarning;
+      try {
+        await _identity.authorizeColab();
+      } catch (error) {
+        authorizationWarning = error.toString();
+      }
+
       if (mounted) {
+        final message = authorizationWarning == null
+            ? 'Google account connected and Colab authorized: ${user.email}'
+            : 'Account added: ${user.email}. Colab permission was not granted yet. You can retry authorization when using Colab. ($authorizationWarning)';
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Google account connected: ${user.email}')),
+          SnackBar(
+            content: Text(message),
+            duration: const Duration(seconds: 7),
+          ),
         );
       }
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) {
+        setState(() => _error = 'Google sign-in failed: $error');
+      }
     } finally {
       if (mounted) setState(() => _connecting = false);
     }
   }
 
-
   Future<void> _switchAccount(ConnectedAccount target) async {
-    setState(() { _connecting = true; _error = null; });
+    setState(() {
+      _connecting = true;
+      _error = null;
+    });
     try {
       await _identity.signOut();
       final user = await _identity.signIn();
-      await _identity.authorizeColab();
       await _repository.saveAccount(
         id: user.id,
         email: user.email,
@@ -85,14 +106,27 @@ class _AccountsPageState extends State<AccountsPage> {
       );
       await _repository.setDefault(user.id);
       await _load();
+
+      String? authorizationWarning;
+      try {
+        await _identity.authorizeColab();
+      } catch (error) {
+        authorizationWarning = error.toString();
+      }
+
       if (mounted) {
-        final message = user.email == target.email
+        final identityMessage = user.email == target.email
             ? 'Active account: ${user.email}'
             : 'Google selected ${user.email}, not ${target.email}. Active account updated to the selected Google identity.';
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+        final permissionMessage = authorizationWarning == null
+            ? ''
+            : ' Colab permission is still pending: $authorizationWarning';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$identityMessage$permissionMessage')),
+        );
       }
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = 'Google sign-in failed: $error');
     } finally {
       if (mounted) setState(() => _connecting = false);
     }
@@ -136,29 +170,38 @@ class _AccountsPageState extends State<AccountsPage> {
               sliver: SliverList.list(children: [
                 Row(children: [
                   Expanded(
-                    child: Text('Accounts',
-                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            )),
+                    child: Text(
+                      'Accounts',
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
                   ),
                   FilledButton.icon(
                     onPressed: _connecting ? null : _connectGoogle,
                     icon: _connecting
-                        ? const SizedBox(width: 18, height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2))
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
                         : const Icon(Icons.add_rounded),
                     label: const Text('Connect'),
                   ),
                 ]),
                 const SizedBox(height: 8),
                 const Text(
-                  'Connect a Google identity and grant the Colab API permission. Credentials are managed by the Google Sign-In SDK.',
+                  'Connect Google accounts separately. Colab API permission can be granted after the account is added.',
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
-                  Text(_error!, style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                  )),
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ],
                 const SizedBox(height: 18),
               ]),
@@ -196,7 +239,11 @@ class _AccountsPageState extends State<AccountsPage> {
                     return Card(
                       child: ListTile(
                         leading: CircleAvatar(
-                          child: Icon(active ? Icons.verified_user_rounded : Icons.person_rounded),
+                          child: Icon(
+                            active
+                                ? Icons.verified_user_rounded
+                                : Icons.person_rounded,
+                          ),
                         ),
                         title: Text(account.displayName),
                         subtitle: Text(account.email),
@@ -208,12 +255,15 @@ class _AccountsPageState extends State<AccountsPage> {
                             else
                               IconButton(
                                 tooltip: 'Switch to account',
-                                onPressed: _connecting ? null : () => _switchAccount(account),
+                                onPressed: _connecting
+                                    ? null
+                                    : () => _switchAccount(account),
                                 icon: const Icon(Icons.swap_horiz_rounded),
                               ),
                             IconButton(
                               tooltip: 'Remove account',
-                              onPressed: _connecting ? null : () => _remove(account),
+                              onPressed:
+                                  _connecting ? null : () => _remove(account),
                               icon: const Icon(Icons.delete_outline_rounded),
                             ),
                           ],
