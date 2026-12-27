@@ -18,7 +18,8 @@
 - [x] Fix task-runner dialog future type caught by first Colab static-analysis pass
 - [x] Add missing runtime-model import to Colab API test
 - [x] Resolve all analyzer info diagnostics: conditional blocks and async BuildContext guards
-- [ ] Re-run `flutter analyze` and `flutter test` after analyzer fixes
+- [x] Re-run `flutter analyze`: clean; stabilize dashboard widget test so its indeterminate loading indicator does not block test settling
+- [ ] Re-run `flutter test` and verify the APK build
 - [ ] Verify runtime creation, execution, and Drive mount against a real Google account
 - [x] Add repeatable local/Colab APK build script
 - [x] Add automatic Flutter 3.32.8 / Java 17+ / Android SDK 35 bootstrap for fresh Colab runtimes
