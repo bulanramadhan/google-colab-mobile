@@ -177,7 +177,7 @@ target_file.write_text(f"{root.name}/{relative}", encoding="utf-8")
 skip_dirs = {
     ".git", ".venv", "venv", "__pycache__", ".cache", ".pytest_cache",
     ".mypy_cache", ".ruff_cache", "node_modules", "site-packages",
-    "outputs", "output", "downloads", "models", "weights", "checkpoints",
+    "outputs", "output", "downloads", "weights", "checkpoints",
     ".dart_tool", ".idea", ".gradle", "build", "dist"
 }
 skip_names = {"local.properties", "key.properties"}
