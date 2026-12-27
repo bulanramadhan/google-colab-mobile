@@ -218,25 +218,25 @@ import sys
 payload = open(sys.argv[1], encoding="ascii").read()
 relative, extension = sys.argv[3], sys.argv[4]
 with open(sys.argv[2], "w", encoding="utf-8") as f:
-    f.write("import base64, io, os, runpy, subprocess, sys, tarfile\\n")
-    f.write("PAYLOAD = " + repr(payload) + "\\n")
-    f.write("ROOT = '/content/colab-manager-jobs'\\n")
-    f.write("os.makedirs(ROOT, exist_ok=True)\\n")
-    f.write("archive = tarfile.open(fileobj=io.BytesIO(base64.b64decode(PAYLOAD)), mode='r:gz')\\n")
-    f.write("members = archive.getmembers()\\n")
-    f.write("for member in members:\\n")
-    f.write("    if os.path.isabs(member.name) or '..' in member.name.split('/') or member.issym() or member.islnk(): raise RuntimeError('Unsafe archive member: ' + member.name)\\n")
-    f.write("archive.extractall(ROOT, members=members)\\n")
-    f.write("target = os.path.abspath(os.path.join(ROOT, " + repr(relative) + "))\\n")
-    f.write("if not os.path.isfile(target): raise FileNotFoundError(target)\\n")
-    f.write("os.chdir(os.path.dirname(target))\\n")
-    f.write("sys.path.insert(0, os.path.dirname(target))\\n")
-    f.write("print('[REMOTE] File target:', target, flush=True)\\n")
-    f.write("print('[REMOTE] Folder kerja:', os.getcwd(), flush=True)\\n")
+    f.write("import base64, io, os, runpy, subprocess, sys, tarfile\n")
+    f.write("PAYLOAD = " + repr(payload) + "\n")
+    f.write("ROOT = '/content/colab-manager-jobs'\n")
+    f.write("os.makedirs(ROOT, exist_ok=True)\n")
+    f.write("archive = tarfile.open(fileobj=io.BytesIO(base64.b64decode(PAYLOAD)), mode='r:gz')\n")
+    f.write("members = archive.getmembers()\n")
+    f.write("for member in members:\n")
+    f.write("    if os.path.isabs(member.name) or '..' in member.name.split('/') or member.issym() or member.islnk(): raise RuntimeError('Unsafe archive member: ' + member.name)\n")
+    f.write("archive.extractall(ROOT, members=members)\n")
+    f.write("target = os.path.abspath(os.path.join(ROOT, " + repr(relative) + "))\n")
+    f.write("if not os.path.isfile(target): raise FileNotFoundError(target)\n")
+    f.write("os.chdir(os.path.dirname(target))\n")
+    f.write("sys.path.insert(0, os.path.dirname(target))\n")
+    f.write("print('[REMOTE] File target:', target, flush=True)\n")
+    f.write("print('[REMOTE] Folder kerja:', os.getcwd(), flush=True)\n")
     if extension == "py":
-        f.write("runpy.run_path(target, run_name='__main__')\\n")
+        f.write("runpy.run_path(target, run_name='__main__')\n")
     else:
-        f.write("raise SystemExit(subprocess.run(['bash', target], cwd=os.path.dirname(target)).returncode)\\n")
+        f.write("raise SystemExit(subprocess.run(['bash', target], cwd=os.path.dirname(target)).returncode)\n")
 PY
   echo "[INFO] Mengirim paket ($size_mb MB), lalu menjalankan sebagai file sungguhan..."
   run_visible colab exec -s "$SESSION_NAME" -f "$runner" --timeout 0
