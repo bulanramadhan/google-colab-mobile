@@ -29,16 +29,20 @@ class _AccountsPageState extends State<AccountsPage> {
     try {
       await _identity.initialize();
       final accounts = await _repository.listAccounts();
-      if (mounted) setState(() {
-        _accounts = accounts;
-        _loading = false;
-        _error = null;
-      });
+      if (mounted) {
+        setState(() {
+          _accounts = accounts;
+          _loading = false;
+          _error = null;
+        });
+      }
     } catch (error) {
-      if (mounted) setState(() {
-        _error = error.toString();
-        _loading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _error = error.toString();
+          _loading = false;
+        });
+      }
     }
   }
 
