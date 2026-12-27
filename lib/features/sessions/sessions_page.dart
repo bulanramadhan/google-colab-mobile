@@ -43,15 +43,19 @@ class _SessionsPageState extends State<SessionsPage> {
         );
       }
       final runtimes = await _api.listRuntimes();
-      if (mounted) setState(() {
-        _runtimes = runtimes;
-        _loading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _runtimes = runtimes;
+          _loading = false;
+        });
+      }
     } catch (error) {
-      if (mounted) setState(() {
-        _error = error.toString();
-        _loading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _error = error.toString();
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -92,7 +96,7 @@ class _SessionsPageState extends State<SessionsPage> {
           ),
         ),
       );
-      if (selected == null) return;
+      if (!mounted || selected == null) return;
 
       final confirmed = await showDialog<bool>(
         context: context,
