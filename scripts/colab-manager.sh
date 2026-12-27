@@ -193,13 +193,13 @@ MENU
     read -r -p "Pilih menu [0-7]: " choice
     echo
     case "$choice" in
-      1) show_status; pause ;;
-      2) create_session; pause ;;
-      3) mount_drive; pause ;;
-      4) execute_file; pause ;;
-      5) change_session; pause ;;
-      6) stop_session; pause ;;
-      7) show_help; pause ;;
+      1) show_status || true; pause ;;
+      2) create_session || true; pause ;;
+      3) mount_drive || true; pause ;;
+      4) execute_file || true; pause ;;
+      5) change_session || true; pause ;;
+      6) stop_session || true; pause ;;
+      7) show_help || true; pause ;;
       0) echo "[INFO] Keluar."; break ;;
       *) echo "[ERROR] Pilihan tidak valid."; pause ;;
     esac
