@@ -53,22 +53,26 @@ class _DashboardPageState extends State<DashboardPage> {
       if (token != null) {
         sessions = (await _api.listRuntimes()).length;
       }
-      if (mounted) setState(() {
-        _accountCount = accounts.length;
-        _sessionCount = sessions;
-        _runningTasks = tasks.where((task) => task.state == TaskState.running).length;
-        _connected = token != null;
-        _connectionMessage = token == null
-            ? 'Connect a Google account and grant Colab permission to manage runtimes.'
-            : 'Connected to the official Colab API. Runtime data is live.';
-        _loading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _accountCount = accounts.length;
+          _sessionCount = sessions;
+          _runningTasks = tasks.where((task) => task.state == TaskState.running).length;
+          _connected = token != null;
+          _connectionMessage = token == null
+              ? 'Connect a Google account and grant Colab permission to manage runtimes.'
+              : 'Connected to the official Colab API. Runtime data is live.';
+          _loading = false;
+        });
+      }
     } catch (error) {
-      if (mounted) setState(() {
-        _connected = false;
-        _connectionMessage = error.toString();
-        _loading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _connected = false;
+          _connectionMessage = error.toString();
+          _loading = false;
+        });
+      }
     }
   }
 
