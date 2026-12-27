@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_colab_mobile/core/models/colab_runtime.dart';
 import 'package:google_colab_mobile/core/services/colab_api_client.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
