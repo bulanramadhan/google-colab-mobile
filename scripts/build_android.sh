@@ -18,7 +18,17 @@ esac
 cd "$ROOT"
 
 if ! command -v flutter >/dev/null 2>&1; then
-  echo "[ERROR] Flutter SDK is not installed or not in PATH." >&2
+  echo "[INFO] Flutter belum tersedia. Menyiapkan toolchain Colab..."
+  # This script is primarily intended for a fresh Google Colab Linux runtime.
+  # Existing local Flutter installations are left untouched.
+  if [[ -f "$ROOT/scripts/setup_colab_android.sh" ]]; then
+    # shellcheck source=scripts/setup_colab_android.sh
+    source "$ROOT/scripts/setup_colab_android.sh"
+  fi
+fi
+
+if ! command -v flutter >/dev/null 2>&1; then
+  echo "[ERROR] Flutter SDK tetap tidak tersedia setelah bootstrap." >&2
   exit 1
 fi
 
