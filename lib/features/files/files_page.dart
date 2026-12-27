@@ -154,6 +154,7 @@ else:
     else:
         print('GOOGLE_DRIVE_MOUNT_NOT_CONFIRMED')
 """);
+      if (!mounted) return;
 
       dialog = showDialog<void>(
         context: context,
