@@ -171,7 +171,7 @@ for candidate in source.parents:
         root = candidate
         break
 relative = source.relative_to(root).as_posix()
-target_file.write_text(relative, encoding="utf-8")
+target_file.write_text(f"{root.name}/{relative}", encoding="utf-8")
 skip_dirs = {
     ".git", ".venv", "venv", "__pycache__", ".cache", ".pytest_cache",
     ".mypy_cache", ".ruff_cache", "node_modules", "site-packages",
