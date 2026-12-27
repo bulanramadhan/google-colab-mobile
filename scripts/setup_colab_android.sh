@@ -48,6 +48,14 @@ if ! command -v flutter >/dev/null 2>&1; then
   export PATH="$FLUTTER_HOME/bin:$PATH"
 fi
 
+# Colab may unpack Flutter under a directory whose owner differs from the
+# notebook process. Git then refuses Flutter SDK commands with dubious
+# ownership; trust only this explicitly configured SDK directory.
+if command -v git >/dev/null 2>&1 && [[ -d "$FLUTTER_HOME" ]]; then
+  FLUTTER_GIT_DIR="$(cd "$FLUTTER_HOME" && pwd -P)"
+  git config --global --add safe.directory "$FLUTTER_GIT_DIR"
+fi
+
 SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 if [[ ! -x "$SDKMANAGER" ]]; then
     echo "[INFO] Installing Android command-line tools..."
