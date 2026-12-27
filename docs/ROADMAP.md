@@ -1,0 +1,44 @@
+# Development roadmap
+
+## Milestone 1 — Android foundation
+- [x] Flutter application entry point
+- [x] Material 3 light/dark themes and responsive navigation
+- [x] Dashboard and feature pages
+- [x] SQLite repositories for account metadata and task records
+- [x] Google Sign-In SDK credential lifecycle (no duplicate app token storage)
+- [x] Persisted appearance preference
+- [x] Android Gradle/manifest/Kotlin activity scaffold
+- [x] Initial widget test source
+- [x] Add script to generate missing Gradle wrapper files without overwriting Android app configuration
+- [ ] Run `flutter pub get`, `flutter analyze`, and `flutter test`
+- [ ] Verify runtime creation, execution, and Drive mount against a real Google account
+- [x] Add repeatable local/Colab APK build script
+- [ ] Run build script and install debug APK on a device
+
+## Milestone 2 — Official Colab API
+- [x] Document official Colab v1beta runtime endpoints and OAuth scope
+- [x] Implement HTTP transport, error mapping, runtime/spec models
+- [x] Implement runtime list/get/create/delete and long-running operation polling
+- [x] Native Google Sign-In integration and Colab scope authorization (requires configured OAuth client ID)
+- [x] Connect session UI to the active Google identity
+- [x] Add eligible runtime spec selector and destructive-action confirmation
+
+## Milestone 3 — Runtime interaction
+- [x] Refresh runtime proxy credentials before each remote execution
+- [x] Jupyter kernel creation and WebSocket execution transport
+- [x] Persist selected local script copies inside app support storage
+- [x] Remote Drive browser with directory listing, folder creation, file upload, download, and delete
+- [x] Streaming stdout/stderr and persisted task states
+- [x] Mark stale running tasks as interrupted after app restart
+- [x] User-initiated remote task cancellation via Jupyter kernel interrupt
+- [x] Idempotent Drive mount flow and interactive Jupyter stdin prompt handling
+- [x] Configurable auto-mount check before every remote task
+
+## Milestone 4 — Quality and release
+- [ ] Local persistence migration tests
+- [x] API and remote Drive service unit tests with mocked HTTP
+- [ ] OAuth and token security audit
+- [ ] Device testing on Android
+- [x] Optional local release keystore configuration and ignored template
+- [ ] Configure a user-owned keystore and build signed APK
+- [ ] Release notes and merge release-ready branch into main

@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+MODE="${1:-debug}"
+
+case "$MODE" in
+  debug|release) ;;
+  *)
+    echo "Usage: $0 [debug|release]" >&2
+    exit 2
+    ;;
+esac
+
+cd "$ROOT"
+
+if ! command -v flutter >/dev/null 2>&1; then
+  echo "[ERROR] Flutter SDK is not installed or not in PATH." >&2
+  exit 1
+fi
+
+if [[ -z "${GOOGLE_SERVER_CLIENT_ID:-}" ]]; then
+  echo "[ERROR] Set GOOGLE_SERVER_CLIENT_ID to your Google OAuth Web client ID." >&2
+  exit 1
+fi
+
+if [[ "$MODE" == "release" && ! -f android/key.properties ]]; then
+  echo "[ERROR] Release build requires android/key.properties. Copy android/key.properties.example and configure your private keystore." >&2
+  exit 1
+fi
+
+# Generate only the Gradle wrapper files from a temporary Flutter scaffold.
+# This avoids overwriting the app's checked-in Android configuration.
+if [[ ! -f android/gradle/wrapper/gradle-wrapper.jar || ! -f android/gradlew ]]; then
+  echo "[INFO] Generating Gradle wrapper from Flutter templates..."
+  TMP_DIR="$(mktemp -d)"
+  trap 'rm -rf "$TMP_DIR"' EXIT
+  flutter create \
+    --platforms=android \
+    --org com.bulanramadhan \
+    --project-name wrapper_seed \
+    "$TMP_DIR/wrapper_seed" >/dev/null
+  install -D -m 755 "$TMP_DIR/wrapper_seed/android/gradlew" android/gradlew
+  install -D -m 644 "$TMP_DIR/wrapper_seed/android/gradle/wrapper/gradle-wrapper.jar" android/gradle/wrapper/gradle-wrapper.jar
+  chmod +x android/gradlew
+  rm -rf "$TMP_DIR"
+  trap - EXIT
+fi
+
+echo "[INFO] Flutter version:"
+flutter --version
+
+echo "[INFO] Resolving Dart/Flutter dependencies..."
+flutter pub get
+
+echo "[INFO] Running static analysis..."
+flutter analyze
+
+echo "[INFO] Running tests..."
+flutter test
+
+echo "[INFO] Building $MODE APK..."
+flutter build apk "--$MODE" \
+  --dart-define="GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID"
+
+VERSION="$(awk '$1 == "version:" { print $2; exit }' pubspec.yaml)"
+mkdir -p dist
+OUTPUT="dist/GoogleColabManager-${VERSION}-${MODE}.apk"
+cp "build/app/outputs/flutter-apk/app-${MODE}.apk" "$OUTPUT"
+
+echo
+echo "[SUCCESS] APK created:"
+echo "$OUTPUT"
+sha256sum "$OUTPUT"
