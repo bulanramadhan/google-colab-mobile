@@ -21,14 +21,21 @@
 - [x] Re-run `flutter analyze`: clean; stabilize dashboard widget test for its indeterminate loading indicator and duplicate Sessions labels
 - [x] Re-run `flutter analyze`: clean; stabilize widget test assertions
 - [x] Fix Android build toolchain: pin JDK 17 and NDK 27.0.12077973
-- [ ] Re-run `flutter test` and verify the APK build
+- [ ] Verify Flutter test suite output from the successful build run
 - [ ] Verify runtime creation, execution, and Drive mount against a real Google account
 - [x] Add repeatable local/Colab APK build script
 - [x] Add automatic Flutter 3.32.8 / Java 17+ / Android SDK 35 bootstrap for fresh Colab runtimes
 - [x] Stage the complete Flutter repository and forward build mode arguments from Termux to Colab
 - [x] Copy generated APK and SHA-256 checksum to mounted Google Drive
-- [ ] Execute `bash scripts/build_android.sh debug`, resolve build/test errors, and verify the APK
+- [x] Execute debug APK build successfully in Colab; APK generated and copied to Google Drive
 - [ ] Install debug APK on a device
+
+### Latest verified debug build
+- Version: `0.1.0+1`
+- Artifact: `dist/GoogleColabManager-0.1.0+1-debug.apk`
+- SHA-256: `91e950e3b16b17cfcdb4015cd68a5537131f3f0960717f328ad6b4ca1b181b57`
+- Drive: `/content/drive/MyDrive/colab-projects/google-colab-mobile/builds/GoogleColabManager-0.1.0+1-debug.apk`
+- Remote exit code: `0`
 
 ## Milestone 2 — Official Colab API
 - [x] Document official Colab v1beta runtime endpoints and OAuth scope
