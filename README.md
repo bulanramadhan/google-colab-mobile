@@ -105,4 +105,10 @@ For example:
 COLAB_SESSION_NAME=anime-enhance bash colab-manager.sh
 ```
 
+To run a script directly without opening the menu:
+
+```bash
+bash colab-manager.sh /data/data/com.termux/files/home/path/to/script.py
+```
+
 This CLI is an optional Termux companion, not a requirement for the Android APK. It deliberately uses the installed `colab` CLI instead of embedding or storing Google credentials itself. Runtime command availability follows the installed Colab CLI version; use menu 7 to inspect its help.
