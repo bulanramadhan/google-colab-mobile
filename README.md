@@ -2,7 +2,7 @@
 
 Standalone Android application for managing Google Colab accounts, runtimes, Google Drive workflows, and remote tasks.
 
-> **Development status:** Early implementation. Native Google identity, official Colab runtime REST operations, Jupyter kernel execution, and an idempotent Drive mount flow have been implemented in code. Real-account and device verification, OAuth project configuration, and a verified APK build are still pending.
+> **Development status:** Core implementation is committed on `feature/android-app-foundation`. Google Cloud OAuth setup has been configured by the project owner. Flutter analysis, automated tests, real-account verification, Android build, and device verification are still pending; this is not yet a release APK.
 
 ## Features in this branch
 
@@ -19,45 +19,50 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 
 - Flutter 3.32 or newer (Dart 3.8+).
 - Android SDK and Java 17.
-- A Google Cloud project with the Colab API enabled.
+- Google Cloud project with the Colab API enabled.
 - Android OAuth client registration and a Web application OAuth client ID.
 
 ## Google OAuth setup
 
-1. In Google Cloud Console, enable the **Colab API** for the project.
-2. Configure the OAuth consent screen, add the Colab scope `https://www.googleapis.com/auth/colaboratory`, and add test users while the app is in testing.
-3. Get the debug signing SHA-1 with `keytool -list -v -alias androiddebugkey -keystore ~/.android/debug.keystore -storepass android -keypass android`.
-4. Create an Android OAuth client for package `com.bulanramadhan.googlecolabmanager` using the signing certificate SHA-1.
-5. Create or configure a Web application OAuth client. The Google Sign-In Android SDK requires this Web client ID as `serverClientId` when no `google-services.json` is used.
-6. Supply the Web client ID at build time; never put a client secret in the app:
+Configured Google Cloud project: `fourth-fact-515800-c7`.
+
+- Android package: `com.bulanramadhan.googlecolabmanager`.
+- Android OAuth client: `Colab Manager Android`, registered with the persistent Colab debug keystore SHA-1.
+- Web OAuth client: `Colab Manager Web`.
+- Colab API: enabled.
+- OAuth audience: External / Testing, with the owner's Google account added as a test user.
+- Colab scope: `https://www.googleapis.com/auth/colaboratory`.
+- Web OAuth Client ID is a public identifier and is configured as the build script default. No client secret is stored in this repository.
+
+The Web client ID can be overridden for another Google Cloud project using `GOOGLE_SERVER_CLIENT_ID`.
+
+## Build on Google Colab
+
+Use a Colab Linux runtime with Flutter 3.32+, Android SDK, and Java 17 installed. Clone this feature branch, then run:
 
 ```bash
-flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=YOUR_WEB_CLIENT_ID
+git clone --branch feature/android-app-foundation https://github.com/bulanramadhan/google-colab-mobile.git
+cd google-colab-mobile
+bash scripts/build_android.sh debug
 ```
 
-Or run the repeatable build script on a Linux/Colab environment with Flutter and Android SDK installed:
+The script uses the configured Web OAuth Client ID by default. It runs dependency resolution, static analysis, tests, builds the debug APK, copies it to `dist/`, and prints its SHA-256 checksum. It creates missing Gradle wrapper files from a temporary Flutter scaffold without replacing the checked-in Android app configuration. No GitHub Actions workflow is required.
+
+For an alternative OAuth project, set the public Web client ID explicitly:
 
 ```bash
 GOOGLE_SERVER_CLIENT_ID=YOUR_WEB_CLIENT_ID bash scripts/build_android.sh debug
-# Signed release (requires android/key.properties):
-GOOGLE_SERVER_CLIENT_ID=YOUR_WEB_CLIENT_ID bash scripts/build_android.sh release
 ```
 
-The script runs dependency resolution, static analysis, tests, builds the APK, and copies it to `dist/`. It creates missing Gradle wrapper files from a temporary Flutter scaffold without replacing the checked-in Android app configuration. No GitHub Actions workflow is required.
+A signed release build additionally requires a private upload keystore and `android/key.properties`. Copy `android/key.properties.example` to that local file and fill in the keystore path and passwords. Both the properties file and keystore are ignored by Git; never commit signing credentials. Register the release signing SHA-1 in Google Cloud before testing release sign-in.
 
-For a release build, use the same define with `flutter build apk --release`. The Android OAuth registration must include the actual release signing SHA-1 as well as the debug SHA-1 used during development.
-
-Create a private upload keystore and copy `android/key.properties.example` to `android/key.properties`. Fill in the local keystore path and passwords; both the properties file and keystore are ignored by Git. Never commit signing credentials.
-
-The app requests `https://www.googleapis.com/auth/colaboratory` for Colab runtime operations. Google may require OAuth verification before broad public distribution.
-
-## Build
+## Build locally
 
 ```bash
 flutter pub get
 flutter analyze
 flutter test
-flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=YOUR_WEB_CLIENT_ID
+flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=447491041204-7rjftjddm6ej2t5apcuat5neh8n93ooa.apps.googleusercontent.com
 ```
 
 Android platform scaffold is checked in. If Flutter reports missing wrapper/platform metadata, regenerate the Android platform files using the Flutter SDK and review the diff before committing.
