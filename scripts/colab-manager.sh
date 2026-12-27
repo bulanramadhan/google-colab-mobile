@@ -8,6 +8,7 @@ SESSION_NAME="${COLAB_SESSION_NAME:-google-colab-manager}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 TMP_DIR=""
+MAX_ARCHIVE_MB="${COLAB_MAX_UPLOAD_MB:-32}"
 DEFAULT_REMOTE_DIR="/content/drive/MyDrive"
 
 cleanup() {
@@ -34,7 +35,7 @@ pause() {
 
 require_commands() {
   local missing=() name
-  for name in colab python; do
+  for name in colab python tar base64; do
     command -v "$name" >/dev/null 2>&1 || missing+=("$name")
   done
   if (("${#missing[@]}" > 0)); then
@@ -140,14 +141,14 @@ execute_file() {
   echo
   read -r -p "Path file Python/Shell di Termux: " file_path
   [[ -n "$file_path" ]] || { echo "[ERROR] Path tidak boleh kosong."; return 1; }
-  file_path="\${file_path/#\~/$HOME}"
+  file_path="${file_path/#\~/$HOME}"
   [[ -f "$file_path" ]] || { echo "[ERROR] File tidak ditemukan: $file_path"; return 1; }
-  case "\${file_path##*.}" in py|sh) ;; *) echo "[ERROR] Hanya file .py dan .sh yang didukung."; return 1 ;; esac
+  case "${file_path##*.}" in py|sh) ;; *) echo "[ERROR] Hanya file .py dan .sh yang didukung."; return 1 ;; esac
 
   # Otomatis cek/mount Drive, paketkan folder proyek, lalu jalankan file remote.
   mount_drive || return 1
-  [[ -n "\${TMP_DIR:-}" && -d "$TMP_DIR" ]] && rm -rf "$TMP_DIR"
-  TMP_DIR="$(mktemp -d "\${TMPDIR:-$PREFIX/tmp}/colab-manager-run.XXXXXX")"
+  [[ -n "${TMP_DIR:-}" && -d "$TMP_DIR" ]] && rm -rf "$TMP_DIR"
+  TMP_DIR="$(mktemp -d "${TMPDIR:-$PREFIX/tmp}/colab-manager-run.XXXXXX")"
   local archive="$TMP_DIR/project.tar.gz" runner="$TMP_DIR/remote_runner.py" encoded="$TMP_DIR/project.b64"
   local size_mb
   echo "[INFO] Mengemas script dan file pendukung..."
@@ -186,7 +187,7 @@ PY
     return 1
   fi
   base64 "$archive" | tr -d '\n' > "$encoded"
-  python - "$encoded" "$runner" "$(basename "$file_path")" "\${file_path##*.}" <<'PY'
+  python - "$encoded" "$runner" "$(basename "$file_path")" "${file_path##*.}" <<'PY'
 import sys
 payload = open(sys.argv[1], encoding="ascii").read()
 filename, extension = sys.argv[3], sys.argv[4]
@@ -195,7 +196,7 @@ with open(sys.argv[2], "w", encoding="utf-8") as f:
     f.write("PAYLOAD = " + repr(payload) + "\n")
     f.write("ROOT = '/content/colab-manager-jobs'\n")
     f.write("os.makedirs(ROOT, exist_ok=True)\n")
-    f.write("tarfile.open(fileobj=io.BytesIO(base64.b64decode(PAYLOAD)), mode='r:gz').extractall(ROOT, filter='data')\n")
+    f.write("tarfile.open(fileobj=io.BytesIO(base64.b64decode(PAYLOAD)), mode='r:gz').extractall(ROOT)\n")
     f.write("target = None\n")
     f.write("for base, dirs, files in os.walk(ROOT):\n")
     f.write("    if " + repr(filename) + " in files and target is None: target = os.path.join(base, " + repr(filename) + ")\n")
