@@ -15,7 +15,11 @@
 - [ ] Run `flutter pub get`, `flutter analyze`, and `flutter test`
 - [ ] Verify runtime creation, execution, and Drive mount against a real Google account
 - [x] Add repeatable local/Colab APK build script
-- [ ] Run build script and install debug APK on a device
+- [x] Add automatic Flutter 3.32.8 / Java 17+ / Android SDK 35 bootstrap for fresh Colab runtimes
+- [x] Stage the complete Flutter repository and forward build mode arguments from Termux to Colab
+- [x] Copy generated APK and SHA-256 checksum to mounted Google Drive
+- [ ] Execute `bash scripts/build_android.sh debug`, resolve build/test errors, and verify the APK
+- [ ] Install debug APK on a device
 
 ## Milestone 2 — Official Colab API
 - [x] Document official Colab v1beta runtime endpoints and OAuth scope
