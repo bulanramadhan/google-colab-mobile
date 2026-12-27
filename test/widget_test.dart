@@ -17,6 +17,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Google Colab Manager'), findsOneWidget);
     expect(find.text('Workspace overview'), findsOneWidget);
-    expect(find.text('Sessions'), findsOneWidget);
+    expect(find.text('Sessions'), findsNWidgets(2));
   });
 }
