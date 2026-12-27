@@ -114,7 +114,7 @@ class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
       type: FileType.any,
       withData: true,
     );
-    if (result == null || result.files.isEmpty) return;
+    if (!mounted || result == null || result.files.isEmpty) return;
     final file = result.files.single;
     final bytes = file.bytes;
     if (bytes == null) {
