@@ -218,7 +218,10 @@ PY
   python - "$encoded" "$runner" "$target_relative" "${file_path##*.}" "${file_args[@]}" <<'PY'
 import json, sys
 payload = open(sys.argv[1], encoding="ascii").read()
-relative, extension = sys.argv[3], sys.argv[4]
+relative = open(sys.argv[3], encoding="utf-8").read().strip()
+if not relative or relative.startswith("/") or ".." in relative.split("/"):
+    raise SystemExit(f"Invalid remote target path: {relative!r}")
+extension = sys.argv[4]
 script_args = sys.argv[5:]
 with open(sys.argv[2], "w", encoding="utf-8") as f:
     f.write("import base64, io, os, runpy, subprocess, sys, tarfile\n")
@@ -230,7 +233,7 @@ with open(sys.argv[2], "w", encoding="utf-8") as f:
     f.write("members = archive.getmembers()\n")
     f.write("for member in members:\n")
     f.write("    if os.path.isabs(member.name) or '..' in member.name.split('/') or member.issym() or member.islnk(): raise RuntimeError('Unsafe archive member: ' + member.name)\n")
-    f.write("archive.extractall(ROOT, members=members)\n")
+    f.write("archive.extractall(ROOT, members=members, filter='data')\n")
     f.write("target = os.path.abspath(os.path.join(ROOT, " + repr(relative) + "))\n")
     f.write("if not os.path.isfile(target): raise FileNotFoundError(target)\n")
     f.write("os.chdir(os.path.dirname(target))\n")
