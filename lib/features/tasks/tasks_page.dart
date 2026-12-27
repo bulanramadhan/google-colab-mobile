@@ -244,7 +244,7 @@ else:
     final completed = ValueNotifier<bool>(false);
     final cancelAction = ValueNotifier<Future<void> Function()?>(null);
     var cancelRequested = false;
-    Future<void?>? dialog;
+    Future<void>? dialog;
     try {
       await _repository.save(_withState(
         task,
