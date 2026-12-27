@@ -245,11 +245,11 @@ with open(sys.argv[2], "w", encoding="utf-8") as f:
         f.write("runpy.run_path(target, run_name='__main__')\n")
     else:
         f.write("print('[REMOTE] Menjalankan Bash script sebagai subprocess (kernel tetap hidup)...', flush=True)\n")
-        f.write("process = subprocess.Popen(['bash', target] + SCRIPT_ARGS, env=os.environ.copy(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)\\n")
-        f.write("for output_line in process.stdout: print(output_line, end='', flush=True)\\n")
-        f.write("return_code = process.wait()\\n")
-        f.write("print('[REMOTE] Bash exit code:', return_code, flush=True)\\n")
-        f.write("if return_code != 0: raise SystemExit(return_code)\\n")
+        f.write("process = subprocess.Popen(['bash', target] + SCRIPT_ARGS, env=os.environ.copy(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)\n")
+        f.write("for output_line in process.stdout: print(output_line, end='', flush=True)\n")
+        f.write("return_code = process.wait()\n")
+        f.write("print('[REMOTE] Bash exit code:', return_code, flush=True)\n")
+        f.write("if return_code != 0: raise SystemExit(return_code)\n")
 PY
   echo "[INFO] Mengirim paket ($size_mb MB), lalu menjalankan sebagai file sungguhan..."
   run_visible colab exec -s "$SESSION_NAME" -f "$runner" --timeout 0
