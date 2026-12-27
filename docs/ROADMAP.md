@@ -13,7 +13,10 @@
 - [x] Android Gradle/manifest/Kotlin activity scaffold
 - [x] Initial widget test source
 - [x] Add script to generate missing Gradle wrapper files without overwriting Android app configuration
-- [ ] Run `flutter pub get`, `flutter analyze`, and `flutter test`
+- [x] Fix Colab staging filter so `lib/core/models/` is included in transferred Flutter source
+- [x] Connect persisted theme preference to MaterialApp and AppShell settings controls
+- [x] Fix task-runner dialog future type caught by first Colab static-analysis pass
+- [ ] Re-run `flutter analyze` and `flutter test` after source-staging fixes
 - [ ] Verify runtime creation, execution, and Drive mount against a real Google account
 - [x] Add repeatable local/Colab APK build script
 - [x] Add automatic Flutter 3.32.8 / Java 17+ / Android SDK 35 bootstrap for fresh Colab runtimes
