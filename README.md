@@ -105,10 +105,18 @@ For example:
 COLAB_SESSION_NAME=anime-enhance bash colab-manager.sh
 ```
 
-To run a script directly without opening the menu:
+To run a script directly without opening the menu (including arguments):
 
 ```bash
 bash colab-manager.sh /data/data/com.termux/files/home/path/to/script.py
 ```
+
+To build the Android debug APK from Termux through the Colab session:
+
+```bash
+bash colab-manager.sh scripts/build_android.sh debug
+```
+
+The launcher transfers the complete repository to Colab, preserves the target path and forwards `debug` to the remote build script. The APK is produced in the remote repository's `dist/` directory.
 
 This CLI is an optional Termux companion, not a requirement for the Android APK. It deliberately uses the installed `colab` CLI instead of embedding or storing Google credentials itself. Runtime command availability follows the installed Colab CLI version; use menu 7 to inspect its help.
