@@ -42,6 +42,45 @@ if [[ "$MODE" == "release" && ! -f android/key.properties ]]; then
   exit 1
 fi
 
+# Google Sign-In Android OAuth validation depends on the exact SHA-1 of the
+# APK signing certificate. Colab VMs are disposable, so persist the debug
+# keystore on mounted Drive and restore it before every debug build.
+if [[ "$MODE" == "debug" ]]; then
+  ANDROID_USER_HOME="${ANDROID_USER_HOME:-$HOME/.android}"
+  LOCAL_DEBUG_KEYSTORE="$ANDROID_USER_HOME/debug.keystore"
+  DRIVE_KEYSTORE_DIR="/content/drive/MyDrive/colab-projects/google-colab-mobile/keystore"
+  DRIVE_DEBUG_KEYSTORE="$DRIVE_KEYSTORE_DIR/debug.keystore"
+  mkdir -p "$ANDROID_USER_HOME"
+
+  if [[ -d "/content/drive/MyDrive" ]]; then
+    mkdir -p "$DRIVE_KEYSTORE_DIR"
+    if [[ -f "$DRIVE_DEBUG_KEYSTORE" ]]; then
+      install -m 600 "$DRIVE_DEBUG_KEYSTORE" "$LOCAL_DEBUG_KEYSTORE"
+      echo "[INFO] Restored persistent debug signing key from Google Drive."
+    elif [[ -f "$LOCAL_DEBUG_KEYSTORE" ]]; then
+      install -m 600 "$LOCAL_DEBUG_KEYSTORE" "$DRIVE_DEBUG_KEYSTORE"
+      echo "[INFO] Backed up existing debug signing key to Google Drive."
+    else
+      keytool -genkeypair -v \
+        -keystore "$LOCAL_DEBUG_KEYSTORE" \
+        -storepass android -alias androiddebugkey -keypass android \
+        -dname "CN=Android Debug,O=Android,C=US" \
+        -keyalg RSA -keysize 2048 -validity 10000 >/dev/null 2>&1
+      install -m 600 "$LOCAL_DEBUG_KEYSTORE" "$DRIVE_DEBUG_KEYSTORE"
+      echo "[INFO] Created and persisted a stable debug signing key on Google Drive."
+    fi
+  else
+    echo "[WARN] Google Drive is not mounted. Debug signing key may change on a fresh Colab VM."
+  fi
+
+  echo "[INFO] Debug signing certificate fingerprints:"
+  keytool -list -v -keystore "$LOCAL_DEBUG_KEYSTORE" \
+    -storepass android -alias androiddebugkey 2>/dev/null \
+    | grep -E 'SHA1:|SHA256:'
+  echo "[INFO] Register the SHA-1 above in Google Cloud > OAuth client ID (Android),"
+  echo "       with package name com.bulanramadhan.googlecolabmanager."
+fi
+
 # Generate only the Gradle wrapper files from a temporary Flutter scaffold.
 # This avoids overwriting the app's checked-in Android configuration.
 if [[ ! -f android/gradle/wrapper/gradle-wrapper.jar || ! -f android/gradlew ]]; then
