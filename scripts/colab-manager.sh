@@ -244,7 +244,8 @@ with open(sys.argv[2], "w", encoding="utf-8") as f:
         f.write("sys.argv = [target] + SCRIPT_ARGS\n")
         f.write("runpy.run_path(target, run_name='__main__')\n")
     else:
-        f.write("raise SystemExit(subprocess.run(['bash', target] + SCRIPT_ARGS, cwd=os.path.dirname(target)).returncode)\n")
+        f.write("print('[REMOTE] Menjalankan Bash script dengan proses utama...', flush=True)\n")
+    f.write("os.execvpe('bash', ['bash', target] + SCRIPT_ARGS, os.environ.copy())\n")
 PY
   echo "[INFO] Mengirim paket ($size_mb MB), lalu menjalankan sebagai file sungguhan..."
   run_visible colab exec -s "$SESSION_NAME" -f "$runner" --timeout 0
