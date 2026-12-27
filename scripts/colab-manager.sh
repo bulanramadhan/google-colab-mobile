@@ -215,6 +215,44 @@ PY
   run_visible colab exec -s "$SESSION_NAME" -f "$runner" --timeout 0
 }
 
+
+debug_execution() {
+  ensure_session || return 1
+  local fixture_dir
+  fixture_dir="$(mktemp -d "${TMPDIR:-$PREFIX/tmp}/colab-manager-debug.XXXXXX")"
+  mkdir -p "$fixture_dir/config"
+  cat > "$fixture_dir/config/default.json" <<'JSON'
+{"debug_fixture": true, "purpose": "verify real remote file execution"}
+JSON
+  cat > "$fixture_dir/debug_probe.py" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+script_path = Path(__file__).resolve()
+config_path = script_path.parent / "config" / "default.json"
+assert script_path.is_file(), f"__file__ is invalid: {__file__!r}"
+assert config_path.is_file(), f"Missing sibling config: {config_path}"
+config = json.loads(config_path.read_text(encoding="utf-8"))
+assert config.get("debug_fixture") is True, config
+print("DEBUG_PYTHON_VERSION=" + sys.version.split()[0], flush=True)
+print("DEBUG_FILE=" + str(script_path), flush=True)
+print("DEBUG_CONFIG=OK", flush=True)
+print("DEBUG_CWD=" + str(Path.cwd()), flush=True)
+print("COLAB_MANAGER_DEBUG=PASS", flush=True)
+PY
+  echo "[INFO] Menjalankan probe sementara. Tidak ada script pengguna yang dijalankan."
+  local result=0
+  if execute_file "$fixture_dir/debug_probe.py"; then
+    echo "[OK] Uji eksekusi file remote berhasil."
+  else
+    result=$?
+    echo "[ERROR] Uji eksekusi gagal (exit $result)."
+  fi
+  rm -rf "$fixture_dir"
+  return "$result"
+}
+
 change_session() {
   echo
   read -r -p "Nama session baru: " new_name
@@ -260,10 +298,11 @@ main() {
   5. Ganti nama session aktif
   6. Hentikan session
   7. Bantuan perintah Colab
+  8. Debug / uji eksekusi (tanpa menjalankan file pengguna)
   0. Keluar
 MENU
     echo
-    read -r -p "Pilih menu [0-7]: " choice
+    read -r -p "Pilih menu [0-8]: " choice
     echo
     case "$choice" in
       1) show_status || true; pause ;;
@@ -273,6 +312,7 @@ MENU
       5) change_session || true; pause ;;
       6) stop_session || true; pause ;;
       7) show_help || true; pause ;;
+      8) debug_execution || true; pause ;;
       0) echo "[INFO] Keluar."; break ;;
       *) echo "[ERROR] Pilihan tidak valid."; pause ;;
     esac
