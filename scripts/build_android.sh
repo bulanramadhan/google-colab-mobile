@@ -3,6 +3,9 @@ set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MODE="${1:-debug}"
+# Public OAuth Web client ID. Override only when building against another
+# Google Cloud project; this value is not a client secret.
+GOOGLE_SERVER_CLIENT_ID="${GOOGLE_SERVER_CLIENT_ID:-447491041204-7rjftjddm6ej2t5apcuat5neh8n93ooa.apps.googleusercontent.com}"
 
 case "$MODE" in
   debug|release) ;;
@@ -19,8 +22,8 @@ if ! command -v flutter >/dev/null 2>&1; then
   exit 1
 fi
 
-if [[ -z "${GOOGLE_SERVER_CLIENT_ID:-}" ]]; then
-  echo "[ERROR] Set GOOGLE_SERVER_CLIENT_ID to your Google OAuth Web client ID." >&2
+if [[ -z "$GOOGLE_SERVER_CLIENT_ID" ]]; then
+  echo "[ERROR] Google OAuth Web client ID is missing." >&2
   exit 1
 fi
 
