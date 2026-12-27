@@ -19,6 +19,8 @@
 - [x] Add missing runtime-model import to Colab API test
 - [x] Resolve all analyzer info diagnostics: conditional blocks and async BuildContext guards
 - [x] Re-run `flutter analyze`: clean; stabilize dashboard widget test for its indeterminate loading indicator and duplicate Sessions labels
+- [x] Re-run `flutter analyze`: clean; stabilize widget test assertions
+- [x] Fix Android build toolchain: pin JDK 17 and NDK 27.0.12077973
 - [ ] Re-run `flutter test` and verify the APK build
 - [ ] Verify runtime creation, execution, and Drive mount against a real Google account
 - [x] Add repeatable local/Colab APK build script
