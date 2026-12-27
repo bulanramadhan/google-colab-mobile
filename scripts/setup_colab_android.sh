@@ -11,25 +11,24 @@ FLUTTER_HOME="${FLUTTER_HOME:-/content/flutter}"
 export ANDROID_HOME ANDROID_SDK_ROOT
 mkdir -p "$ANDROID_HOME"
 
-JAVA_MAJOR=""
-if command -v java >/dev/null 2>&1; then
-  JAVA_MAJOR="$(java -version 2>&1 | awk -F '"' '/version/ { split($2, v, "."); if (v[1] == "1") print v[2]; else print v[1]; exit }')"
-fi
-if [[ -z "$JAVA_MAJOR" || "$JAVA_MAJOR" -lt 17 ]]; then
-  echo "[INFO] Installing Java 17..."
+# Pin the build to JDK 17. Colab images may default to JDK 21, which
+# can trigger Android Gradle JdkImageTransform failures on this toolchain.
+JAVA17_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
+if [[ ! -x "$JAVA17_HOME/bin/java" ]]; then
+  echo "[INFO] Installing OpenJDK 17 for a reproducible Android build..."
   if command -v apt-get >/dev/null 2>&1; then
     apt-get update -qq
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-17-jdk
   else
-    echo "[ERROR] Java 17+ is required and apt-get is unavailable." >&2
+    echo "[ERROR] OpenJDK 17 is required and apt-get is unavailable." >&2
     return 1
   fi
 fi
-
-if [[ -z "${JAVA_HOME:-}" ]]; then
-  JAVA_BIN="$(readlink -f "$(command -v java)")"
-  export JAVA_HOME="$(dirname "$(dirname "$JAVA_BIN")")"
+if [[ ! -x "$JAVA17_HOME/bin/java" ]]; then
+  echo "[ERROR] OpenJDK 17 installation did not provide $JAVA17_HOME/bin/java." >&2
+  return 1
 fi
+export JAVA_HOME="$JAVA17_HOME"
 export PATH="$JAVA_HOME/bin:$PATH"
 
 if ! command -v flutter >/dev/null 2>&1; then
@@ -77,7 +76,7 @@ export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin
 echo "[INFO] Installing Android SDK platform/build tools..."
 yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
 sdkmanager --sdk_root="$ANDROID_HOME" \
-  "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+  "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973"
 
 flutter config --no-analytics --android-sdk "$ANDROID_HOME" >/dev/null
 yes | flutter doctor --android-licenses >/dev/null || true
