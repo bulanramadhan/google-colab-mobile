@@ -84,4 +84,17 @@ cp "build/app/outputs/flutter-apk/app-${MODE}.apk" "$OUTPUT"
 echo
 echo "[SUCCESS] APK created:"
 echo "$OUTPUT"
-sha256sum "$OUTPUT"
+sha256sum "$OUTPUT" | tee "$OUTPUT.sha256"
+
+# The Termux launcher mounts Drive before remote execution. Copy the APK there
+# so it remains accessible after the Colab runtime is reset.
+DRIVE_ARTIFACT_DIR="${COLAB_ARTIFACT_DIR:-/content/drive/MyDrive/colab-projects/google-colab-mobile/builds}"
+if [[ -d "/content/drive/MyDrive" ]]; then
+  mkdir -p "$DRIVE_ARTIFACT_DIR"
+  cp "$OUTPUT" "$DRIVE_ARTIFACT_DIR/"
+  cp "$OUTPUT.sha256" "$DRIVE_ARTIFACT_DIR/"
+  echo "[SUCCESS] Drive backup:"
+  echo "$DRIVE_ARTIFACT_DIR/$(basename "$OUTPUT")"
+else
+  echo "[WARN] Google Drive tidak ter-mount; APK hanya tersedia di dist/ runtime."
+fi
