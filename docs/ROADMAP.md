@@ -1,6 +1,7 @@
 # Development roadmap
 
 ## Milestone 1 — Android foundation
+- [x] Optional interactive Termux CLI companion with session and idempotent Drive management
 - [x] Flutter application entry point
 - [x] Material 3 light/dark themes and responsive navigation
 - [x] Dashboard and feature pages
