@@ -283,7 +283,11 @@ class _ProjectsPageState extends State<ProjectsPage> {
                     enabled: !_busy,
                     onSelected: (value) {
                       if (value == 'new') {
-                        _createProject();
+                        // Wait for the popup route to finish closing before
+                        // opening the project creation dialog.
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted) _createProject();
+                        });
                       } else if (value == 'clone') {
                         _cloneProject();
                       } else {
