@@ -36,12 +36,12 @@ class GoogleIdentityService {
   /// Initializes Google Sign-In and restores its SDK-managed identity once.
   /// Saved account profiles alone are not authentication credentials.
   Future<GoogleSignInAccount?> initialize() async {
-    if (_initialized) return _user;
     final pending = _initializing;
     if (pending != null) {
       await pending;
       return _user;
     }
+    if (_initialized) return _user;
     final completer = Completer<void>();
     _initializing = completer.future;
     try {
@@ -58,10 +58,15 @@ class GoogleIdentityService {
       // is the supported lightweight Credential Manager flow; it may present
       // Google's minimal account UI, but must not require an app-level
       // Reconnect action when the previous Google session is still valid.
-      final attempt = _google.attemptLightweightAuthentication();
-      if (attempt != null) {
-        final restored = await attempt;
-        if (restored != null) _remember(restored);
+      try {
+        final attempt = _google.attemptLightweightAuthentication();
+        if (attempt != null) {
+          final restored = await attempt;
+          if (restored != null) _remember(restored);
+        }
+      } catch (_) {
+        // A canceled or unavailable lightweight restore must not prevent the
+        // app from loading saved account profiles and local projects.
       }
     } finally {
       completer.complete();
