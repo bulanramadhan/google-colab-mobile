@@ -9,6 +9,7 @@ import '../../core/models/project_record.dart';
 import '../../core/repositories/project_repository.dart';
 import '../../core/services/project_files_service.dart';
 import 'project_editor_page.dart';
+import 'local_execution_page.dart';
 import '../tasks/tasks_page.dart';
 
 class ProjectsPage extends StatefulWidget {
@@ -680,18 +681,50 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
     }
   }
 
-  Future<void> _runEntry(File file) async {
+  Future<void> _runEntry(File file, {String? selectedMode}) async {
     if (!_isRunnable(file)) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Only Python (.py) and Jupyter Notebook (.ipynb) files can run on Colab.')),
-        );
-      }
+      _message('Only Python (.py) and Jupyter Notebook (.ipynb) files are executable.');
       return;
     }
-    await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => TasksPage(initialScriptFile: file),
-    ));
+    final mode = selectedMode ?? await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Wrap(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+              child: Text(
+                'Execute ${p.basename(file.path)}',
+                style: Theme.of(sheetContext).textTheme.titleMedium,
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.phone_android_rounded),
+              title: const Text('Run locally'),
+              subtitle: const Text('Use the Python runtime embedded in this app'),
+              onTap: () => Navigator.pop(sheetContext, 'local'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.cloud_outlined),
+              title: const Text('Run on Colab'),
+              subtitle: const Text('Choose one of your active Google Colab runtimes'),
+              onTap: () => Navigator.pop(sheetContext, 'colab'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || mode == null) return;
+    if (mode == 'local') {
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => LocalExecutionPage(file: file),
+      ));
+    } else if (mode == 'colab') {
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => TasksPage(initialScriptFile: file),
+      ));
+    }
   }
 
   Future<void> _openEntry(FileSystemEntity entity) async {
@@ -722,12 +755,18 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
               title: Text(p.basename(entity.path), maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Text(isFolder ? 'Folder' : (file != null && _isRunnable(file) ? 'Runnable script' : 'File')),
             ),
-            if (file != null && _isRunnable(file))
+            if (file != null && _isRunnable(file)) ...[
               ListTile(
-                leading: const Icon(Icons.play_arrow_rounded),
-                title: const Text('Execute on Colab'),
-                onTap: () => Navigator.pop(sheetContext, 'run'),
+                leading: const Icon(Icons.phone_android_rounded),
+                title: const Text('Execute locally'),
+                onTap: () => Navigator.pop(sheetContext, 'run_local'),
               ),
+              ListTile(
+                leading: const Icon(Icons.cloud_outlined),
+                title: const Text('Execute on Colab'),
+                onTap: () => Navigator.pop(sheetContext, 'run_colab'),
+              ),
+            ],
             if (file != null)
               ListTile(
                 leading: const Icon(Icons.edit_outlined),
@@ -750,8 +789,11 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
     );
     if (!mounted || action == null) return;
     switch (action) {
-      case 'run':
-        if (file != null) await _runEntry(file);
+      case 'run_local':
+        if (file != null) await _runEntry(file, selectedMode: 'local');
+        break;
+      case 'run_colab':
+        if (file != null) await _runEntry(file, selectedMode: 'colab');
         break;
       case 'edit':
         if (file != null) await _editEntry(file);
