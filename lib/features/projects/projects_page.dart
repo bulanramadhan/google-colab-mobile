@@ -677,7 +677,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
     try {
       final selection = await FilePicker.platform.pickFiles(
         allowMultiple: true,
-        withData: true,
+        withData: false,
         type: FileType.any,
       );
       if (selection == null || selection.files.isEmpty || !mounted) return;
@@ -689,7 +689,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
         try {
           final name = p.basename(picked.name);
           if (name.isEmpty || name == '.' || name == '..' ||
-              name.contains('/') || name.contains('\\\\')) {
+              name.contains('/') || name.contains(String.fromCharCode(92))) {
             skipped++;
             continue;
           }
