@@ -718,7 +718,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
     if (!mounted || mode == null) return;
     if (mode == 'local') {
       await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => LocalExecutionPage(file: file),
+        builder: (_) => LocalExecutionPage(file: file, projectRoot: widget.project.rootPath),
       ));
     } else if (mode == 'colab') {
       await Navigator.of(context).push(MaterialPageRoute(
