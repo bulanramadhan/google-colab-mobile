@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Provision Flutter, Java 17 and Android SDK on a fresh Colab/Linux VM."""
 from __future__ import annotations
-import os, shutil, subprocess, sys, tarfile, tempfile, urllib.request, zipfile
+import os, shutil, stat, subprocess, sys, tarfile, tempfile, urllib.request, zipfile
 from pathlib import Path
 
 FLUTTER_VERSION = os.environ.get("COLAB_FLUTTER_VERSION", "3.32.8")
@@ -75,7 +75,33 @@ def ensure_android_sdk(env: dict[str, str]) -> None:
             shutil.move(str(extracted), str(target))
     if not sdkmanager.is_file():
         raise RuntimeError(f"sdkmanager tidak ditemukan: {sdkmanager}")
-    sdk_bin = str(ANDROID_HOME / "cmdline-tools/latest/bin")
+
+    # ZIP extraction and Drive-backed SDK caches can lose Unix executable bits.
+    # Restore execute permission for every Unix launcher in cmdline-tools/bin
+    # before invoking sdkmanager (and before Flutter discovers the SDK).
+    sdk_bin_path = ANDROID_HOME / "cmdline-tools/latest/bin"
+    for launcher in sdk_bin_path.iterdir():
+        if not launcher.is_file():
+            continue
+        try:
+            with launcher.open("rb") as stream:
+                has_shebang = stream.read(2) == b"#!"
+            if has_shebang:
+                launcher.chmod(
+                    launcher.stat().st_mode
+                    | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH
+                )
+        except OSError as error:
+            raise RuntimeError(
+                f"Tidak dapat memperbaiki izin executable {launcher}: {error}"
+            ) from error
+
+    if not os.access(sdkmanager, os.X_OK):
+        raise RuntimeError(
+            f"sdkmanager masih tidak executable setelah perbaikan izin: {sdkmanager}"
+        )
+
+    sdk_bin = str(sdk_bin_path)
     env["ANDROID_HOME"] = str(ANDROID_HOME)
     env["ANDROID_SDK_ROOT"] = str(ANDROID_HOME)
     env["PATH"] = os.pathsep.join([sdk_bin, str(ANDROID_HOME / "platform-tools"), env.get("PATH", "")])
