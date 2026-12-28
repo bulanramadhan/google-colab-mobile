@@ -88,6 +88,9 @@ class _TasksPageState extends State<TasksPage> {
     if (bytes.isEmpty) {
       throw const FormatException('The script is empty.');
     }
+    if (extension == 'ipynb') {
+      JupyterExecutionService.buildNotebookExecutionCode(bytes);
+    }
     final id = const Uuid().v4();
     final support = await getApplicationSupportDirectory();
     final scriptsDirectory = Directory(p.join(support.path, 'scripts'));
@@ -513,8 +516,11 @@ else:
     try {
       if (!await source.exists()) throw const FileSystemException('The project script no longer exists.');
       final extension = p.extension(source.path).replaceFirst('.', '').toLowerCase();
-      if (extension != 'py' && extension != 'sh') {
+      if (extension != 'py' && extension != 'ipynb') {
         throw const FormatException('Only .py and .ipynb files can run on Colab.');
+      }
+      if (extension == 'ipynb') {
+        JupyterExecutionService.buildNotebookExecutionCode(await source.readAsBytes());
       }
       final support = await getApplicationSupportDirectory();
       final scriptsDirectory = Directory(p.join(support.path, 'scripts'));
@@ -805,7 +811,7 @@ else:
                       child: ListTile(
                         onTap: () => _showTaskLog(task),
                         leading: CircleAvatar(
-                          child: Icon(Icons.code_rounded),
+                          child: Icon(task.scriptType == 'ipynb' ? Icons.menu_book_rounded : Icons.code_rounded),
                         ),
                         title: Text(task.title,
                             maxLines: 1, overflow: TextOverflow.ellipsis),
