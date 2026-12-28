@@ -82,8 +82,8 @@ class _TasksPageState extends State<TasksPage> {
     String? source,
   }) async {
     final extension = p.extension(name).replaceFirst('.', '').toLowerCase();
-    if (extension != 'py' && extension != 'sh') {
-      throw const FormatException('Only .py and .sh scripts are supported.');
+    if (extension != 'py' && extension != 'ipynb') {
+      throw const FormatException('Only .py and .ipynb files are supported.');
     }
     if (bytes.isEmpty) {
       throw const FormatException('The script is empty.');
@@ -110,7 +110,7 @@ class _TasksPageState extends State<TasksPage> {
   Future<void> _addUploadedScript() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ['py', 'sh'],
+      allowedExtensions: ['py', 'ipynb'],
       withData: true,
     );
     if (result == null) {
@@ -290,10 +290,10 @@ class _TasksPageState extends State<TasksPage> {
             .where((item) {
               final path = item['path'] as String? ?? '';
               final ext = p.extension(path).toLowerCase();
-              return item['type'] == 'blob' && (ext == '.py' || ext == '.sh') &&
+              return item['type'] == 'blob' && (ext == '.py' || ext == '.ipynb') &&
                   (requestedPath == null || path.startsWith(requestedPath));
             }).toList();
-        if (entries.isEmpty) throw const FormatException('No .py or .sh files found in this repository/path.');
+        if (entries.isEmpty) throw const FormatException('No .py or .ipynb files found in this repository/path.');
         if (!mounted) {
           return;
         }
@@ -364,7 +364,7 @@ class _TasksPageState extends State<TasksPage> {
             ListTile(
               leading: const Icon(Icons.edit_note_rounded),
               title: const Text('Write script manually'),
-              subtitle: const Text('Create a Python or Bash script in the editor'),
+              subtitle: const Text('Create a Python script in the editor'),
               onTap: () {
                 Navigator.pop(context);
                 _addManualScript();
@@ -514,7 +514,7 @@ else:
       if (!await source.exists()) throw const FileSystemException('The project script no longer exists.');
       final extension = p.extension(source.path).replaceFirst('.', '').toLowerCase();
       if (extension != 'py' && extension != 'sh') {
-        throw const FormatException('Only .py and .sh scripts can run on Colab.');
+        throw const FormatException('Only .py and .ipynb files can run on Colab.');
       }
       final support = await getApplicationSupportDirectory();
       final scriptsDirectory = Directory(p.join(support.path, 'scripts'));
@@ -759,7 +759,7 @@ else:
                 ]),
                 const SizedBox(height: 8),
                 const Text(
-                  'Run Python or shell scripts on a selected Colab runtime. Output is streamed from the remote Jupyter kernel.',
+                  'Run Python scripts and Jupyter notebooks on a selected Colab runtime. Output is streamed from the remote Jupyter kernel.',
                 ),
                 const SizedBox(height: 18),
               ]),
@@ -804,9 +804,7 @@ else:
                       child: ListTile(
                         onTap: () => _showTaskLog(task),
                         leading: CircleAvatar(
-                          child: Icon(task.scriptType == 'py'
-                              ? Icons.code_rounded
-                              : Icons.terminal_rounded),
+                          child: Icon(Icons.code_rounded),
                         ),
                         title: Text(task.title,
                             maxLines: 1, overflow: TextOverflow.ellipsis),
