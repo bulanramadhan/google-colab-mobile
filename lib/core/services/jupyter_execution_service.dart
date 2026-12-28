@@ -22,7 +22,7 @@ class RemoteExecutionResult {
   final String? exitStatus;
 }
 
-/// Executes a local .py or .sh file inside a Colab Jupyter kernel.
+/// Executes a local Python script or Jupyter notebook inside a Colab kernel.
 class JupyterExecutionService {
   JupyterExecutionService({
     required ColabApiClient colabApi,
@@ -45,8 +45,8 @@ class JupyterExecutionService {
       throw FileSystemException('The selected script no longer exists.', localPath);
     }
     final extension = p.extension(localPath).toLowerCase();
-    if (extension != '.py' && extension != '.sh') {
-      throw ArgumentError('Only Python (.py) and shell (.sh) scripts are supported.');
+    if (extension != '.py' && extension != '.ipynb') {
+      throw ArgumentError('Only Python (.py) and Jupyter Notebook (.ipynb) files are supported.');
     }
 
     // Refresh connectionInfo before connecting; proxy credentials are short-lived.
@@ -61,8 +61,8 @@ class JupyterExecutionService {
     final encoded = base64Encode(scriptBytes);
     final scriptName = jsonEncode(p.basename(localPath));
     final code = extension == '.py'
-        ? "import base64 as _b\n_src = _b.b64decode('$encoded').decode('utf-8-sig')\nexec(compile(_src, $scriptName, 'exec'), {'__name__': '__main__', '__file__': $scriptName})"
-        : "import base64 as _b, subprocess as _sp, sys as _sys\n_src = _b.b64decode('$encoded').decode('utf-8-sig')\n_r = _sp.run(['bash', '-lc', _src], capture_output=True, text=True)\nif _r.stdout: print(_r.stdout, end='')\nif _r.stderr: print(_r.stderr, end='', file=_sys.stderr)\nif _r.returncode: raise RuntimeError('Shell script exited with code %s' % _r.returncode)";
+        ? "import base64 as _b\\n_src = _b.b64decode('$encoded').decode('utf-8-sig')\\nexec(compile(_src, $scriptName, 'exec'), {'__name__': '__main__', '__file__': $scriptName})"
+        : _buildNotebookCode(encoded, scriptName);
 
     final headers = {
       'X-Colab-Runtime-Proxy-Token': proxyToken,
@@ -268,6 +268,33 @@ class JupyterExecutionService {
         }
       }
     }
+  }
+
+  static String _buildNotebookCode(String encoded, String notebookName) {
+    return '''
+import base64 as _b, json as _json
+_nb = _json.loads(_b.b64decode('$encoded').decode('utf-8-sig'))
+_cells = _nb.get('cells')
+if not isinstance(_cells, list):
+    raise ValueError('Invalid notebook: missing cells array.')
+_ip = get_ipython()
+for _index, _cell in enumerate(_cells, start=1):
+    if not isinstance(_cell, dict) or _cell.get('cell_type') != 'code':
+        continue
+    _source = _cell.get('source', '')
+    if isinstance(_source, list):
+        _source = ''.join(_source)
+    if not isinstance(_source, str):
+        raise ValueError('Invalid source in notebook cell %s.' % _index)
+    if not _source.strip():
+        continue
+    print('\\n[Notebook cell %s]' % _index)
+    _result = _ip.run_cell(_source, store_history=False)
+    if _result.error_before_exec is not None:
+        raise _result.error_before_exec
+    if _result.error_in_exec is not None:
+        raise _result.error_in_exec
+''';
   }
 
   void close() => _http.close();
