@@ -56,27 +56,39 @@ class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
     try {
       final entries = await _files.listDirectory(widget.runtime, _path);
       entries.sort((a, b) {
-        if (a.isDirectory != b.isDirectory) return a.isDirectory ? -1 : 1;
+        if (a.isDirectory != b.isDirectory) {
+          return a.isDirectory ? -1 : 1;
+        }
         return a.name.toLowerCase().compareTo(b.name.toLowerCase());
       });
-      if (mounted) setState(() { _entries = entries; _loading = false; });
+      if (mounted) {
+        setState(() { _entries = entries; _loading = false; });
+      }
     } catch (error) {
-      if (mounted) setState(() { _error = error.toString(); _loading = false; });
+      if (mounted) {
+        setState(() { _error = error.toString(); _loading = false; });
+      }
     }
   }
 
   Future<void> _openFolder(ColabFileEntry entry) async {
-    if (!entry.isDirectory) return;
+    if (!entry.isDirectory) {
+      return;
+    }
     setState(() => _path = entry.path);
     await _load();
   }
 
   Future<void> _goParent() async {
-    if (_path == _root) return;
+    if (_path == _root) {
+      return;
+    }
     final segments = _path.split('/');
     segments.removeLast();
     final parent = segments.join('/');
-    if (parent != _root && !parent.startsWith('$_root/')) return;
+    if (parent != _root && !parent.startsWith('$_root/')) {
+      return;
+    }
     setState(() => _path = parent);
     await _load();
   }
@@ -114,7 +126,9 @@ class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
       await _files.createDirectory(widget.runtime, '$_path/$name');
       await _load();
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) {
+        setState(() => _error = error.toString());
+      }
     }
   }
 
@@ -123,7 +137,9 @@ class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
       type: FileType.any,
       withData: true,
     );
-    if (!mounted || result == null || result.files.isEmpty) return;
+    if (!mounted || result == null || result.files.isEmpty) {
+      return;
+    }
     final file = result.files.single;
     final bytes = file.bytes;
     if (bytes == null) {
@@ -148,7 +164,9 @@ class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
           ],
         ),
       );
-      if (replace != true) return;
+      if (replace != true) {
+        return;
+      }
     }
 
     setState(() { _uploading = true; _error = null; });
@@ -156,9 +174,13 @@ class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
       await _files.uploadFile(widget.runtime, '$_path/${file.name}', bytes);
       await _load();
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) {
+        setState(() => _error = error.toString());
+      }
     } finally {
-      if (mounted) setState(() => _uploading = false);
+      if (mounted) {
+        setState(() => _uploading = false);
+      }
     }
   }
 
@@ -176,12 +198,16 @@ class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
         );
       }
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) {
+        setState(() => _error = error.toString());
+      }
     }
   }
 
   Future<void> _copy(ColabFileEntry entry) async {
-    if (entry.isDirectory) return;
+    if (entry.isDirectory) {
+      return;
+    }
     try {
       final bytes = await _files.downloadFile(widget.runtime, entry.path);
       DriveFileClipboard.name = entry.name;
@@ -193,14 +219,18 @@ class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
         setState(() {});
       }
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) {
+        setState(() => _error = error.toString());
+      }
     }
   }
 
   Future<void> _paste() async {
     final name = DriveFileClipboard.name;
     final bytes = DriveFileClipboard.bytes;
-    if (name == null || bytes == null) return;
+    if (name == null || bytes == null) {
+      return;
+    }
     final safeName = name.split('/').last;
     setState(() { _uploading = true; _error = null; });
     try {
@@ -212,9 +242,13 @@ class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
         );
       }
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) {
+        setState(() => _error = error.toString());
+      }
     } finally {
-      if (mounted) setState(() => _uploading = false);
+      if (mounted) {
+        setState(() => _uploading = false);
+      }
     }
   }
 
@@ -236,12 +270,16 @@ class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true) {
+      return;
+    }
     try {
       await _files.deleteFile(widget.runtime, entry.path);
       await _load();
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) {
+        setState(() => _error = error.toString());
+      }
     }
   }
 
@@ -333,9 +371,15 @@ class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
                                   ? const Icon(Icons.chevron_right_rounded)
                                   : PopupMenuButton<String>(
                                       onSelected: (value) {
-                                        if (value == 'copy') _copy(entry);
-                                        if (value == 'download') _download(entry);
-                                        if (value == 'delete') _delete(entry);
+                                        if (value == 'copy') {
+                                          _copy(entry);
+                                        }
+                                        if (value == 'download') {
+                                          _download(entry);
+                                        }
+                                        if (value == 'delete') {
+                                          _delete(entry);
+                                        }
                                       },
                                       itemBuilder: (_) => const [
                                         PopupMenuItem(
