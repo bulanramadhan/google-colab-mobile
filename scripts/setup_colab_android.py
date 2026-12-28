@@ -91,8 +91,8 @@ def bootstrap_environment(base_env: dict[str, str] | None = None) -> dict[str, s
         env.get("ANDROID_ROOT") or "com.termux" in env.get("PREFIX", "")
     ):
         raise RuntimeError(
-            "Toolchain setup harus berjalan di Google Colab, bukan Termux. "
-            "Jalankan dari Termux: python3 scripts/colab_remote.py build debug"
+            "Toolchain setup harus berjalan di runtime Google Colab, bukan Termux. "
+            "Dari Termux, jalankan scripts/build_android.py melalui scripts/colab_manager.py."
         )
     ensure_java17(env)
     ensure_flutter(env)
@@ -115,8 +115,8 @@ def main() -> int:
         or "com.termux" in os.environ.get("PREFIX", "")
     ):
         info(
-            "[ERROR] Script ini tidak boleh dijalankan di Termux. "
-            "Gunakan klien Python Termux: python3 scripts/colab_remote.py build debug"
+            "[ERROR] Script ini adalah bootstrap toolchain untuk runtime Google Colab, bukan Termux. "
+            "Dari Termux, jalankan scripts/build_android.py melalui scripts/colab_manager.py."
         )
         return 2
     if not Path("/content").is_dir() and not os.environ.get("COLAB_RELEASE_TAG"):
