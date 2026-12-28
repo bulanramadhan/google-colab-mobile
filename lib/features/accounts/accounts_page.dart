@@ -19,6 +19,7 @@ class _AccountsPageState extends State<AccountsPage> {
   final AccountRepository _repository = AccountRepository();
   final GoogleIdentityService _identity = GoogleIdentityService.instance;
   List<ConnectedAccount> _accounts = const [];
+  final Map<String, bool> _colabAuthorized = {};
   bool _loading = true;
   bool _connecting = false;
   String? _error;
@@ -33,9 +34,25 @@ class _AccountsPageState extends State<AccountsPage> {
     try {
       await _identity.initialize();
       final accounts = await _repository.listAccounts();
+      final authorization = <String, bool>{};
+      for (final account in accounts) {
+        try {
+          authorization[account.id] =
+              await _identity.accessTokenForColab(
+                    accountId: account.id,
+                    activateIfNeeded: false,
+                  ) !=
+                  null;
+        } catch (_) {
+          authorization[account.id] = false;
+        }
+      }
       if (mounted) {
         setState(() {
           _accounts = accounts;
+          _colabAuthorized
+            ..clear()
+            ..addAll(authorization);
           _loading = false;
           _error = null;
         });
@@ -316,12 +333,21 @@ print('DRIVE_MOUNTED')
                           spacing: 4,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            TextButton(
-                              onPressed: _connecting
-                                  ? null
-                                  : () => _reconnect(account),
-                              child: const Text('Reconnect'),
-                            ),
+                            if (_colabAuthorized[account.id] == true)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 10),
+                                child: Chip(
+                                  avatar: Icon(Icons.check_circle, size: 16),
+                                  label: Text('Connected'),
+                                ),
+                              )
+                            else
+                              TextButton(
+                                onPressed: _connecting
+                                    ? null
+                                    : () => _reconnect(account),
+                                child: const Text('Connect'),
+                              ),
                             IconButton(
                               tooltip: 'Remove account',
                               onPressed: _connecting ? null : () => _remove(account),
