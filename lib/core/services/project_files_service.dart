@@ -364,7 +364,8 @@ class ProjectFilesService {
 
         final exists = type == FileSystemEntityType.file;
         final localSha = exists ? _gitBlobSha(await File(targetPath).readAsBytes()) : null;
-        final localDirty = exists && (baseSha == null || localSha != baseSha);
+        final localDirty = baseSha != null && (!exists || localSha != baseSha) ||
+            exists && baseSha == null;
         final remoteChanged = baseSha == null || remoteSha != baseSha;
 
         if (localDirty) {
