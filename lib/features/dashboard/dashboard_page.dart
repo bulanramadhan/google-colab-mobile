@@ -31,7 +31,13 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void initState() {
     super.initState();
-    _api = ColabApiClient(accessTokenProvider: _identity.accessTokenForColab);
+    _api = ColabApiClient(
+      accessTokenProvider: _identity.accessTokenForColab,
+      accountAccessTokenProvider: (accountId) => _identity.accessTokenForColab(
+        accountId: accountId,
+        activateIfNeeded: false,
+      ),
+    );
     _refresh();
   }
 
