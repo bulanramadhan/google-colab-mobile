@@ -385,13 +385,13 @@ print('DRIVE_MOUNTED')
                       for (final source in _sources)
                         ActionChip(
                           avatar: const Icon(Icons.cloud_outlined, size: 18),
-                          label: Text('Drive · ${_sessionNames[source.runtime.name] ?? source.runtime.id}', overflow: TextOverflow.ellipsis),
+                          label: Text('Drive · ${source.account.email} · ${_sessionNames[source.runtime.name] ?? source.runtime.id}', overflow: TextOverflow.ellipsis),
                           onPressed: () => _openDrive(source),
                         ),
                       for (final source in _sources)
                         ActionChip(
                           avatar: const Icon(Icons.terminal_rounded, size: 18),
-                          label: Text('Local · ${_sessionNames[source.runtime.name] ?? source.runtime.id}', overflow: TextOverflow.ellipsis),
+                          label: Text('Local · ${source.account.email} · ${_sessionNames[source.runtime.name] ?? source.runtime.id}', overflow: TextOverflow.ellipsis),
                           onPressed: () => _openColabLocal(source),
                         ),
                       ActionChip(
