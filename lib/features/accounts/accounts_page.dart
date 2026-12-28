@@ -1,8 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../core/models/connected_account.dart';
 import '../../core/repositories/account_repository.dart';
+import '../../core/services/colab_api_client.dart';
 import '../../core/services/google_identity_service.dart';
+import '../../core/services/jupyter_execution_service.dart';
 
 class AccountsPage extends StatefulWidget {
   const AccountsPage({super.key});
@@ -46,86 +50,127 @@ class _AccountsPageState extends State<AccountsPage> {
     }
   }
 
+  Future<String?> _requestDriveInput(String prompt) async {
+    final controller = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Google Drive authorization'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SelectableText(prompt),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'Paste authorization code if requested',
+              ),
+              onSubmitted: (value) => Navigator.pop(context, value),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text),
+            child: const Text('Submit'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return value;
+  }
+
+  Future<int> _mountExistingDrives(String accountId) async {
+    final api = ColabApiClient(
+      accessTokenProvider: () => _identity.accessTokenForColab(
+        accountId: accountId,
+        activateIfNeeded: false,
+      ),
+      accountAccessTokenProvider: (id) => _identity.accessTokenForColab(
+        accountId: id,
+        activateIfNeeded: false,
+      ),
+    );
+    final execution = JupyterExecutionService(colabApi: api);
+    Directory? temp;
+    var mountedCount = 0;
+    try {
+      final runtimes = await api.listRuntimes(accountId: accountId);
+      if (runtimes.isEmpty) return 0;
+      temp = await Directory.systemTemp.createTemp('colab-drive-mount-');
+      final script = File('${temp.path}/mount_drive.py');
+      await script.writeAsString("""
+from pathlib import Path
+_drive_root = Path('/content/drive/MyDrive')
+if _drive_root.is_dir():
+    print('DRIVE_ALREADY_MOUNTED')
+else:
+    from google.colab import drive
+    drive.mount('/content/drive')
+    print('DRIVE_MOUNTED' if _drive_root.is_dir() else 'DRIVE_NOT_CONFIRMED')
+""");
+      for (final runtime in runtimes) {
+        try {
+          final result = await execution.runFile(
+            runtime: runtime,
+            localPath: script.path,
+            onOutput: (_) {},
+            onInputRequest: _requestDriveInput,
+          );
+          if (result.success) mountedCount++;
+        } catch (_) {
+          // Keep connecting the account even if one runtime cannot be mounted.
+        }
+      }
+      return mountedCount;
+    } finally {
+      if (temp != null) {
+        try {
+          await temp.delete(recursive: true);
+        } catch (_) {}
+      }
+      execution.close();
+      api.close();
+    }
+  }
+
   Future<void> _connectGoogle() async {
     setState(() {
       _connecting = true;
       _error = null;
     });
-
     try {
-      // Persist the selected Google identity first. Colab consent is a
-      // separate permission step and must not prevent adding the account.
       final user = await _identity.signIn();
       await _repository.saveAccount(
         id: user.id,
         email: user.email,
         displayName: user.displayName ?? user.email,
       );
-      await _repository.setDefault(user.id);
+
+      await _identity.authorizeColab(accountId: user.id);
+      final mountedCount = await _mountExistingDrives(user.id);
       await _load();
 
-      String? authorizationWarning;
-      try {
-        await _identity.authorizeColab();
-      } catch (error) {
-        authorizationWarning = error.toString();
-      }
-
       if (mounted) {
-        final message = authorizationWarning == null
-            ? 'Google account connected and Colab authorized: ${user.email}'
-            : 'Account added: ${user.email}. Colab permission was not granted yet. You can retry authorization when using Colab. ($authorizationWarning)';
+        final message = mountedCount > 0
+            ? 'Connected ${user.email}. Drive checked/mounted on $mountedCount existing runtime(s).'
+            : 'Connected ${user.email}. No existing runtime was found; Drive will be mounted when a runtime is created.';
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            duration: const Duration(seconds: 7),
-          ),
+          SnackBar(content: Text(message), duration: const Duration(seconds: 6)),
         );
       }
     } catch (error) {
       if (mounted) {
-        setState(() => _error = 'Google sign-in failed: $error');
+        setState(() => _error = 'Could not connect Google account: $error');
       }
-    } finally {
-      if (mounted) setState(() => _connecting = false);
-    }
-  }
-
-  Future<void> _switchAccount(ConnectedAccount target) async {
-    setState(() {
-      _connecting = true;
-      _error = null;
-    });
-    try {
-      final user = await _identity.activateAccount(target.id);
-      await _repository.saveAccount(
-        id: user.id,
-        email: user.email,
-        displayName: user.displayName ?? user.email,
-      );
-      await _repository.setDefault(user.id);
-      await _load();
-
-      String? authorizationWarning;
-      try {
-        await _identity.authorizeColab();
-      } catch (error) {
-        authorizationWarning = error.toString();
-      }
-
-      if (mounted) {
-        final identityMessage = user.email == target.email
-            ? 'Active account: ${user.email}'
-            : 'Google selected ${user.email}, not ${target.email}. Active account updated to the selected Google identity.';
-        final permissionMessage = authorizationWarning == null
-            ? ''
-            : ' Colab permission is still pending: $authorizationWarning';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$identityMessage$permissionMessage')),
-        );
-      }
-    } catch (error) {
-      if (mounted) setState(() => _error = 'Google sign-in failed: $error');
     } finally {
       if (mounted) setState(() => _connecting = false);
     }
@@ -136,7 +181,9 @@ class _AccountsPageState extends State<AccountsPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Remove account?'),
-        content: Text('Remove ${account.email} from this app?'),
+        content: Text(
+          'Remove ${account.email} from this app? Existing Colab runtimes are not stopped.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -169,10 +216,9 @@ class _AccountsPageState extends State<AccountsPage> {
                   Expanded(
                     child: Text(
                       'Accounts',
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineMedium
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                     ),
                   ),
                   FilledButton.icon(
@@ -184,20 +230,18 @@ class _AccountsPageState extends State<AccountsPage> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.add_rounded),
-                    label: const Text('Connect'),
+                    label: const Text('Add account'),
                   ),
                 ]),
                 const SizedBox(height: 8),
                 const Text(
-                  'Saved accounts remain listed. Switching accounts will not sign out other Google accounts.',
+                  'Manage connected Google accounts here. Account selection is done only when creating a Colab session.',
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
                   Text(
                     _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: TextStyle(color: Theme.of(context).colorScheme.error),
                   ),
                 ],
                 const SizedBox(height: 18),
@@ -219,7 +263,7 @@ class _AccountsPageState extends State<AccountsPage> {
                       SizedBox(height: 12),
                       Text('No Google accounts connected'),
                       SizedBox(height: 6),
-                      Text('Tap Connect to sign in and authorize Colab.'),
+                      Text('Tap Add account to connect Google and Colab.'),
                     ],
                   ),
                 ),
@@ -232,40 +276,17 @@ class _AccountsPageState extends State<AccountsPage> {
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final account = _accounts[index];
-                    final active = _identity.currentUser?.id == account.id;
                     return Card(
                       child: ListTile(
-                        leading: CircleAvatar(
-                          child: Icon(
-                            active
-                                ? Icons.verified_user_rounded
-                                : Icons.person_rounded,
-                          ),
+                        leading: const CircleAvatar(
+                          child: Icon(Icons.account_circle_rounded),
                         ),
                         title: Text(account.displayName),
                         subtitle: Text(account.email),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (active)
-                              const Chip(label: Text('Selected'))
-                            else ...[
-                              const Chip(label: Text('Saved')),
-                              IconButton(
-                                tooltip: 'Use this account',
-                                onPressed: _connecting
-                                    ? null
-                                    : () => _switchAccount(account),
-                                icon: const Icon(Icons.swap_horiz_rounded),
-                              ),
-                            ],
-                            IconButton(
-                              tooltip: 'Remove account',
-                              onPressed:
-                                  _connecting ? null : () => _remove(account),
-                              icon: const Icon(Icons.delete_outline_rounded),
-                            ),
-                          ],
+                        trailing: IconButton(
+                          tooltip: 'Remove account',
+                          onPressed: _connecting ? null : () => _remove(account),
+                          icon: const Icon(Icons.delete_outline_rounded),
                         ),
                       ),
                     );
