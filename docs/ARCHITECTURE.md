@@ -10,7 +10,9 @@ Google Colab Manager is a standalone Android application. It must not require Te
 - System theme by default, with Light and Dark support.
 - Feature-first folder layout under `lib/features/`.
 - SQLite stores non-secret account metadata and task history.
-- Google Sign-In SDK owns OAuth credential lifecycle through Android's supported identity stack; the app does not duplicate or persist access tokens.
+- Google Sign-In SDK owns OAuth credential lifecycle through Android's supported identity stack; the app does not duplicate or persist access tokens. Saved account metadata is stored in SQLite; SDK account handles are cached per account during the app process. Switching accounts must never call global `signOut()`.
+- After process restart, Google Sign-In may restore only the last lightweight-authenticated identity. Selecting another saved account uses the native Google account chooser and verifies the returned Google account ID before any Colab request. Do not claim every account has a durable OAuth session unless the SDK can restore it.
+- Each Colab operation must run under the explicitly selected account. Access tokens are never written to SQLite, preferences, files, or logs.
 - The app calls the documented Google Colab v1beta REST API directly for runtime listing, specification discovery, creation, retrieval, and deletion.
 
 ## Official Colab API
