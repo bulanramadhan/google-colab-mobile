@@ -24,6 +24,7 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
   bool _saving = false;
   bool _dirty = false;
   bool _showLineNumbers = true;
+  String _savedText = '';
   String? _error;
   double _fontSize = 13;
 
@@ -34,13 +35,17 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
     _controller.fileName = p.basename(widget.file.path);
     _load();
     _controller.addListener(() {
-      if (!_loading && mounted) setState(() => _dirty = true);
+      if (!_loading && mounted) {
+        final changed = _controller.text != _savedText;
+        if (_dirty != changed) setState(() => _dirty = changed);
+      }
     });
   }
 
   Future<void> _load() async {
     try {
       _controller.text = await widget.file.readAsString();
+      _savedText = _controller.text;
     } catch (error) {
       _error = error.toString();
     }
@@ -51,6 +56,7 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
     setState(() => _saving = true);
     try {
       await widget.file.writeAsString(_controller.text, flush: true);
+      _savedText = _controller.text;
       if (mounted) {
         setState(() {
           _saving = false;
