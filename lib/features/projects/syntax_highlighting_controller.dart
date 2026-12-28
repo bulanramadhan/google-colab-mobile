@@ -17,6 +17,14 @@ class SyntaxHighlightingController extends TextEditingController {
     'html': '',
     'css': '',
     'markdown': '',
+    'rust': 'as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while',
+    'go': 'break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var true false nil',
+    'c': 'auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while _Bool _Complex',
+    'cpp': 'alignas alignof asm auto bool break case catch char class const constexpr continue decltype default delete do double else enum explicit export extern false float for friend goto if inline int long mutable namespace new noexcept nullptr operator private protected public register return short signed sizeof static static_assert struct switch template this throw true try typedef typeid typename union unsigned using virtual void volatile wchar_t while',
+    'ruby': 'alias and begin break case class def defined do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield',
+    'php': 'abstract and array as break callable case catch class clone const continue declare default do echo else elseif empty enddeclare endfor endforeach endif endswitch endwhile eval exit extends final finally for foreach function global if implements include include_once instanceof interface isset list namespace new or print private protected public require require_once return static switch throw trait try unset use var while xor yield true false null',
+    'toml': 'true false',
+    'ini': 'true false yes no on off',
   };
 
   String get language {
@@ -30,7 +38,7 @@ class SyntaxHighlightingController extends TextEditingController {
       'sh': 'bash', 'bash': 'bash', 'zsh': 'bash',
       'json': 'json', 'yaml': 'yaml', 'yml': 'yaml',
       'sql': 'sql', 'html': 'html', 'htm': 'html',
-      'css': 'css', 'scss': 'css', 'xml': 'html', 'md': 'markdown',
+      'css': 'css', 'scss': 'css', 'xml': 'html', 'md': 'markdown', 'rs': 'rust', 'go': 'go', 'c': 'c', 'h': 'c', 'cc': 'cpp', 'cpp': 'cpp', 'cxx': 'cpp', 'hpp': 'cpp', 'hh': 'cpp', 'rb': 'ruby', 'php': 'php', 'toml': 'toml', 'ini': 'ini', 'gradle': 'java', 'properties': 'ini', 'dockerfile': 'bash',
     };
     return map[extension] ?? 'plain text';
   }
