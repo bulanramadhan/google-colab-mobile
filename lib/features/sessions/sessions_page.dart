@@ -53,7 +53,9 @@ class _SessionsPageState extends State<SessionsPage> {
   }
 
   Future<void> _refresh() async {
-    if (mounted) setState(() { _loading = true; _error = null; });
+    if (mounted) {
+      setState(() { _loading = true; _error = null; });
+    }
     try {
       await _identity.initialize();
       final accounts = await _accountsRepository.listAccounts();
@@ -82,7 +84,9 @@ class _SessionsPageState extends State<SessionsPage> {
         });
       }
     } catch (error) {
-      if (mounted) setState(() { _error = error.toString(); _loading = false; });
+      if (mounted) {
+        setState(() { _error = error.toString(); _loading = false; });
+      }
     }
   }
 
@@ -194,7 +198,9 @@ print('DRIVE_MOUNTED')
       return;
     }
     final account = await _chooseAccount();
-    if (account == null || !mounted) return;
+    if (account == null || !mounted) {
+      return;
+    }
 
     setState(() { _creating = true; _error = null; });
     try {
@@ -202,7 +208,9 @@ print('DRIVE_MOUNTED')
       await _identity.authorizeColab(accountId: account.id);
       await _refresh();
       final specs = await _api.listRuntimeSpecs(accountId: account.id);
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       if (specs.isEmpty) {
         setState(() => _error = 'Google did not return eligible runtime specifications for ${account.email}.');
         return;
@@ -236,7 +244,9 @@ print('DRIVE_MOUNTED')
           ),
         ),
       );
-      if (!mounted || selected == null) return;
+      if (!mounted || selected == null) {
+        return;
+      }
 
       final confirmed = await showDialog<bool>(
         context: context,
@@ -257,7 +267,9 @@ print('DRIVE_MOUNTED')
           ],
         ),
       );
-      if (confirmed != true) return;
+      if (confirmed != true) {
+        return;
+      }
 
       final runtime = await _api.createRuntime(selected, accountId: account.id);
       var driveMounted = false;
@@ -277,9 +289,13 @@ print('DRIVE_MOUNTED')
       }
       await _refresh();
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) {
+        setState(() => _error = error.toString());
+      }
     } finally {
-      if (mounted) setState(() => _creating = false);
+      if (mounted) {
+        setState(() => _creating = false);
+      }
     }
   }
 
@@ -303,12 +319,16 @@ print('DRIVE_MOUNTED')
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true) {
+        return;
+      }
     try {
       await _api.deleteRuntime(item.runtime.name, accountId: item.account.id);
       await _refresh();
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) {
+        setState(() => _error = error.toString());
+      }
     }
   }
 
@@ -410,8 +430,12 @@ print('DRIVE_MOUNTED')
                             ),
                             trailing: PopupMenuButton<String>(
                               onSelected: (value) {
-                                if (value == 'stop') _stopRuntime(item);
-                                if (value == 'refresh') _refresh();
+                                if (value == 'stop') {
+                                  _stopRuntime(item);
+                                }
+                                if (value == 'refresh') {
+                                  _refresh();
+                                }
                               },
                               itemBuilder: (_) => const [
                                 PopupMenuItem(value: 'refresh', child: Text('Refresh all')),
