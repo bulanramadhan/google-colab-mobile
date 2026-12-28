@@ -12,7 +12,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - On app launch, the app checks every saved account by its stored Google email using an account-specific authorization request. It does not invoke the Google account chooser or require a sign-in action just to refresh sessions.
 - Session listing and runtime operations use the matching saved account. OAuth access tokens are managed by Google Play services and are never stored in SQLite, preferences, or logs.
 - Official Colab v1beta API client for listing runtimes, listing eligible runtime specs, creating runtimes (including long-running operation polling), retrieving runtimes, and deleting runtimes.
-- Local Python/Shell file selection, persistent task history, remote execution, and streamed output.
+- Project-based Python (.py) and Jupyter Notebook (.ipynb) execution locally on Android or remotely on Colab, with persistent remote task history and streamed Colab output.
 - Interactive Jupyter stdin prompts for scripts and Drive authorization.
 - Idempotent Google Drive mount check on the selected runtime, configurable auto-mount before tasks, and a remote file browser for listing, folders, uploads, downloads, and deletion.
 - OAuth credentials remain managed by the Google Sign-In SDK; app tokens are not written to SQLite or logs.
