@@ -103,7 +103,7 @@ class _SessionsPageState extends State<SessionsPage> {
 
   Future<T?> _pushChoicePage<T>({
     required String title,
-    required List<Widget> children,
+    required List<Widget> Function(BuildContext routeContext) buildChildren,
   }) {
     return Navigator.of(context).push<T>(
       MaterialPageRoute<T>(
@@ -112,7 +112,7 @@ class _SessionsPageState extends State<SessionsPage> {
           body: SafeArea(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              children: children,
+              children: buildChildren(routeContext),
             ),
           ),
         ),
@@ -123,11 +123,11 @@ class _SessionsPageState extends State<SessionsPage> {
   Future<ConnectedAccount?> _chooseAccount() {
     return _pushChoicePage<ConnectedAccount>(
       title: 'Create session with',
-      children: _accounts.map((account) => ListTile(
+      buildChildren: (routeContext) => _accounts.map((account) => ListTile(
         leading: const Icon(Icons.account_circle_outlined),
         title: Text(account.displayName),
         subtitle: Text(account.email),
-        onTap: () => Navigator.of(context).pop(account),
+        onTap: () => Navigator.of(routeContext).pop(account),
       )).toList(),
     );
   }
@@ -292,7 +292,7 @@ print('DRIVE_MOUNTED')
       }
       final selected = await _pushChoicePage<ColabRuntimeSpec>(
         title: 'Choose runtime type',
-        children: specs.map((spec) => ListTile(
+        buildChildren: (routeContext) => specs.map((spec) => ListTile(
           leading: Icon(
             spec.variant == 'VARIANT_GPU'
                 ? Icons.memory_rounded
@@ -302,7 +302,7 @@ print('DRIVE_MOUNTED')
           ),
           title: Text(spec.label),
           subtitle: Text(spec.key.toString()),
-          onTap: () => Navigator.of(context).pop(spec),
+          onTap: () => Navigator.of(routeContext).pop(spec),
         )).toList(),
       );
       if (!mounted || selected == null) {
