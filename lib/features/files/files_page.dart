@@ -50,7 +50,9 @@ class _FilesPageState extends State<FilesPage> {
   }
 
   Future<void> _load() async {
-    if (mounted) setState(() { _loading = true; _error = null; });
+    if (mounted) {
+      setState(() { _loading = true; _error = null; });
+    }
     try {
       await _identity.initialize();
       final accounts = await _accountsRepository.listAccounts();
@@ -71,9 +73,13 @@ class _FilesPageState extends State<FilesPage> {
           api.close();
         }
       }
-      if (mounted) setState(() { _accounts = accounts; _sources = sources; _loading = false; });
+      if (mounted) {
+        setState(() { _accounts = accounts; _sources = sources; _loading = false; });
+      }
     } catch (error) {
-      if (mounted) setState(() { _error = error.toString(); _loading = false; });
+      if (mounted) {
+        setState(() { _error = error.toString(); _loading = false; });
+      }
     }
   }
 
@@ -154,28 +160,40 @@ print('DRIVE_MOUNTED')
   Future<void> _chooseLocalFolder() async {
     try {
       final path = await FilePicker.platform.getDirectoryPath();
-      if (path == null || !mounted) return;
+      if (path == null || !mounted) {
+        return;
+      }
       setState(() { _localRoot = path; _localPath = path; });
       await _loadLocal();
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not open device storage: $error');
+      if (mounted) {
+        setState(() => _error = 'Could not open device storage: $error');
+      }
     }
   }
 
   Future<void> _loadLocal() async {
     final path = _localPath;
-    if (path == null) return;
+    if (path == null) {
+      return;
+    }
     setState(() { _localLoading = true; _error = null; });
     try {
       final entries = await Directory(path).list(followLinks: false).toList();
       entries.sort((a, b) {
         final ad = a is Directory, bd = b is Directory;
-        if (ad != bd) return ad ? -1 : 1;
+        if (ad != bd) {
+          return ad ? -1 : 1;
+        }
         return a.path.toLowerCase().compareTo(b.path.toLowerCase());
       });
-      if (mounted) setState(() { _localEntries = entries; _localLoading = false; });
+      if (mounted) {
+        setState(() { _localEntries = entries; _localLoading = false; });
+      }
     } catch (error) {
-      if (mounted) setState(() { _error = 'Cannot read this device folder: $error'; _localLoading = false; });
+      if (mounted) {
+        setState(() { _error = 'Cannot read this device folder: $error'; _localLoading = false; });
+      }
     }
   }
 
@@ -186,9 +204,13 @@ print('DRIVE_MOUNTED')
 
   Future<void> _localParent() async {
     final root = _localRoot, path = _localPath;
-    if (root == null || path == null || path == root) return;
+    if (root == null || path == null || path == root) {
+      return;
+    }
     final parent = Directory(path).parent.path;
-    if (parent != root && !parent.startsWith('$root/')) return;
+    if (parent != root && !parent.startsWith('$root/')) {
+      return;
+    }
     setState(() => _localPath = parent);
     await _loadLocal();
   }
@@ -204,13 +226,17 @@ print('DRIVE_MOUNTED')
         );
       }
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) {
+        setState(() => _error = error.toString());
+      }
     }
   }
 
   Future<void> _pasteLocal() async {
     final path = _localPath, name = DriveFileClipboard.name, bytes = DriveFileClipboard.bytes;
-    if (path == null || name == null || bytes == null) return;
+    if (path == null || name == null || bytes == null) {
+      return;
+    }
     final safeName = name.split('/').last;
     final target = File('$path/$safeName');
     if (await target.exists()) {
@@ -225,19 +251,25 @@ print('DRIVE_MOUNTED')
           ],
         ),
       );
-      if (replace != true) return;
+      if (replace != true) {
+        return;
+      }
     }
     try {
       await target.writeAsBytes(bytes, flush: true);
       await _loadLocal();
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not paste file: $error');
+      if (mounted) {
+        setState(() => _error = 'Could not paste file: $error');
+      }
     }
   }
 
   Future<void> _createLocalFolder() async {
     final path = _localPath;
-    if (path == null) return;
+    if (path == null) {
+      return;
+    }
     final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
@@ -251,12 +283,16 @@ print('DRIVE_MOUNTED')
       ),
     );
     controller.dispose();
-    if (name == null || name.isEmpty || name.contains('/') || name == '.' || name == '..') return;
+    if (name == null || name.isEmpty || name.contains('/') || name == '.' || name == '..') {
+      return;
+    }
     try {
       await Directory('$path/$name').create();
       await _loadLocal();
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) {
+        setState(() => _error = error.toString());
+      }
     }
   }
 
@@ -273,12 +309,16 @@ print('DRIVE_MOUNTED')
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true) {
+      return;
+    }
     try {
       await entity.delete(recursive: entity is Directory);
       await _loadLocal();
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) {
+        setState(() => _error = error.toString());
+      }
     }
   }
 
@@ -389,8 +429,12 @@ print('DRIVE_MOUNTED')
                       onTap: isDirectory ? () => _openLocalFolder(entity as Directory) : null,
                       trailing: PopupMenuButton<String>(
                         onSelected: (value) {
-                          if (value == 'copy' && entity is File) _copyLocalFile(entity);
-                          if (value == 'delete') _deleteLocal(entity);
+                          if (value == 'copy' && entity is File) {
+                            _copyLocalFile(entity);
+                          }
+                          if (value == 'delete') {
+                            _deleteLocal(entity);
+                          }
                         },
                         itemBuilder: (_) => [
                           if (!isDirectory) const PopupMenuItem(value: 'copy', child: Text('Copy')),
