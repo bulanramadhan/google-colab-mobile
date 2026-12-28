@@ -227,6 +227,28 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
   }
 
 
+  KeyEventResult _handleEditorKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final control = event.isControlPressed || event.isMetaPressed;
+    if (control && event.logicalKey == LogicalKeyboardKey.keyS) {
+      _save();
+      return KeyEventResult.handled;
+    }
+    if (control && event.logicalKey == LogicalKeyboardKey.keyF) {
+      _showSearch();
+      return KeyEventResult.handled;
+    }
+    if (control && event.logicalKey == LogicalKeyboardKey.slash) {
+      _toggleComment();
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.tab) {
+      _indentSelection(outdent: event.isShiftPressed);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
   int _lineStart(int offset) {
     final index = _controller.text.lastIndexOf('\n', (offset - 1).clamp(0, _controller.text.length));
     return index < 0 ? 0 : index + 1;
@@ -544,7 +566,10 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
                                 ),
                               ),
                             Expanded(
-                              child: NotificationListener<ScrollNotification>(
+                              child: Focus(
+                                focusNode: _focusNode,
+                                onKeyEvent: _handleEditorKey,
+                                child: NotificationListener<ScrollNotification>(
                                 onNotification: (notification) {
                                   if (_gutterScrollController.hasClients) {
                                     final position = _gutterScrollController.position;
@@ -555,7 +580,6 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
                                 },
                                 child: TextField(
                                 controller: _controller,
-                                focusNode: _focusNode,
                                 scrollController: _editorScrollController,
                                 inputFormatters: [const _EditorInputFormatter()],
                                 expands: true,
@@ -572,6 +596,7 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
                                 decoration: const InputDecoration(
                                   border: InputBorder.none,
                                   contentPadding: EdgeInsets.fromLTRB(12, 12, 16, 24),
+                                ),
                                 ),
                                 ),
                               ),
