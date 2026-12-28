@@ -39,7 +39,7 @@ class ProjectFilesService {
 
   Future<void> deleteEntry(String root, String relativePath) async {
     final target = _resolve(root, relativePath);
-    if (!await target.exists()) throw const FileSystemException('The selected item no longer exists.');
+    if (await FileSystemEntity.type(target.path) == FileSystemEntityType.notFound) {\n      throw const FileSystemException('The selected item no longer exists.');\n    }
     if (await FileSystemEntity.type(target.path) == FileSystemEntityType.directory) {
       await Directory(target.path).delete(recursive: true);
     } else {
@@ -111,7 +111,7 @@ class ProjectFilesService {
         .where((item) => item['type'] == 'blob' && item['path'] is String)
         .toList(growable: false);
     final root = Directory(destination);
-    if (await root.exists() && !await root.list().take(1).isEmpty) {
+    if (await root.exists() && !(await root.list().take(1).isEmpty)) {
       throw const FileSystemException('Project destination is not empty.');
     }
     await root.create(recursive: true);
