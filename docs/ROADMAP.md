@@ -119,3 +119,19 @@
 - [ ] Add recursive folder copy/move across storage sources
 - [ ] Add streaming/background transfer for large files and transfer progress/cancel
 - [ ] Run Flutter analyze/tests and verify file operations across all three storage types on device
+
+
+## Projects workspace milestone
+
+- [x] Replace the Tasks navigation destination with Projects
+- [x] Add SQLite project metadata model/repository and schema v2 migration
+- [x] Create, rename, open, and delete local projects
+- [x] Add nested project folder/file browsing
+- [x] Add create, rename, and delete operations for project files and folders
+- [x] Add complete tracked-file GitHub repository import with binary blob support and progress reporting
+- [x] Add built-in monospace source editor with save and unsaved-change protection
+- [ ] Add syntax highlighting and language-aware editor features
+- [ ] Add project-level Git status, pull, commit, and push workflows
+- [ ] Optimize cloning for very large repositories and GitHub API rate limits
+- [ ] Add unit tests for project persistence, path safety, clone behavior, and editor saves
+- [ ] Run Flutter analyze/tests and verify the Projects workflow on Android
