@@ -5,7 +5,7 @@ import '../dashboard/dashboard_page.dart';
 import '../files/files_page.dart';
 import '../sessions/sessions_page.dart';
 import '../settings/settings_page.dart';
-import '../tasks/tasks_page.dart';
+import '../projects/projects_page.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -28,7 +28,7 @@ class _AppShellState extends State<AppShell> {
     _Destination('Home', Icons.space_dashboard_rounded),
     _Destination('Accounts', Icons.account_circle_rounded),
     _Destination('Sessions', Icons.dns_rounded),
-    _Destination('Tasks', Icons.play_circle_rounded),
+    _Destination('Projects', Icons.folder_special_rounded),
     _Destination('Files', Icons.folder_rounded),
     _Destination('Settings', Icons.settings_rounded),
   ];
@@ -42,7 +42,7 @@ class _AppShellState extends State<AppShell> {
       case 2:
         return const SessionsPage();
       case 3:
-        return const TasksPage();
+        return const ProjectsPage();
       case 4:
         return const FilesPage();
       default:
