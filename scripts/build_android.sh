@@ -56,20 +56,22 @@ if [[ "$MODE" == "debug" ]]; then
   fi
   mkdir -p "$ANDROID_USER_HOME" "$DRIVE_KEYSTORE_DIR"
 
-  if [[ -f "$DRIVE_DEBUG_KEYSTORE" ]]; then
-    echo "[INFO] Memakai keystore aplikasi yang sudah tersimpan di Drive."
-  elif [[ -f "$LOCAL_DEBUG_KEYSTORE" ]]; then
-    echo "[INFO] Menyimpan keystore lokal yang sudah ada ke Drive."
-    cp -f "$LOCAL_DEBUG_KEYSTORE" "$DRIVE_DEBUG_KEYSTORE"
-  else
-    echo "[INFO] Membuat keystore debug baru untuk GoogleColabManager..."
+  KEYSTORE_VERSION_MARKER="$DRIVE_KEYSTORE_DIR/.googlecolabmanager-debug-keystore-v1"
+  if [[ ! -f "$KEYSTORE_VERSION_MARKER" ]]; then
+    echo "[INFO] Membuat keystore debug BARU khusus GoogleColabManager..."
+    TEMP_KEYSTORE="$DRIVE_KEYSTORE_DIR/debug.keystore.new"
+    rm -f "$TEMP_KEYSTORE"
     keytool -genkeypair -v \
-      -keystore "$DRIVE_DEBUG_KEYSTORE" \
+      -keystore "$TEMP_KEYSTORE" \
       -storepass android \
       -alias androiddebugkey \
       -keypass android \
       -keyalg RSA -keysize 2048 -validity 10000 \
       -dname "CN=GoogleColabManager, OU=Android, O=bulanramadhan, L=Unknown, ST=Unknown, C=ID"
+    mv -f "$TEMP_KEYSTORE" "$DRIVE_DEBUG_KEYSTORE"
+    printf 'GoogleColabManager debug keystore v1\\n' > "$KEYSTORE_VERSION_MARKER"
+  else
+    echo "[INFO] Memakai keystore baru yang sudah dibuat dan disimpan di Drive."
   fi
 
   install -m 600 "$DRIVE_DEBUG_KEYSTORE" "$LOCAL_DEBUG_KEYSTORE"
@@ -131,7 +133,7 @@ sha256sum "$OUTPUT" | tee "$OUTPUT.sha256"
 if [[ "$MODE" == "debug" ]]; then
   KEYSTORE_SHA1="$(keytool -list -v -keystore "$LOCAL_DEBUG_KEYSTORE" -storepass android -alias androiddebugkey | awk -F': ' '/SHA1:/{print $2; exit}')"
   KEYSTORE_SHA256="$(keytool -list -v -keystore "$LOCAL_DEBUG_KEYSTORE" -storepass android -alias androiddebugkey | awk -F': ' '/SHA256:/{print $2; exit}')"
-  APKSIGNER="$(find "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
+  APKSIGNER="$(find "${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/content/android-sdk}}/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
   if [[ -z "$APKSIGNER" ]]; then
     echo "[ERROR] apksigner tidak ditemukan; sertifikat APK tidak dapat diverifikasi." >&2
     exit 1
