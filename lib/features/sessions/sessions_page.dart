@@ -68,7 +68,7 @@ class _SessionsPageState extends State<SessionsPage> {
       for (final account in accounts) {
         if (!_identity.hasCachedAccount(account.id)) {
           _accountErrors[account.id] =
-              'Google sign-in was not restored for this account on this launch. Connect it only if you need to manage its runtimes.';
+              'Sesi tidak dapat diperiksa karena akses Google untuk akun ini belum tersedia. Tidak ada pemilihan akun otomatis.';
           continue;
         }
         try {
@@ -129,27 +129,6 @@ class _SessionsPageState extends State<SessionsPage> {
         onTap: () => Navigator.of(routeContext).pop(account),
       )).toList(),
     );
-  }
-
-  Future<void> _reconnectAccount(ConnectedAccount account) async {
-    if (mounted) {
-      setState(() {
-        _loading = true;
-        _accountErrors.remove(account.id);
-      });
-    }
-    try {
-      await _identity.activateAccount(account.id);
-      await _identity.authorizeColab(accountId: account.id);
-      await _refresh();
-    } catch (error) {
-      if (mounted) {
-        setState(() {
-          _accountErrors[account.id] = 'Reconnect failed: $error';
-          _loading = false;
-        });
-      }
-    }
   }
 
   Future<String?> _requestSessionName(String suggested) async {
@@ -446,12 +425,7 @@ class _SessionsPageState extends State<SessionsPage> {
                             leading: const Icon(Icons.info_outline_rounded),
                             title: const Text('Google account is not active on this device'),
                             subtitle: Text(_accountErrors[account.id]!),
-                            trailing: TextButton(
-                              onPressed: _loading
-                                  ? null
-                                  : () => _reconnectAccount(account),
-                              child: const Text('Connect account'),
-                            ),
+                            trailing: const Text('Not connected'),
                           ),
                         ),
                       for (final item in grouped[account.id] ?? const <_AccountRuntime>[])
