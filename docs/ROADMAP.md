@@ -88,6 +88,15 @@
 - [ ] Resolve Google Sign-In process-restart limitation for multiple saved identities using supported SDK behavior
 
 
+### Session labels and storage navigation
+
+- [x] Add user-defined, device-persisted friendly labels for Colab sessions
+- [x] Allow renaming existing sessions from the Sessions overflow menu
+- [x] Show the runtime ID beneath its friendly label for troubleshooting
+- [x] Add quick-switch shortcuts for every account/runtime Google Drive and Colab Local source
+- [x] Include the owning Google account in quick-switch labels to distinguish sources
+- [ ] Verify session labels and storage switching in the Android app
+
 ### Unified storage manager scope
 
 - [x] Add a Colab Local browser for every active runtime, rooted at `/content`
