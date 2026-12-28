@@ -111,7 +111,7 @@ class ProjectFilesService {
         .where((item) => item['type'] == 'blob' && item['path'] is String)
         .toList(growable: false);
     final root = Directory(destination);
-    if (await root.exists() && (await root.list().isNotEmpty)) {
+    if (await root.exists() && !await root.list().take(1).isEmpty) {
       throw const FileSystemException('Project destination is not empty.');
     }
     await root.create(recursive: true);
