@@ -39,9 +39,14 @@ class ProjectFilesService {
 
   Future<void> deleteEntry(String root, String relativePath) async {
     final target = _resolve(root, relativePath);
-    if (await FileSystemEntity.type(target.path) == FileSystemEntityType.notFound) {\n      throw const FileSystemException('The selected item no longer exists.');\n    }
-    if (await FileSystemEntity.type(target.path) == FileSystemEntityType.directory) {
+    final type = await FileSystemEntity.type(target.path, followLinks: false);
+    if (type == FileSystemEntityType.notFound) {
+      throw const FileSystemException('The selected item no longer exists.');
+    }
+    if (type == FileSystemEntityType.directory) {
       await Directory(target.path).delete(recursive: true);
+    } else if (type == FileSystemEntityType.link) {
+      await Link(target.path).delete();
     } else {
       await File(target.path).delete();
     }
