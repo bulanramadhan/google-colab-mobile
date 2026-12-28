@@ -16,6 +16,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - Interactive Jupyter stdin prompts for scripts and Drive authorization.
 - Idempotent Google Drive mount check on the selected runtime, configurable auto-mount before tasks, and a remote file browser for listing, folders, uploads, downloads, and deletion.
 - OAuth credentials remain managed by the Google Sign-In SDK; app tokens are not written to SQLite or logs.
+- Colab API requests that receive HTTP 401 invalidate only the rejected access token in the Google Sign-In SDK cache, silently request a replacement, and retry once before asking the user to reconnect. HTTP 403 remains a genuine missing-scope/permission condition.
 
 ## Multi-account behavior
 
