@@ -62,12 +62,8 @@ class _SessionsPageState extends State<SessionsPage> {
       await _identity.initialize();
       final accounts = await _accountsRepository.listAccounts();
       final preferences = await SharedPreferences.getInstance();
-      final savedNames = <String, String>{};
-      for (final item in all) {
-        final saved = preferences.getString('session_name_${item.runtime.name}');
-        if (saved != null && saved.trim().isNotEmpty) savedNames[item.runtime.name] = saved.trim();
-      }
       final all = <_AccountRuntime>[];
+      final savedNames = <String, String>{};
       _accountErrors.clear();
 
       for (final account in accounts) {
