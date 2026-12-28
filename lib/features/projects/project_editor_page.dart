@@ -25,6 +25,8 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
   bool _dirty = false;
   bool _showLineNumbers = true;
   String _savedText = '';
+  String _observedText = '';
+  TextSelection _observedSelection = const TextSelection.collapsed(offset: 0);
   String? _error;
   double _fontSize = 13;
 
@@ -36,8 +38,16 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
     _load();
     _controller.addListener(() {
       if (!_loading && mounted) {
-        final changed = _controller.text != _savedText;
-        if (_dirty != changed) setState(() => _dirty = changed);
+        final currentText = _controller.text;
+        final currentSelection = _controller.selection;
+        final textChanged = currentText != _observedText;
+        final selectionChanged = currentSelection != _observedSelection;
+        final dirty = currentText != _savedText;
+        if (textChanged || selectionChanged || _dirty != dirty) {
+          _observedText = currentText;
+          _observedSelection = currentSelection;
+          setState(() => _dirty = dirty);
+        }
       }
     });
   }
@@ -46,6 +56,8 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
     try {
       _controller.text = await widget.file.readAsString();
       _savedText = _controller.text;
+      _observedText = _controller.text;
+      _observedSelection = _controller.selection;
     } catch (error) {
       _error = error.toString();
     }
