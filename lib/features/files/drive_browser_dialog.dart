@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -5,6 +7,13 @@ import '../../core/models/colab_file_entry.dart';
 import '../../core/models/colab_runtime.dart';
 import '../../core/services/colab_api_client.dart';
 import '../../core/services/colab_files_service.dart';
+
+class DriveFileClipboard {
+  static String? name;
+  static Uint8List? bytes;
+
+  static bool get hasFile => name != null && bytes != null;
+}
 
 class DriveBrowserDialog extends StatefulWidget {
   const DriveBrowserDialog({
@@ -171,6 +180,44 @@ class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
     }
   }
 
+  Future<void> _copy(ColabFileEntry entry) async {
+    if (entry.isDirectory) return;
+    try {
+      final bytes = await _files.downloadFile(widget.runtime, entry.path);
+      DriveFileClipboard.name = entry.name;
+      DriveFileClipboard.bytes = bytes;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${entry.name} copied. Open another Drive or device folder and paste.')),
+        );
+        setState(() {});
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    }
+  }
+
+  Future<void> _paste() async {
+    final name = DriveFileClipboard.name;
+    final bytes = DriveFileClipboard.bytes;
+    if (name == null || bytes == null) return;
+    final safeName = name.split('/').last;
+    setState(() { _uploading = true; _error = null; });
+    try {
+      await _files.uploadFile(widget.runtime, '$_path/$safeName', bytes);
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$safeName pasted into Google Drive.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
   Future<void> _delete(ColabFileEntry entry) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -210,6 +257,11 @@ class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
           ),
           title: const Text('Google Drive'),
           actions: [
+            IconButton(
+              tooltip: DriveFileClipboard.hasFile ? 'Paste copied file' : 'Clipboard is empty',
+              onPressed: (_loading || _uploading || !DriveFileClipboard.hasFile) ? null : _paste,
+              icon: const Icon(Icons.content_paste_rounded),
+            ),
             IconButton(
               tooltip: 'Create folder',
               onPressed: _loading ? null : _createFolder,
@@ -281,10 +333,15 @@ class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
                                   ? const Icon(Icons.chevron_right_rounded)
                                   : PopupMenuButton<String>(
                                       onSelected: (value) {
+                                        if (value == 'copy') _copy(entry);
                                         if (value == 'download') _download(entry);
                                         if (value == 'delete') _delete(entry);
                                       },
                                       itemBuilder: (_) => const [
+                                        PopupMenuItem(
+                                          value: 'copy',
+                                          child: Text('Copy'),
+                                        ),
                                         PopupMenuItem(
                                           value: 'download',
                                           child: Text('Download'),
