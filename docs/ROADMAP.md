@@ -135,5 +135,6 @@
 - [x] Add unit tests for editor language detection
 - [x] Add project-level GitHub Pull workflow only, including commit/blob baselines, staged downloads, remote additions/updates/deletions, local-edit preservation, and conflict reporting; Commit and Push are out of scope
 - [ ] Optimize cloning for very large repositories and GitHub API rate limits
+- [x] Add mocked GitHub Pull tests for remote updates/deletions, local edits, local deletions, and conflict preservation
 - [ ] Add unit tests for project persistence, path safety, clone behavior, and editor saves
 - [ ] Run Flutter analyze/tests and verify the Projects workflow on Android
