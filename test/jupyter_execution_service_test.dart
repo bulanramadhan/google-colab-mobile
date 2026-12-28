@@ -19,7 +19,7 @@ void main() {
           'execution_count': null,
           'metadata': {},
           'outputs': [],
-          'source': ['value = 40\\n', 'print(value + 2)'],
+          'source': ['value = 40\n', 'print(value + 2)'],
         },
       ],
       'metadata': {},
