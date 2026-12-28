@@ -68,14 +68,20 @@ class GoogleIdentityService {
     await user.authorizationClient.authorizeScopes(const [colabScope]);
   }
 
-  Future<String?> accessTokenForColab({String? accountId}) async {
+  Future<String?> accessTokenForColab({
+    String? accountId,
+    bool activateIfNeeded = true,
+  }) async {
     final user = accountId == null
         ? (_user ?? await initialize())
-        : await activateAccount(accountId);
+        : (_accounts[accountId] ??
+            (activateIfNeeded ? await activateAccount(accountId) : null));
     if (user == null) return null;
     final authorization = await user.authorizationClient.authorizationForScopes(const [colabScope]);
     return authorization?.accessToken;
   }
+
+  bool hasCachedAccount(String accountId) => _accounts.containsKey(accountId);
 
   /// Forget this app's cached handle only; never sign out the Google SDK globally.
   void forgetAccount(String accountId) {
