@@ -102,7 +102,7 @@ class ProjectFilesService {
     final parsed = _parseRepository(repository);
     final headers = _headers(token);
     final metadata = await _getJson(
-      Uri.https('api.github.com', '/repos/${parsed.owner}/${parsed.repository}),
+      Uri.https('api.github.com', '/repos/${parsed.owner}/${parsed.repository}'),
       headers,
       description: 'GitHub repository lookup',
     );
