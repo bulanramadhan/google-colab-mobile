@@ -27,6 +27,7 @@
 - [ ] Verify Flutter test suite output from the successful build run
 - [ ] Verify runtime creation, execution, and Drive mount against a real Google account
 - [x] Add repeatable local/Colab APK build script
+- [x] Add a native Python equivalent of the Android APK build script with matching bootstrap, signing, verification, and Drive backup behavior
 - [x] Add automatic Flutter 3.32.8 / Java 17+ / Android SDK 35 bootstrap for fresh Colab runtimes
 - [x] Stage the complete Flutter repository and forward build mode arguments from Termux to Colab
 - [x] Copy generated APK and SHA-256 checksum to mounted Google Drive
