@@ -25,6 +25,7 @@ class _DashboardPageState extends State<DashboardPage> {
   int _sessionCount = 0;
   int _projectCount = 0;
   bool _connected = false;
+  bool _checkFailed = false;
   bool _loading = true;
   String? _connectionMessage;
 
@@ -78,6 +79,7 @@ class _DashboardPageState extends State<DashboardPage> {
         }
       }
 
+      final checkFailed = !connected && connectionMessage != null && accounts.isNotEmpty;
       if (!connected && connectionMessage == null) {
         connectionMessage = accounts.isEmpty
             ? 'Add a Google account to connect to Colab.'
@@ -92,6 +94,7 @@ class _DashboardPageState extends State<DashboardPage> {
           _sessionCount = sessions;
           _projectCount = projects.length;
           _connected = connected;
+          _checkFailed = checkFailed;
           _connectionMessage = connectionMessage;
           _loading = false;
         });
@@ -100,6 +103,7 @@ class _DashboardPageState extends State<DashboardPage> {
       if (mounted) {
         setState(() {
           _connected = false;
+          _checkFailed = true;
           _connectionMessage = error.toString();
           _loading = false;
         });
@@ -170,6 +174,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 const SizedBox(height: 22),
                 _ConnectionCard(
                   connected: _connected,
+                  checkFailed: _checkFailed,
                   loading: _loading,
                   message: _connectionMessage ??
                       'Checking Google account and Colab API access...',
@@ -234,11 +239,13 @@ class _DashboardPageState extends State<DashboardPage> {
 class _ConnectionCard extends StatelessWidget {
   const _ConnectionCard({
     required this.connected,
+    required this.checkFailed,
     required this.loading,
     required this.message,
   });
 
   final bool connected;
+  final bool checkFailed;
   final bool loading;
   final String message;
 
@@ -277,14 +284,14 @@ class _ConnectionCard extends StatelessWidget {
                 )
               else
                 StatusPill(
-                  label: connected ? 'Connected' : 'Not connected',
+                  label: connected ? 'Connected' : checkFailed ? 'Unable to check' : 'Not connected',
                   pending: !connected,
                 ),
             ],
           ),
           const SizedBox(height: 16),
           Text(
-            connected ? 'Workspace connected' : 'Connect your workspace',
+            connected ? 'Workspace connected' : checkFailed ? 'Workspace status unavailable' : 'No active Colab session',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   color: colors.onPrimaryContainer,
                   fontWeight: FontWeight.w800,
