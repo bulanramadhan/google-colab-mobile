@@ -284,8 +284,8 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
     if (delta == 0) return;
     final transformedLines = transformed.split('\n');
     int mapOffset(int offset) {
-      if (offset <= start) return offset;
-      if (offset >= end) return offset + delta;
+      if (offset < start) return offset;
+      if (offset > end) return offset + delta;
       var oldLineStart = 0;
       var newLineStart = 0;
       for (var index = 0; index < lines.length; index++) {
