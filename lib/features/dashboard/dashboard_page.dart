@@ -81,7 +81,7 @@ class _DashboardPageState extends State<DashboardPage> {
       if (!connected && connectionMessage == null) {
         connectionMessage = accounts.isEmpty
             ? 'Add a Google account to connect to Colab.'
-            : 'No saved Google account currently has a valid Colab authorization.';
+            : 'No active Colab sessions were found across the saved accounts.';
       } else if (connected) {
         connectionMessage =
             'Connected to the official Colab API. Runtime data is live.';
