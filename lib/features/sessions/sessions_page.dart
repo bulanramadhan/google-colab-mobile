@@ -235,10 +235,12 @@ class _SessionsPageState extends State<SessionsPage> {
                         await _accountsRepository.setDefault(accountId);
                         await _refresh();
                       } catch (error) {
-                        if (mounted) setState(() {
-                          _error = error.toString();
-                          _loading = false;
-                        });
+                        if (mounted) {
+                          setState(() {
+                            _error = error.toString();
+                            _loading = false;
+                          });
+                        }
                       }
                     },
                   ),
@@ -255,10 +257,12 @@ class _SessionsPageState extends State<SessionsPage> {
                                 await _accountsRepository.setDefault(_selectedAccountId!);
                                 await _refresh();
                               } catch (error) {
-                                if (mounted) setState(() {
-                                  _error = error.toString();
-                                  _loading = false;
-                                });
+                                if (mounted) {
+                                  setState(() {
+                                    _error = error.toString();
+                                    _loading = false;
+                                  });
+                                }
                               }
                             },
                       icon: const Icon(Icons.person_pin_circle_outlined),
