@@ -339,11 +339,133 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
   String _directory = '';
   List<FileSystemEntity> _entries = const [];
   bool _loading = true;
+  bool _pulling = false;
+  int _pullCompleted = 0;
+  int _pullTotal = 0;
+  final _repository = ProjectRepository();
 
   @override
   void initState() {
     super.initState();
     _refresh();
+  }
+
+  Future<void> _pullProject() async {
+    final repositoryUrl = widget.project.sourceRepository;
+    if (repositoryUrl == null || _pulling) return;
+    final branchController = TextEditingController(text: widget.project.sourceBranch ?? '');
+    final tokenController = TextEditingController();
+    final credentials = await showDialog<({String branch, String token})>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Pull from GitHub'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: branchController,
+              decoration: const InputDecoration(labelText: 'Branch', hintText: 'Leave blank to use default'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: tokenController,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'GitHub token (private repositories)'),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Local edits are checked before files are updated. Changed files that would conflict are preserved.',
+              style: TextStyle(fontSize: 12),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(
+              dialogContext,
+              (branch: branchController.text.trim(), token: tokenController.text.trim()),
+            ),
+            child: const Text('Pull'),
+          ),
+        ],
+      ),
+    );
+    branchController.dispose();
+    tokenController.dispose();
+    if (credentials == null) return;
+
+    setState(() {
+      _pulling = true;
+      _pullCompleted = 0;
+      _pullTotal = 0;
+    });
+    try {
+      final baseline = await _repository.getSyncFiles(widget.project.id);
+      final result = await widget.files.pullGithubRepository(
+        repository: repositoryUrl,
+        destination: widget.project.rootPath,
+        baseFiles: baseline,
+        branch: credentials.branch.isEmpty ? null : credentials.branch,
+        token: credentials.token.isEmpty ? null : credentials.token,
+        onProgress: (completed, total) {
+          if (mounted) {
+            setState(() {
+              _pullCompleted = completed;
+              _pullTotal = total;
+            });
+          }
+        },
+      );
+      await _repository.saveSyncState(
+        projectId: widget.project.id,
+        commitSha: result.commitSha,
+        files: result.files,
+      );
+      await _repository.save(widget.project.copyWith(
+        sourceBranch: result.branch,
+        lastSyncedCommit: result.commitSha,
+      ));
+      await _refresh();
+      if (!mounted) return;
+      final summary = StringBuffer()
+        ..writeln('Branch: \${result.branch}')
+        ..writeln('Updated: \${result.updatedFiles.length}')
+        ..writeln('Added: \${result.addedFiles.length}')
+        ..writeln('Deleted: \${result.deletedFiles.length}')
+        ..writeln('Local-only edits preserved: \${result.preservedLocalChanges.length}')
+        ..writeln('Conflicts preserved: \${result.conflicts.length}');
+      if (result.conflicts.isNotEmpty) {
+        summary
+          ..writeln()
+          ..writeln('Resolve these files manually before the next Pull:')
+          ..write(result.conflicts.take(12).join('\n'));
+        if (result.conflicts.length > 12) {
+          summary.write('\n…and \${result.conflicts.length - 12} more');
+        }
+      }
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Pull completed'),
+          content: SingleChildScrollView(child: Text(summary.toString())),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Done'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Pull failed: \$error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _pulling = false);
+    }
   }
 
   Future<void> _refresh() async {
