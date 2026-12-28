@@ -652,7 +652,12 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
             ),
           PopupMenuButton<String>(
             enabled: !_pulling,
-            onSelected: (value) => _createEntry(value == 'folder'),
+            onSelected: (value) {
+              // Let the popup route finish deactivating before presenting a dialog.
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _createEntry(value == 'folder');
+              });
+            },
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'file', child: ListTile(leading: Icon(Icons.note_add_outlined), title: Text('New file'))),
               PopupMenuItem(value: 'folder', child: ListTile(leading: Icon(Icons.create_new_folder_outlined), title: Text('New folder'))),
