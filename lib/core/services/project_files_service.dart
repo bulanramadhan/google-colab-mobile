@@ -82,7 +82,7 @@ class ProjectFilesService {
     final parts = parsed.pathSegments.where((part) => part.isNotEmpty).toList();
     if (parts.length < 2) throw const FormatException('Repository URL must include owner and repository.');
     final owner = parts[0];
-    final repo = parts[1].replaceFirst(RegExp(r'\.git), '');
+    final repo = parts[1].replaceFirst(RegExp(r'\.git$'), '');
     final headers = <String, String>{
       'Accept': 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28',
