@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_colab_mobile/core/services/project_files_service.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:google_colab_mobile/core/services/project_files_service.dart';
 
 String gitBlobSha(List<int> bytes) {
   final header = utf8.encode('blob ' + bytes.length.toString() + '\u0000');
