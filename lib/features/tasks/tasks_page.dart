@@ -140,7 +140,7 @@ class _TasksPageState extends State<TasksPage> {
             children: [
               TextField(
                 controller: nameController,
-                decoration: const InputDecoration(labelText: 'File name (.py or .sh)'),
+                decoration: const InputDecoration(labelText: 'File name (.py)'),
               ),
               const SizedBox(height: 12),
               SizedBox(
@@ -155,7 +155,7 @@ class _TasksPageState extends State<TasksPage> {
                   style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
                   decoration: const InputDecoration(
                     labelText: 'Script content',
-                    hintText: 'Write Python or Bash code here...',
+                    hintText: 'Write Python code here...',
                     alignLabelWithHint: true,
                     border: OutlineInputBorder(),
                   ),
@@ -317,7 +317,7 @@ class _TasksPageState extends State<TasksPage> {
                         final item = entries[index];
                         final path = item['path'] as String;
                         return ListTile(
-                          leading: Icon(p.extension(path).toLowerCase() == '.py' ? Icons.code_rounded : Icons.terminal_rounded),
+                          leading: Icon(p.extension(path).toLowerCase() == '.ipynb' ? Icons.menu_book_rounded : Icons.code_rounded),
                           title: Text(p.basename(path)),
                           subtitle: Text(path, maxLines: 2, overflow: TextOverflow.ellipsis),
                           onTap: () => Navigator.pop(context, item),
@@ -373,7 +373,7 @@ class _TasksPageState extends State<TasksPage> {
             ListTile(
               leading: const Icon(Icons.upload_file_rounded),
               title: const Text('Upload from device'),
-              subtitle: const Text('Import a .py or .sh file'),
+              subtitle: const Text('Import a .py or .ipynb file'),
               onTap: () {
                 Navigator.pop(context);
                 _addUploadedScript();
@@ -800,6 +800,7 @@ else:
                   itemBuilder: (context, index) {
                     final task = _tasks[index];
                     final running = task.state == TaskState.running;
+                    final runnable = task.scriptType == 'py' || task.scriptType == 'ipynb';
                     return Card(
                       child: ListTile(
                         onTap: () => _showTaskLog(task),
@@ -821,7 +822,7 @@ else:
                                 height: 22,
                                 child: CircularProgressIndicator(strokeWidth: 2),
                               )
-                            else
+                            else if (runnable)
                               IconButton(
                                 tooltip: 'Run on Colab',
                                 onPressed: () => _runTask(task),
