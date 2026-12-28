@@ -61,8 +61,8 @@ class JupyterExecutionService {
     final encoded = base64Encode(scriptBytes);
     final scriptName = jsonEncode(p.basename(localPath));
     final code = extension == '.py'
-        ? "import base64 as _b\\n_src = _b.b64decode('$encoded').decode('utf-8-sig')\\nexec(compile(_src, $scriptName, 'exec'), {'__name__': '__main__', '__file__': $scriptName})"
-        : _buildNotebookCode(encoded, scriptName);
+        ? "import base64 as _b\n_src = _b.b64decode('$encoded').decode('utf-8-sig')\nexec(compile(_src, $scriptName, 'exec'), {'__name__': '__main__', '__file__': $scriptName})"
+        : _buildNotebookCode(encoded);
 
     final headers = {
       'X-Colab-Runtime-Proxy-Token': proxyToken,
@@ -270,7 +270,7 @@ class JupyterExecutionService {
     }
   }
 
-  static String _buildNotebookCode(String encoded, String notebookName) {
+  static String _buildNotebookCode(String encoded) {
     return r'''
 import base64 as _b, json as _json
 _nb = _json.loads(_b.b64decode('$encoded').decode('utf-8-sig'))
@@ -288,7 +288,7 @@ for _index, _cell in enumerate(_cells, start=1):
         raise ValueError('Invalid source in notebook cell %s.' % _index)
     if not _source.strip():
         continue
-    print('\\n[Notebook cell %s]' % _index)
+    print('\n[Notebook cell %s]' % _index)
     _result = _ip.run_cell(_source, store_history=False)
     if _result.error_before_exec is not None:
         raise _result.error_before_exec
