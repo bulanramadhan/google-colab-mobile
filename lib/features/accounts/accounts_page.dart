@@ -104,7 +104,9 @@ class _AccountsPageState extends State<AccountsPage> {
     var mountedCount = 0;
     try {
       final runtimes = await api.listRuntimes(accountId: accountId);
-      if (runtimes.isEmpty) return 0;
+      if (runtimes.isEmpty) {
+        return 0;
+      }
       temp = await Directory.systemTemp.createTemp('colab-drive-mount-');
       final script = File('${temp.path}/mount_drive.py');
       await script.writeAsString("""
@@ -125,7 +127,9 @@ print('DRIVE_MOUNTED')
             onOutput: (_) {},
             onInputRequest: _requestDriveInput,
           );
-          if (result.success) mountedCount++;
+          if (result.success) {
+            mountedCount++;
+          }
         } catch (_) {
           // Keep connecting the account even if one runtime cannot be mounted.
         }
@@ -172,7 +176,9 @@ print('DRIVE_MOUNTED')
         setState(() => _error = 'Could not connect Google account: $error');
       }
     } finally {
-      if (mounted) setState(() => _connecting = false);
+      if (mounted) {
+        setState(() => _connecting = false);
+      }
     }
   }
 
