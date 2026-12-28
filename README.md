@@ -78,11 +78,10 @@ A browser opens for Google consent and redirects back to the local Termux callba
 
 ### 4. Run remote tasks from Termux
 
-Select/create a runtime in the Colab app first, then:
+Create or start a runtime for the authenticated Google account in the Android app first, then run:
 
 ```bash
 python3 scripts/colab_remote.py status
-python3 scripts/colab_remote.py run scripts/setup_colab_android.py
 python3 scripts/colab_remote.py mount-drive
 python3 scripts/colab_remote.py build debug
 ```
