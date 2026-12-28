@@ -62,7 +62,7 @@ class JupyterExecutionService {
     final scriptName = jsonEncode(p.basename(localPath));
     final code = extension == '.py'
         ? "import base64 as _b\n_src = _b.b64decode('$encoded').decode('utf-8-sig')\nexec(compile(_src, $scriptName, 'exec'), {'__name__': '__main__', '__file__': $scriptName})"
-        : _buildNotebookCode(encoded);
+        : buildNotebookExecutionCode(scriptBytes);
 
     final headers = {
       'X-Colab-Runtime-Proxy-Token': proxyToken,
@@ -270,31 +270,41 @@ class JupyterExecutionService {
     }
   }
 
-  static String _buildNotebookCode(String encoded) {
+  static String buildNotebookExecutionCode(List<int> notebookBytes) {
+    final decoded = jsonDecode(utf8.decode(notebookBytes, allowMalformed: false));
+    if (decoded is! Map<String, dynamic> || decoded['cells'] is! List) {
+      throw const FormatException('Invalid Jupyter Notebook: missing cells array.');
+    }
+    final cells = decoded['cells'] as List<dynamic>;
+    for (var index = 0; index < cells.length; index++) {
+      final cell = cells[index];
+      if (cell is! Map<String, dynamic> || cell['cell_type'] != 'code') continue;
+      final source = cell['source'];
+      if (source is String) continue;
+      if (source is List && source.every((line) => line is String)) continue;
+      throw FormatException('Invalid source in notebook cell ${index + 1}.');
+    }
+
+    final encoded = base64Encode(notebookBytes);
     return r'''
 import base64 as _b, json as _json
-_nb = _json.loads(_b.b64decode('$encoded').decode('utf-8-sig'))
-_cells = _nb.get('cells')
-if not isinstance(_cells, list):
-    raise ValueError('Invalid notebook: missing cells array.')
+_nb = _json.loads(_b.b64decode('__NOTEBOOK_BASE64__').decode('utf-8-sig'))
 _ip = get_ipython()
-for _index, _cell in enumerate(_cells, start=1):
-    if not isinstance(_cell, dict) or _cell.get('cell_type') != 'code':
+for _index, _cell in enumerate(_nb['cells'], start=1):
+    if _cell.get('cell_type') != 'code':
         continue
     _source = _cell.get('source', '')
     if isinstance(_source, list):
         _source = ''.join(_source)
-    if not isinstance(_source, str):
-        raise ValueError('Invalid source in notebook cell %s.' % _index)
     if not _source.strip():
         continue
-    print('\n[Notebook cell %s]' % _index)
+    print('\\n[Notebook cell %s]' % _index)
     _result = _ip.run_cell(_source, store_history=False)
     if _result.error_before_exec is not None:
         raise _result.error_before_exec
     if _result.error_in_exec is not None:
         raise _result.error_in_exec
-''';
+'''.replaceFirst('__NOTEBOOK_BASE64__', encoded);
   }
 
   void close() => _http.close();
