@@ -1,16 +1,26 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
-/// Google Sign-In owns credentials and token refresh. Tokens are never persisted.
+import '../models/connected_account.dart';
+import '../repositories/account_repository.dart';
+
+/// Google owns OAuth token caching and renewal. No access or refresh token is
+/// persisted by this app. Android authorization is requested for each saved
+/// account explicitly, without invoking an account chooser.
 class GoogleIdentityService {
   GoogleIdentityService._();
   static final GoogleIdentityService instance = GoogleIdentityService._();
 
   static const colabScope = 'https://www.googleapis.com/auth/colaboratory';
   static const serverClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+  static const MethodChannel _nativeAuthorization = MethodChannel(
+    'com.bulanramadhan.googlecolabmanager/google_authorization',
+  );
 
   final GoogleSignIn _google = GoogleSignIn.instance;
+  final AccountRepository _accountRepository = AccountRepository();
   final Map<String, GoogleSignInAccount> _accounts = {};
   GoogleSignInAccount? _user;
   bool _initialized = false;
@@ -33,8 +43,6 @@ class GoogleIdentityService {
 
   GoogleSignInAccount? get currentUser => _user;
 
-  /// Initializes Google Sign-In and restores its SDK-managed identity once.
-  /// Saved account profiles alone are not authentication credentials.
   Future<GoogleSignInAccount?> initialize() async {
     final pending = _initializing;
     if (pending != null) {
@@ -48,12 +56,9 @@ class GoogleIdentityService {
       await _google.initialize(
         serverClientId: serverClientId.isEmpty ? null : serverClientId,
       );
-      // Observe SDK-restored identities without opening an account picker at startup.
       _authenticationSubscription ??= _google.authenticationEvents.listen(
         _handleAuthenticationEvent,
-        onError: (Object _, StackTrace __) {
-          // Restoration failures must not block local app startup.
-        },
+        onError: (Object _, StackTrace __) {},
       );
       _initialized = true;
     } finally {
@@ -73,8 +78,38 @@ class GoogleIdentityService {
     return user;
   }
 
-  /// Reuses a cached SDK account handle. If this process has no authenticated
-  /// handle, an interactive sign-in is allowed only from an explicit user action.
+  Future<String?> _nativeTokenForSavedAccount(String accountId) async {
+    final savedAccounts = await _accountRepository.listAccounts();
+    ConnectedAccount? saved;
+    for (final account in savedAccounts) {
+      if (account.id == accountId) {
+        saved = account;
+        break;
+      }
+    }
+    if (saved == null || saved.email.trim().isEmpty) return null;
+
+    try {
+      final response = await _nativeAuthorization.invokeMapMethod<String, dynamic>(
+        'getAccessToken',
+        <String, String>{
+          'email': saved.email,
+          'scope': colabScope,
+        },
+      );
+      if (response?['status'] == 'authorized') {
+        final token = response?['accessToken'] as String?;
+        return token == null || token.isEmpty ? null : token;
+      }
+      // interaction_required means Google has no existing grant for this
+      // account. Startup must not launch the pending consent/account UI.
+      return null;
+    } on MissingPluginException {
+      // Keep the Dart Google Sign-In implementation as a platform fallback.
+      return null;
+    }
+  }
+
   Future<GoogleSignInAccount> activateAccount(String accountId) async {
     await initialize();
     final cached = _accounts[accountId];
@@ -86,18 +121,30 @@ class GoogleIdentityService {
     final user = await signIn();
     if (user.id != accountId) {
       _user = previousUser;
-      throw StateError('Google selected ${user.email}, not the requested saved account. Choose the matching account to continue.');
+      throw StateError(
+        'Google selected ${user.email}, not the requested saved account. '
+        'Choose the matching account to continue.',
+      );
     }
     return user;
   }
 
+  /// Called by explicit user actions that need Colab authorization. First use
+  /// Android's per-account AuthorizationClient; it returns a renewed token
+  /// silently when the account already granted the Colab scope.
   Future<void> authorizeColab({String? accountId}) async {
+    await initialize();
+    if (accountId != null) {
+      final token = await _nativeTokenForSavedAccount(accountId);
+      if (token != null) return;
+    }
+
     final user = accountId == null
-        ? (_user ?? await initialize())
-        : await activateAccount(accountId);
-    if (user == null) throw StateError('Select a Google account before connecting Colab.');
-    // Reuse a still-valid Colab grant silently. Request user interaction only
-    // when Google confirms that this account has not granted the required scope.
+        ? _user
+        : (_accounts[accountId] ?? await activateAccount(accountId));
+    if (user == null) {
+      throw StateError('Select a Google account before authorizing Colab.');
+    }
     final existing = await user.authorizationClient
         .authorizationForScopes(const [colabScope]);
     if (existing == null) {
@@ -109,34 +156,47 @@ class GoogleIdentityService {
     String? accountId,
     bool activateIfNeeded = true,
   }) async {
+    await initialize();
+    if (accountId != null) {
+      final nativeToken = await _nativeTokenForSavedAccount(accountId);
+      if (nativeToken != null) return nativeToken;
+    }
+
     final user = accountId == null
-        ? (_user ?? await initialize())
+        ? _user
         : (_accounts[accountId] ??
             (activateIfNeeded ? await activateAccount(accountId) : null));
     if (user == null) return null;
-    final authorization = await user.authorizationClient.authorizationForScopes(const [colabScope]);
+    final authorization = await user.authorizationClient
+        .authorizationForScopes(const [colabScope]);
     return authorization?.accessToken;
   }
 
-  /// Removes a rejected access token from Google's SDK cache. The next
-  /// authorizationForScopes call can then obtain a fresh token without
-  /// forcing the user through the app's reconnect flow.
   Future<void> invalidateColabAccessToken(
     String accessToken, {
     String? accountId,
   }) async {
-    final user = accountId == null
-        ? _user
-        : _accounts[accountId];
-    if (user == null || accessToken.isEmpty) return;
-    await user.authorizationClient.clearAuthorizationToken(
-      accessToken: accessToken,
-    );
+    if (accessToken.isEmpty) return;
+    if (accountId != null) {
+      try {
+        await _nativeAuthorization.invokeMethod<void>(
+          'clearAccessToken',
+          <String, String>{'accessToken': accessToken},
+        );
+      } on MissingPluginException {
+        // Fall through to the plugin cache when the native bridge is absent.
+      }
+    }
+    final user = accountId == null ? _user : _accounts[accountId];
+    if (user != null) {
+      await user.authorizationClient.clearAuthorizationToken(
+        accessToken: accessToken,
+      );
+    }
   }
 
   bool hasCachedAccount(String accountId) => _accounts.containsKey(accountId);
 
-  /// Forget this app's cached handle only; never sign out the Google SDK globally.
   void forgetAccount(String accountId) {
     _accounts.remove(accountId);
     if (_user?.id == accountId) _user = null;
