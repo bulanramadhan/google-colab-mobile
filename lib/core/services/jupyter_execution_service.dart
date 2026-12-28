@@ -271,7 +271,7 @@ class JupyterExecutionService {
   }
 
   static String _buildNotebookCode(String encoded, String notebookName) {
-    return '''
+    return r'''
 import base64 as _b, json as _json
 _nb = _json.loads(_b.b64decode('$encoded').decode('utf-8-sig'))
 _cells = _nb.get('cells')
