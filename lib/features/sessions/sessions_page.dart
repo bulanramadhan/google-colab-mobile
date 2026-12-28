@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../core/models/colab_runtime.dart';
@@ -5,6 +7,13 @@ import '../../core/models/connected_account.dart';
 import '../../core/repositories/account_repository.dart';
 import '../../core/services/colab_api_client.dart';
 import '../../core/services/google_identity_service.dart';
+import '../../core/services/jupyter_execution_service.dart';
+
+class _AccountRuntime {
+  const _AccountRuntime(this.account, this.runtime);
+  final ConnectedAccount account;
+  final ColabRuntime runtime;
+}
 
 class SessionsPage extends StatefulWidget {
   const SessionsPage({super.key});
@@ -16,10 +25,10 @@ class SessionsPage extends StatefulWidget {
 class _SessionsPageState extends State<SessionsPage> {
   final GoogleIdentityService _identity = GoogleIdentityService.instance;
   final AccountRepository _accountsRepository = AccountRepository();
-  List<ConnectedAccount> _accounts = const [];
-  String? _selectedAccountId;
   late final ColabApiClient _api;
-  List<ColabRuntime> _runtimes = const [];
+  List<ConnectedAccount> _accounts = const [];
+  List<_AccountRuntime> _runtimes = const [];
+  final Map<String, String> _accountErrors = {};
   bool _loading = true;
   bool _creating = false;
   String? _error;
@@ -27,7 +36,13 @@ class _SessionsPageState extends State<SessionsPage> {
   @override
   void initState() {
     super.initState();
-    _api = ColabApiClient(accessTokenProvider: _identity.accessTokenForColab);
+    _api = ColabApiClient(
+      accessTokenProvider: _identity.accessTokenForColab,
+      accountAccessTokenProvider: (accountId) => _identity.accessTokenForColab(
+        accountId: accountId,
+        activateIfNeeded: false,
+      ),
+    );
     _refresh();
   }
 
@@ -38,48 +53,157 @@ class _SessionsPageState extends State<SessionsPage> {
   }
 
   Future<void> _refresh() async {
-    setState(() { _loading = true; _error = null; });
+    if (mounted) setState(() { _loading = true; _error = null; });
     try {
       await _identity.initialize();
-      _accounts = await _accountsRepository.listAccounts();
-      _selectedAccountId ??= _identity.currentUser?.id ??
-          (_accounts.where((account) => account.isDefault).isEmpty
-              ? null
-              : _accounts.firstWhere((account) => account.isDefault).id);
-      // Never launch an account chooser merely by opening Sessions.
-      // Explicit activation happens from the account picker or New action.
-      final token = await _identity.accessTokenForColab();
-      if (token == null) {
-        throw const ColabApiException(
-          'Connect a Google account and grant Colab permission in Accounts first.',
-        );
+      final accounts = await _accountsRepository.listAccounts();
+      final all = <_AccountRuntime>[];
+      _accountErrors.clear();
+
+      for (final account in accounts) {
+        if (!_identity.hasCachedAccount(account.id)) {
+          _accountErrors[account.id] =
+              'Reconnect this account when creating a session to refresh its Google authorization.';
+          continue;
+        }
+        try {
+          final runtimes = await _api.listRuntimes(accountId: account.id);
+          all.addAll(runtimes.map((runtime) => _AccountRuntime(account, runtime)));
+        } catch (error) {
+          _accountErrors[account.id] = error.toString();
+        }
       }
-      final runtimes = await _api.listRuntimes();
+
       if (mounted) {
         setState(() {
-          _runtimes = runtimes;
+          _accounts = accounts;
+          _runtimes = all;
           _loading = false;
         });
       }
     } catch (error) {
-      if (mounted) {
-        setState(() {
-          _error = error.toString();
-          _loading = false;
-        });
+      if (mounted) setState(() { _error = error.toString(); _loading = false; });
+    }
+  }
+
+  Future<ConnectedAccount?> _chooseAccount() {
+    return showModalBottomSheet<ConnectedAccount>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text('Create session with',
+                  style: Theme.of(context).textTheme.titleLarge),
+            ),
+            ..._accounts.map((account) => ListTile(
+              leading: const Icon(Icons.account_circle_outlined),
+              title: Text(account.displayName),
+              subtitle: Text(account.email),
+              onTap: () => Navigator.pop(context, account),
+            )),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<String?> _requestDriveInput(String prompt) async {
+    final controller = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Google Drive authorization'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SelectableText(prompt),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'Paste authorization code if requested',
+              ),
+              onSubmitted: (value) => Navigator.pop(context, value),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text),
+            child: const Text('Submit'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return value;
+  }
+
+  Future<bool> _mountDrive(ConnectedAccount account, ColabRuntime runtime) async {
+    final api = ColabApiClient(
+      accessTokenProvider: () => _identity.accessTokenForColab(
+        accountId: account.id,
+        activateIfNeeded: false,
+      ),
+    );
+    final execution = JupyterExecutionService(colabApi: api);
+    Directory? temp;
+    try {
+      temp = await Directory.systemTemp.createTemp('colab-drive-mount-');
+      final script = File('${temp.path}/mount_drive.py');
+      await script.writeAsString("""
+from pathlib import Path
+_drive_root = Path('/content/drive/MyDrive')
+if _drive_root.is_dir():
+    print('DRIVE_ALREADY_MOUNTED')
+else:
+    from google.colab import drive
+    drive.mount('/content/drive')
+    print('DRIVE_MOUNTED' if _drive_root.is_dir() else 'DRIVE_NOT_CONFIRMED')
+""");
+      final result = await execution.runFile(
+        runtime: runtime,
+        localPath: script.path,
+        onOutput: (_) {},
+        onInputRequest: _requestDriveInput,
+      );
+      return result.success;
+    } finally {
+      if (temp != null) {
+        try { await temp.delete(recursive: true); } catch (_) {}
       }
+      execution.close();
+      api.close();
     }
   }
 
   Future<void> _createRuntime() async {
+    if (_accounts.isEmpty) {
+      setState(() => _error = 'Add a Google account in Accounts first.');
+      return;
+    }
+    final account = await _chooseAccount();
+    if (account == null || !mounted) return;
+
+    setState(() { _creating = true; _error = null; });
     try {
-      if (_selectedAccountId != null) {
-        await _identity.activateAccount(_selectedAccountId!);
-      }
-      final specs = await _api.listRuntimeSpecs();
+      await _identity.activateAccount(account.id);
+      await _identity.authorizeColab(accountId: account.id);
+      final specs = await _api.listRuntimeSpecs(accountId: account.id);
       if (!mounted) return;
       if (specs.isEmpty) {
-        setState(() => _error = 'Google did not return any eligible runtime specifications for this account.');
+        setState(() => _error = 'Google did not return eligible runtime specifications for ${account.email}.');
         return;
       }
       final selected = await showModalBottomSheet<ColabRuntimeSpec>(
@@ -118,7 +242,7 @@ class _SessionsPageState extends State<SessionsPage> {
         builder: (context) => AlertDialog(
           title: const Text('Create Colab runtime?'),
           content: Text(
-            'Start a ${selected.label} runtime? Colab availability and compute-unit limits depend on your account.',
+            'Start a ${selected.label} runtime for ${account.email}? This may use that account’s Colab compute quota.',
           ),
           actions: [
             TextButton(
@@ -134,11 +258,20 @@ class _SessionsPageState extends State<SessionsPage> {
       );
       if (confirmed != true) return;
 
-      setState(() { _creating = true; _error = null; });
-      final runtime = await _api.createRuntime(selected);
+      final runtime = await _api.createRuntime(selected, accountId: account.id);
+      var driveMounted = false;
+      try {
+        driveMounted = await _mountDrive(account, runtime);
+      } catch (_) {
+        // Runtime creation remains successful even if Drive authorization is deferred.
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Runtime created: ${runtime.id}')),
+          SnackBar(
+            content: Text(driveMounted
+                ? 'Session created for ${account.email}; Google Drive is mounted.'
+                : 'Session created for ${account.email}; Drive mount is pending. Open Drive to retry.'),
+          ),
         );
       }
       await _refresh();
@@ -149,13 +282,13 @@ class _SessionsPageState extends State<SessionsPage> {
     }
   }
 
-  Future<void> _stopRuntime(ColabRuntime runtime) async {
+  Future<void> _stopRuntime(_AccountRuntime item) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Stop Colab runtime?'),
         content: Text(
-          'This will release the runtime ${runtime.id}. Any unsaved work in the runtime may be lost.',
+          'Stop ${item.runtime.id} for ${item.account.email}? Unsaved work in that runtime may be lost.',
         ),
         actions: [
           TextButton(
@@ -171,7 +304,7 @@ class _SessionsPageState extends State<SessionsPage> {
     );
     if (confirmed != true) return;
     try {
-      await _api.deleteRuntime(runtime.name);
+      await _api.deleteRuntime(item.runtime.name, accountId: item.account.id);
       await _refresh();
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
@@ -180,6 +313,11 @@ class _SessionsPageState extends State<SessionsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final grouped = <String, List<_AccountRuntime>>{};
+    for (final item in _runtimes) {
+      grouped.putIfAbsent(item.account.id, () => []).add(item);
+    }
+
     return Scaffold(
       body: SafeArea(
         child: CustomScrollView(
@@ -195,7 +333,7 @@ class _SessionsPageState extends State<SessionsPage> {
                             )),
                   ),
                   IconButton(
-                    tooltip: 'Refresh sessions',
+                    tooltip: 'Refresh all accounts',
                     onPressed: _loading ? null : _refresh,
                     icon: const Icon(Icons.refresh_rounded),
                   ),
@@ -210,79 +348,10 @@ class _SessionsPageState extends State<SessionsPage> {
                   ),
                 ]),
                 const SizedBox(height: 8),
-                const Text('Live Colab runtimes. Select the saved Google account to use.'),
-                if (_accounts.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    value: _selectedAccountId,
-                    decoration: const InputDecoration(
-                      labelText: 'Google account for this session',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: _accounts.map((account) => DropdownMenuItem(
-                      value: account.id,
-                      child: Text(account.email, overflow: TextOverflow.ellipsis),
-                    )).toList(),
-                    onChanged: _creating ? null : (accountId) async {
-                      if (accountId == null) return;
-                      setState(() {
-                        _selectedAccountId = accountId;
-                        _loading = true;
-                        _error = null;
-                      });
-                      try {
-                        await _identity.activateAccount(accountId);
-                        await _accountsRepository.setDefault(accountId);
-                        await _refresh();
-                      } catch (error) {
-                        if (mounted) {
-                          setState(() {
-                            _error = error.toString();
-                            _loading = false;
-                          });
-                        }
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
-                      onPressed: (_creating || _selectedAccountId == null)
-                          ? null
-                          : () async {
-                              setState(() { _loading = true; _error = null; });
-                              try {
-                                await _identity.activateAccount(_selectedAccountId!);
-                                await _accountsRepository.setDefault(_selectedAccountId!);
-                                await _refresh();
-                              } catch (error) {
-                                if (mounted) {
-                                  setState(() {
-                                    _error = error.toString();
-                                    _loading = false;
-                                  });
-                                }
-                              }
-                            },
-                      icon: const Icon(Icons.person_pin_circle_outlined),
-                      label: const Text('Use selected account'),
-                    ),
-                  ),
-                ],
+                const Text('All active Colab sessions grouped by Google account. Choose an account only when creating a new session.'),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.errorContainer,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Text(_error!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onErrorContainer,
-                        )),
-                  ),
+                  Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ],
                 const SizedBox(height: 16),
               ]),
@@ -292,76 +361,66 @@ class _SessionsPageState extends State<SessionsPage> {
                 hasScrollBody: false,
                 child: Center(child: CircularProgressIndicator()),
               )
-            else if (_error != null && _runtimes.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(28),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.cloud_off_rounded, size: 52),
-                        const SizedBox(height: 12),
-                        const Text('Unable to load sessions'),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          onPressed: _refresh,
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: const Text('Try again'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              )
-            else if (_runtimes.isEmpty)
+            else if (_accounts.isEmpty)
               const SliverFillRemaining(
                 hasScrollBody: false,
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.cloud_queue_rounded, size: 56),
-                      SizedBox(height: 12),
-                      Text('No active Colab runtimes'),
-                      SizedBox(height: 6),
-                      Text('Create a runtime to get started.'),
-                    ],
-                  ),
-                ),
+                child: Center(child: Text('Add a Google account to view its sessions.')),
+              )
+            else if (_runtimes.isEmpty && _accountErrors.isEmpty)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: Text('No active Colab sessions across connected accounts.')),
               )
             else
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                sliver: SliverList.separated(
-                  itemCount: _runtimes.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final runtime = _runtimes[index];
-                    return Card(
-                      child: ListTile(
-                        leading: const CircleAvatar(
-                          child: Icon(Icons.cloud_done_rounded),
-                        ),
-                        title: Text(runtime.id,
-                            maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text(
-                          '${runtime.variant.replaceFirst('VARIANT_', '')} · ${runtime.accelerator} · ${runtime.shape.replaceFirst('SHAPE_', '')}',
-                        ),
-                        trailing: PopupMenuButton<String>(
-                          onSelected: (value) {
-                            if (value == 'stop') _stopRuntime(runtime);
-                            if (value == 'refresh') _refresh();
-                          },
-                          itemBuilder: (_) => const [
-                            PopupMenuItem(value: 'refresh', child: Text('Refresh')),
-                            PopupMenuItem(value: 'stop', child: Text('Stop runtime')),
-                          ],
-                        ),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    for (final account in _accounts) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8, bottom: 8),
+                        child: Row(children: [
+                          const Icon(Icons.account_circle_outlined),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(account.email,
+                                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                          ),
+                          Text('${grouped[account.id]?.length ?? 0} sessions',
+                              style: Theme.of(context).textTheme.labelMedium),
+                        ]),
                       ),
-                    );
-                  },
+                      if (_accountErrors.containsKey(account.id))
+                        Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.info_outline_rounded),
+                            title: const Text('Account needs authorization'),
+                            subtitle: Text(_accountErrors[account.id]!),
+                          ),
+                        ),
+                      for (final item in grouped[account.id] ?? const <_AccountRuntime>[])
+                        Card(
+                          child: ListTile(
+                            leading: const CircleAvatar(child: Icon(Icons.cloud_done_rounded)),
+                            title: Text(item.runtime.id,
+                                maxLines: 1, overflow: TextOverflow.ellipsis),
+                            subtitle: Text(
+                              '${item.runtime.variant.replaceFirst('VARIANT_', '')} · ${item.runtime.accelerator} · ${item.runtime.shape.replaceFirst('SHAPE_', '')}',
+                            ),
+                            trailing: PopupMenuButton<String>(
+                              onSelected: (value) {
+                                if (value == 'stop') _stopRuntime(item);
+                                if (value == 'refresh') _refresh();
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(value: 'refresh', child: Text('Refresh all')),
+                                PopupMenuItem(value: 'stop', child: Text('Stop runtime')),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ]),
                 ),
               ),
           ],
