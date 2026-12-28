@@ -10,7 +10,7 @@ import '../../core/repositories/project_repository.dart';
 import '../../core/services/project_files_service.dart';
 import 'project_editor_page.dart';
 import 'local_execution_page.dart';
-import '../tasks/tasks_page.dart';
+import 'colab_project_execution_page.dart';
 
 class ProjectsPage extends StatefulWidget {
   const ProjectsPage({super.key});
@@ -291,14 +291,11 @@ class _ProjectsPageState extends State<ProjectsPage> {
                         });
                       } else if (value == 'clone') {
                         _cloneProject();
-                      } else {
-                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TasksPage()));
                       }
                     },
                     itemBuilder: (_) => const [
                       PopupMenuItem(value: 'new', child: ListTile(leading: Icon(Icons.create_new_folder_outlined), title: Text('New project'))),
                       PopupMenuItem(value: 'clone', child: ListTile(leading: Icon(Icons.cloud_download_outlined), title: Text('Clone from GitHub'))),
-                      PopupMenuItem(value: 'runner', child: ListTile(leading: Icon(Icons.play_circle_outline), title: Text('Script runner'))),
                     ],
                     child: const Padding(
                       padding: EdgeInsets.all(10),
@@ -726,7 +723,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
       ));
     } else if (mode == 'colab') {
       await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => TasksPage(initialScriptFile: file),
+        builder: (_) => ColabProjectExecutionPage(file: file),
       ));
     }
   }
