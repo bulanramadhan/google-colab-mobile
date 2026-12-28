@@ -43,11 +43,14 @@ void main() {
     final deleteConflictBase = utf8.encode('base deleted conflict');
     final deleteConflictRemote = utf8.encode('remote deleted conflict');
     final localDeletionBase = utf8.encode('base local deletion');
+    final resolvedBase = utf8.encode('old resolved base');
+    final resolvedRemote = utf8.encode('already resolved remote');
 
     await File('${root.path}/main.dart').writeAsBytes(oldMain);
     await File('${root.path}/removed.txt').writeAsBytes(removed);
     await File('${root.path}/local.txt').writeAsBytes(localEdited);
     await File('${root.path}/conflict.txt').writeAsBytes(conflictEdited);
+    await File('${root.path}/resolved.txt').writeAsBytes(resolvedRemote);
 
     final blobs = <String, List<int>>{
       gitBlobSha(remoteMain): remoteMain,
@@ -62,6 +65,7 @@ void main() {
       {'path': 'new.txt', 'type': 'blob', 'sha': gitBlobSha(added)},
       {'path': 'local-deletion.txt', 'type': 'blob', 'sha': gitBlobSha(localDeletionBase)},
       {'path': 'delete-conflict.txt', 'type': 'blob', 'sha': gitBlobSha(deleteConflictRemote)},
+      {'path': 'resolved.txt', 'type': 'blob', 'sha': gitBlobSha(resolvedRemote)},
     ];
 
     service = ProjectFilesService(
@@ -99,6 +103,7 @@ void main() {
         'conflict.txt': gitBlobSha(conflictBase),
         'local-deletion.txt': gitBlobSha(localDeletionBase),
         'delete-conflict.txt': gitBlobSha(deleteConflictBase),
+        'resolved.txt': gitBlobSha(resolvedBase),
       },
     );
 
@@ -110,6 +115,7 @@ void main() {
     expect(result.conflicts, contains('conflict.txt'));
     expect(result.preservedLocalChanges, contains('local-deletion.txt'));
     expect(result.conflicts, contains('delete-conflict.txt'));
+    expect(result.conflicts, isNot(contains('resolved.txt')));
 
     expect(await File('${root.path}/main.dart').readAsString(), contains('remote'));
     expect(await File('${root.path}/new.txt').readAsString(), 'new remote file');
@@ -118,10 +124,12 @@ void main() {
     expect(await File('${root.path}/conflict.txt').readAsString(), 'local conflict');
     expect(await File('${root.path}/local-deletion.txt').exists(), isFalse);
     expect(await File('${root.path}/delete-conflict.txt').exists(), isFalse);
+    expect(await File('${root.path}/resolved.txt').readAsString(), 'already resolved remote');
     expect(result.files['main.dart'], gitBlobSha(remoteMain));
     expect(result.files['local.txt'], gitBlobSha(localBase));
     expect(result.files['conflict.txt'], gitBlobSha(conflictBase));
     expect(result.files['local-deletion.txt'], gitBlobSha(localDeletionBase));
     expect(result.files['delete-conflict.txt'], gitBlobSha(deleteConflictBase));
+    expect(result.files['resolved.txt'], gitBlobSha(resolvedRemote));
   });
 }
