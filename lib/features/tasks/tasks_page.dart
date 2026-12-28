@@ -38,7 +38,11 @@ class _TasksPageState extends State<TasksPage> {
   @override
   void initState() {
     super.initState();
-    _colabApi = ColabApiClient(accessTokenProvider: _identity.accessTokenForColab);
+    _colabApi = ColabApiClient(
+      accessTokenProvider: _identity.accessTokenForColab,
+      invalidTokenHandler: (token, accountId) =>
+          _identity.invalidateColabAccessToken(token, accountId: accountId),
+    );
     _execution = JupyterExecutionService(colabApi: _colabApi);
     _load(recoverStale: true);
   }
