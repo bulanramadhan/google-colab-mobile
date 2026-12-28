@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/models/colab_runtime.dart';
+import '../../core/models/connected_account.dart';
+import '../../core/repositories/account_repository.dart';
 import '../../core/services/colab_api_client.dart';
 import '../../core/services/google_identity_service.dart';
 
@@ -13,6 +15,9 @@ class SessionsPage extends StatefulWidget {
 
 class _SessionsPageState extends State<SessionsPage> {
   final GoogleIdentityService _identity = GoogleIdentityService.instance;
+  final AccountRepository _accountsRepository = AccountRepository();
+  List<ConnectedAccount> _accounts = const [];
+  String? _selectedAccountId;
   late final ColabApiClient _api;
   List<ColabRuntime> _runtimes = const [];
   bool _loading = true;
@@ -36,7 +41,14 @@ class _SessionsPageState extends State<SessionsPage> {
     setState(() { _loading = true; _error = null; });
     try {
       await _identity.initialize();
-      final token = await _identity.accessTokenForColab();
+      _accounts = await _accountsRepository.listAccounts();
+      _selectedAccountId ??= _identity.currentUser?.id ??
+          (_accounts.where((account) => account.isDefault).isEmpty
+              ? null
+              : _accounts.firstWhere((account) => account.isDefault).id);
+      final token = _selectedAccountId == null
+          ? await _identity.accessTokenForColab()
+          : await _identity.accessTokenForColab(accountId: _selectedAccountId);
       if (token == null) {
         throw const ColabApiException(
           'Connect a Google account and grant Colab permission in Accounts first.',
@@ -61,6 +73,9 @@ class _SessionsPageState extends State<SessionsPage> {
 
   Future<void> _createRuntime() async {
     try {
+      if (_selectedAccountId != null) {
+        await _identity.activateAccount(_selectedAccountId!);
+      }
       final specs = await _api.listRuntimeSpecs();
       if (!mounted) return;
       if (specs.isEmpty) {
@@ -195,7 +210,39 @@ class _SessionsPageState extends State<SessionsPage> {
                   ),
                 ]),
                 const SizedBox(height: 8),
-                const Text('Live Colab runtimes from the official Colab API.'),
+                const Text('Live Colab runtimes. Select the saved Google account to use.'),
+                if (_accounts.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    value: _selectedAccountId,
+                    decoration: const InputDecoration(
+                      labelText: 'Google account for this session',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: _accounts.map((account) => DropdownMenuItem(
+                      value: account.id,
+                      child: Text(account.email, overflow: TextOverflow.ellipsis),
+                    )).toList(),
+                    onChanged: _creating ? null : (accountId) async {
+                      if (accountId == null) return;
+                      setState(() {
+                        _selectedAccountId = accountId;
+                        _loading = true;
+                        _error = null;
+                      });
+                      try {
+                        await _identity.activateAccount(accountId);
+                        await _accountsRepository.setDefault(accountId);
+                        await _refresh();
+                      } catch (error) {
+                        if (mounted) setState(() {
+                          _error = error.toString();
+                          _loading = false;
+                        });
+                      }
+                    },
+                  ),
+                ],
                 if (_error != null) ...[
                   const SizedBox(height: 12),
                   Container(
