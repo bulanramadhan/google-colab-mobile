@@ -41,7 +41,26 @@ def ensure_session():
     return True
 
 def remote_exec(script):
-    run(["colab", "exec", "-s", SESSION_NAME, "-f", str(script), "--timeout", "0"])
+    command = ["colab", "exec", "-s", SESSION_NAME, "-f", str(script), "--timeout", "0"]
+    result = run(command, check=False, capture=True)
+    output = result.stdout or ""
+    if output:
+        print(output, end="" if output.endswith("\\n") else "\\n", flush=True)
+    marker = "COLAB_MANAGER_REMOTE_EXIT_CODE="
+    remote_codes = [
+        line[len(marker):].strip()
+        for line in output.splitlines()
+        if line.startswith(marker)
+    ]
+    if result.returncode:
+        raise subprocess.CalledProcessError(result.returncode, command, output=output)
+    if remote_codes:
+        try:
+            remote_code = int(remote_codes[-1])
+        except ValueError as error:
+            raise RuntimeError("Kode keluar remote tidak valid: " + remote_codes[-1]) from error
+        if remote_code:
+            raise subprocess.CalledProcessError(remote_code, command, output=output)
 
 def check_drive():
     with tempfile.TemporaryDirectory(prefix="colab-manager-", dir=TEMP_ROOT) as tmp:
@@ -125,7 +144,14 @@ print("[REMOTE] File target:", target, flush=True)
 print("[REMOTE] Folder kerja:", os.getcwd(), flush=True)
 '''
     if extension == "py":
-        code += 'sys.argv = [target] + SCRIPT_ARGS\nrunpy.run_path(target, run_name="__main__")\n'
+        code += '''print("[REMOTE] Menjalankan Python script sebagai subprocess...", flush=True)
+process = subprocess.Popen([sys.executable, target] + SCRIPT_ARGS, env=os.environ.copy(),
+    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+for line in process.stdout: print(line, end="", flush=True)
+code = process.wait()
+print("[REMOTE] Python exit code:", code, flush=True)
+print("COLAB_MANAGER_REMOTE_EXIT_CODE=" + str(code), flush=True)
+'''
     else:
         code += '''print("[REMOTE] Menjalankan Bash script sebagai subprocess...", flush=True)
 process = subprocess.Popen(["bash", target] + SCRIPT_ARGS, env=os.environ.copy(),
@@ -133,7 +159,7 @@ process = subprocess.Popen(["bash", target] + SCRIPT_ARGS, env=os.environ.copy()
 for line in process.stdout: print(line, end="", flush=True)
 code = process.wait()
 print("[REMOTE] Bash exit code:", code, flush=True)
-if code: raise SystemExit(code)
+print("COLAB_MANAGER_REMOTE_EXIT_CODE=" + str(code), flush=True)
 '''
     runner.write_text(code, encoding="utf-8")
 
