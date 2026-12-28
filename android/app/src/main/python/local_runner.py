@@ -1,6 +1,7 @@
 """Execution bridge for Python files stored in a local project."""
 
 import ast
+import builtins
 import contextlib
 import io
 import json
@@ -82,6 +83,8 @@ def execute_file(file_path, project_root=None):
 
     success = True
     error_text = ""
+    original_input = builtins.input
+    builtins.input = _gui_input
     try:
         os.chdir(project_directory)
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
@@ -95,6 +98,7 @@ def execute_file(file_path, project_root=None):
         error_text = traceback.format_exc()
         output.write(error_text)
     finally:
+        builtins.input = original_input
         os.chdir(original_directory)
         for import_directory in added_paths:
             try:
