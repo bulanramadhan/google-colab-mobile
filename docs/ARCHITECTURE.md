@@ -107,3 +107,13 @@ Task execution uses a Jupyter kernel created on the selected runtime. Python and
 - Editing tools include synchronized line-number scrolling, automatic indentation, paired brackets/quotes, find/replace, go-to-line, adjustable font size, comment toggling, indent/outdent, duplicate/delete line, keyboard shortcuts (Ctrl/Cmd+S, Ctrl/Cmd+F, Ctrl/Cmd+/, Ctrl/Cmd+D, Ctrl/Cmd+Shift+K, Ctrl/Cmd+L, and Tab), cursor position, and explicit save.
 - Syntax colors use the active Material color scheme so the editor adapts to light and dark themes.
 - This is lightweight lexical highlighting, not a full language server: diagnostics, autocomplete, symbol navigation, and formatter integration remain future work.
+
+
+## Project execution engines
+
+- The Projects file action offers two explicit execution targets: local Android Python and remote Google Colab. Only .py and .ipynb files are runnable; .sh is intentionally excluded.
+- Local execution is provided by Chaquopy 17.2 with Python 3.13, packaged for the Android arm64-v8a ABI. The Kotlin local_python MethodChannel invokes the Python module on a dedicated single-thread executor so Python startup and script execution do not block Flutter's UI thread.
+- The Python bridge executes a script with __name__ = __main__, adds the project root and script directory to sys.path, and uses the project root as the working directory. Standard output and standard error are captured and returned to the Flutter execution screen.
+- Local notebooks are parsed as nbformat JSON. Markdown cells are skipped and code cells execute sequentially in a shared namespace; the final expression of each cell is rendered using repr. This is a lightweight Python notebook runner, not an IPython kernel: magic commands, rich display, interactive stdin, and third-party packages are not included by default.
+- Local Python runs inside the app process with the app's Android permissions. It is not a security sandbox; users should execute only trusted source files. Local execution currently returns captured output after completion rather than streaming it.
+- Colab execution continues to use the existing Colab API runtime selection and remote Jupyter kernel service. The local interpreter does not replace or alter Colab authentication or runtime management.
