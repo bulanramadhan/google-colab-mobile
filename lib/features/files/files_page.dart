@@ -43,6 +43,8 @@ class _FilesPageState extends State<FilesPage> {
           accountId: id,
           activateIfNeeded: false,
         ),
+        invalidTokenHandler: (token, accountId) =>
+            _identity.invalidateColabAccessToken(token, accountId: accountId),
       );
 
   @override
