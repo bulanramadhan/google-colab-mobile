@@ -48,40 +48,17 @@ def sha256(path: Path) -> str:
 
 
 def bootstrap_environment(env: dict[str, str]) -> dict[str, str]:
-    """Source the existing Colab bootstrap and import its exported environment."""
-    setup = ROOT / "scripts/setup_colab_android.sh"
+    """Load the native Python Colab toolchain bootstrap."""
+    setup = ROOT / "scripts/setup_colab_android.py"
     if not setup.is_file():
-        raise RuntimeError(f"Bootstrap script tidak ditemukan: {setup}")
-
-    marker = b"\0__COLAB_MANAGER_ENV__\0"
-    command = (
-        'source "$1" && printf "\\0__COLAB_MANAGER_ENV__\\0" && env -0'
-    )
-    result = subprocess.run(
-        ["bash", "-c", command, "build_android.py", str(setup)],
-        cwd=ROOT,
-        env=env,
-        stdout=subprocess.PIPE,
-        check=False,
-    )
-    if result.returncode:
-        raise subprocess.CalledProcessError(result.returncode, command)
-    if marker not in result.stdout:
-        raise RuntimeError("Tidak dapat membaca environment hasil bootstrap Colab.")
-
-    log_output, raw_environment = result.stdout.split(marker, 1)
-    if log_output:
-        sys.stdout.write(log_output.decode("utf-8", errors="replace"))
-        sys.stdout.flush()
-
-    updated = env.copy()
-    for item in raw_environment.split(b"\0"):
-        if not item or b"=" not in item:
-            continue
-        key, value = item.split(b"=", 1)
-        updated[key.decode()] = value.decode(errors="surrogateescape")
-    return updated
-
+        raise RuntimeError(f"Bootstrap Python tidak ditemukan: {setup}")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("colab_android_setup", setup)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("Modul setup_colab_android.py tidak dapat dimuat.")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.bootstrap_environment(env)
 
 def ensure_debug_keystore(env: dict[str, str]) -> str:
     if not DRIVE_ROOT.is_dir():
