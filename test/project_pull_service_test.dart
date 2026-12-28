@@ -8,7 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 String gitBlobSha(List<int> bytes) {
-  final header = utf8.encode('blob ' + bytes.length.toString() + '\u0000');
+  final header = utf8.encode('blob ${bytes.length}\u0000');
   return sha1.convert([...header, ...bytes]).toString();
 }
 
@@ -82,7 +82,7 @@ void main() {
         if (request.url.path == '/repos/owner/repo/git/trees/tree-new') {
           return http.Response(jsonEncode({'truncated': false, 'tree': remoteTree}), 200);
         }
-        final blobPrefix = '/repos/owner/repo/git/blobs/';
+        const blobPrefix = '/repos/owner/repo/git/blobs/';
         if (request.url.path.startsWith(blobPrefix)) {
           final sha = request.url.path.substring(blobPrefix.length);
           final bytes = blobs[sha];
