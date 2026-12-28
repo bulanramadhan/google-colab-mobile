@@ -44,23 +44,25 @@ Configured Google Cloud project: `fourth-fact-515800-c7`.
 
 The Web client ID can be overridden for another Google Cloud project using `GOOGLE_SERVER_CLIENT_ID`. For Android Google Sign-In, the Android OAuth client must match both package name `com.bulanramadhan.googlecolabmanager` and the SHA-1 printed during the build. If account selection returns `GoogleSignInExceptionCode.canceled` immediately after choosing an account, verify this Android client registration and confirm the Web client ID belongs to the same Google Cloud project. The plugin may report configuration errors as cancellation. Do not register the Web client ID as an Android client or vice versa.
 
-## Build on Google Colab
+## Build from Termux using Google Colab
 
-Use a Google Colab Linux runtime. Mount Google Drive first because the persistent debug keystore and APK backups are stored there. The Python setup script provisions the pinned toolchain on a fresh runtime.
+Termux is only the launcher. The Flutter/Java/Android SDK setup and APK build must run inside a Google Colab Linux runtime.
 
-Di notebook Google Colab, mount Google Drive terlebih dahulu (dibutuhkan untuk keystore dan backup APK), lalu jalankan:
+From Termux, after pulling the latest branch, run:
 
-```python
-from google.colab import drive
-drive.mount('/content/drive')
-
-!git clone --branch feature/android-app-foundation https://github.com/bulanramadhan/google-colab-mobile.git
-%cd google-colab-mobile
-!python3 scripts/setup_colab_android.py
-!python3 scripts/build_android.py debug
+```bash
+python3 scripts/open_colab.py
 ```
 
-`setup_colab_android.py` adalah inisialisasi toolchain Python-native untuk Flutter 3.32.8, Java 17, Android command-line tools, Android platform 35, build-tools 35.0.0, dan NDK 27.0.12077973. Script ini aman dijalankan ulang dan melewati download tool yang sudah tersedia. `build_android.py` juga memanggil bootstrap Python tersebut bila Flutter belum tersedia, sehingga proses build tidak bergantung pada environment export dari proses notebook sebelumnya. Seluruh alur build dijalankan di runtime Colab; tidak memerlukan `colab-manager.sh`, `colab exec`, atau GitHub Actions.
+The launcher opens `notebooks/colab_android_build.ipynb` in Google Colab. In the notebook, connect to a runtime and run the cells from top to bottom. The first cell mounts Google Drive; approve the Drive authorization prompt. The following cells clone/update this branch, provision the toolchain, and build the debug APK. The APK and checksum are backed up to `MyDrive/colab-projects/google-colab-mobile/builds/`.
+
+To print the notebook URL without opening a browser:
+
+```bash
+python3 scripts/open_colab.py --print-url
+```
+
+Do not run `setup_colab_android.py` or `build_android.py` directly in Termux. They are Colab/Linux runtime scripts. The setup script provisions Flutter 3.32.8, Java 17, Android command-line tools, Android platform 35, build-tools 35.0.0, and NDK 27.0.12077973. It is safe to rerun and reuses tools already present. No Colab Manager CLI/wrapper or GitHub Actions is required.
 
 For an alternative OAuth project, set the public Web client ID explicitly:
 
