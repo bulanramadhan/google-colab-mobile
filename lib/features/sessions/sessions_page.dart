@@ -63,7 +63,7 @@ class _SessionsPageState extends State<SessionsPage> {
       final accounts = await _accountsRepository.listAccounts();
       final preferences = await SharedPreferences.getInstance();
       final savedNames = <String, String>{};
-      for (final item in _runtimes) {
+      for (final item in all) {
         final saved = preferences.getString('session_name_${item.runtime.name}');
         if (saved != null && saved.trim().isNotEmpty) savedNames[item.runtime.name] = saved.trim();
       }
@@ -345,6 +345,15 @@ print('DRIVE_MOUNTED')
     }
   }
 
+  Future<void> _renameSession(_AccountRuntime item) async {
+    final current = _sessionNames[item.runtime.name] ?? item.runtime.id;
+    final name = await _requestSessionName(current);
+    if (name == null) return;
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('session_name_${item.runtime.name}', name);
+    if (mounted) setState(() => _sessionNames[item.runtime.name] = name);
+  }
+
   Future<void> _stopRuntime(_AccountRuntime item) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -480,11 +489,15 @@ print('DRIVE_MOUNTED')
                                 if (value == 'stop') {
                                   _stopRuntime(item);
                                 }
+                                if (value == 'rename') {
+                                  _renameSession(item);
+                                }
                                 if (value == 'refresh') {
                                   _refresh();
                                 }
                               },
                               itemBuilder: (_) => const [
+                                PopupMenuItem(value: 'rename', child: Text('Rename session')),
                                 PopupMenuItem(value: 'refresh', child: Text('Refresh all')),
                                 PopupMenuItem(value: 'stop', child: Text('Stop runtime')),
                               ],
