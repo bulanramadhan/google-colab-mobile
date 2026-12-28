@@ -93,7 +93,7 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
   @override
   Widget build(BuildContext context) {
     final name = p.basename(widget.file.path);
-    final lines = _controller.text.split('\\n').length;
+    final lines = _controller.text.split('\n').length;
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, result) async {
