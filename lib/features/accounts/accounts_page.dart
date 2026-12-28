@@ -248,15 +248,17 @@ class _AccountsPageState extends State<AccountsPage> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (active)
-                              const Chip(label: Text('Active'))
-                            else
+                              const Chip(label: Text('Selected'))
+                            else ...[
+                              const Chip(label: Text('Saved')),
                               IconButton(
-                                tooltip: 'Switch to account',
+                                tooltip: 'Use this account',
                                 onPressed: _connecting
                                     ? null
                                     : () => _switchAccount(account),
                                 icon: const Icon(Icons.swap_horiz_rounded),
                               ),
+                            ],
                             IconButton(
                               tooltip: 'Remove account',
                               onPressed:
