@@ -101,30 +101,56 @@ class _SessionsPageState extends State<SessionsPage> {
     }
   }
 
-  Future<ConnectedAccount?> _chooseAccount() {
-    return showModalBottomSheet<ConnectedAccount>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text('Create session with',
-                  style: Theme.of(context).textTheme.titleLarge),
+  Future<T?> _pushChoicePage<T>({
+    required String title,
+    required List<Widget> children,
+  }) {
+    return Navigator.of(context).push<T>(
+      MaterialPageRoute<T>(
+        builder: (routeContext) => Scaffold(
+          appBar: AppBar(title: Text(title)),
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: children,
             ),
-            ..._accounts.map((account) => ListTile(
-              leading: const Icon(Icons.account_circle_outlined),
-              title: Text(account.displayName),
-              subtitle: Text(account.email),
-              onTap: () => Navigator.pop(context, account),
-            )),
-          ],
+          ),
         ),
       ),
     );
+  }
+
+  Future<ConnectedAccount?> _chooseAccount() {
+    return _pushChoicePage<ConnectedAccount>(
+      title: 'Create session with',
+      children: _accounts.map((account) => ListTile(
+        leading: const Icon(Icons.account_circle_outlined),
+        title: Text(account.displayName),
+        subtitle: Text(account.email),
+        onTap: () => Navigator.of(context).pop(account),
+      )).toList(),
+    );
+  }
+
+  Future<void> _reconnectAccount(ConnectedAccount account) async {
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _accountErrors.remove(account.id);
+      });
+    }
+    try {
+      await _identity.activateAccount(account.id);
+      await _identity.authorizeColab(accountId: account.id);
+      await _refresh();
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _accountErrors[account.id] = 'Reconnect failed: $error';
+          _loading = false;
+        });
+      }
+    }
   }
 
   Future<String?> _requestDriveInput(String prompt) async {
@@ -205,24 +231,35 @@ print('DRIVE_MOUNTED')
 
   Future<String?> _requestSessionName(String suggested) async {
     final controller = TextEditingController(text: suggested);
-    final value = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Name this session'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Session name',
-            hintText: 'e.g. Video Processing',
+    final value = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (routeContext) => Scaffold(
+          appBar: AppBar(
+            title: const Text('Name this session'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(routeContext).pop(controller.text.trim()),
+                child: const Text('Continue'),
+              ),
+            ],
           ),
-          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: TextField(
+                controller: controller,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Session name',
+                  hintText: 'e.g. Video Processing',
+                  border: OutlineInputBorder(),
+                ),
+                onSubmitted: (value) => Navigator.of(routeContext).pop(value.trim()),
+              ),
+            ),
+          ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Continue')),
-        ],
       ),
     );
     controller.dispose();
@@ -252,34 +289,20 @@ print('DRIVE_MOUNTED')
         setState(() => _error = 'Google did not return eligible runtime specifications for ${account.email}.');
         return;
       }
-      final selected = await showModalBottomSheet<ColabRuntimeSpec>(
-        context: context,
-        showDragHandle: true,
-        builder: (context) => SafeArea(
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text('Choose runtime type',
-                    style: Theme.of(context).textTheme.titleLarge),
-              ),
-              ...specs.map((spec) => ListTile(
-                leading: Icon(
-                  spec.variant == 'VARIANT_GPU'
-                      ? Icons.memory_rounded
-                      : spec.variant == 'VARIANT_TPU'
-                          ? Icons.developer_board_rounded
-                          : Icons.computer_rounded,
-                ),
-                title: Text(spec.label),
-                subtitle: Text(spec.key.toString()),
-                onTap: () => Navigator.pop(context, spec),
-              )),
-            ],
+      final selected = await _pushChoicePage<ColabRuntimeSpec>(
+        title: 'Choose runtime type',
+        children: specs.map((spec) => ListTile(
+          leading: Icon(
+            spec.variant == 'VARIANT_GPU'
+                ? Icons.memory_rounded
+                : spec.variant == 'VARIANT_TPU'
+                    ? Icons.developer_board_rounded
+                    : Icons.computer_rounded,
           ),
-        ),
+          title: Text(spec.label),
+          subtitle: Text(spec.key.toString()),
+          onTap: () => Navigator.of(context).pop(spec),
+        )).toList(),
       );
       if (!mounted || selected == null) {
         return;
@@ -474,6 +497,12 @@ print('DRIVE_MOUNTED')
                             leading: const Icon(Icons.info_outline_rounded),
                             title: const Text('Account needs authorization'),
                             subtitle: Text(_accountErrors[account.id]!),
+                            trailing: TextButton(
+                              onPressed: _loading
+                                  ? null
+                                  : () => _reconnectAccount(account),
+                              child: const Text('Reconnect'),
+                            ),
                           ),
                         ),
                       for (final item in grouped[account.id] ?? const <_AccountRuntime>[])
