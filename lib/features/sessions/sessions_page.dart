@@ -155,36 +155,37 @@ class _SessionsPageState extends State<SessionsPage> {
 
   Future<String?> _requestDriveInput(String prompt) async {
     final controller = TextEditingController();
-    final value = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Google Drive authorization'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SelectableText(prompt),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              decoration: const InputDecoration(
-                hintText: 'Paste authorization code if requested',
+    final value = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (routeContext) => Scaffold(
+          appBar: AppBar(
+            title: const Text('Google Drive authorization'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(routeContext).pop(controller.text),
+                child: const Text('Submit'),
               ),
-              onSubmitted: (value) => Navigator.pop(context, value),
+            ],
+          ),
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                SelectableText(prompt),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    hintText: 'Paste authorization code if requested',
+                    border: OutlineInputBorder(),
+                  ),
+                  onSubmitted: (text) => Navigator.of(routeContext).pop(text),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('Submit'),
-          ),
-        ],
       ),
     );
     controller.dispose();
@@ -397,23 +398,35 @@ print('DRIVE_MOUNTED')
   }
 
   Future<void> _stopRuntime(_AccountRuntime item) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Stop Colab runtime?'),
-        content: Text(
-          'Stop ${_sessionNames[item.runtime.name] ?? item.runtime.id} for ${item.account.email}? Unsaved work in that runtime may be lost.',
+    final confirmed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (routeContext) => Scaffold(
+          appBar: AppBar(title: const Text('Stop Colab runtime?')),
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Stop ${_sessionNames[item.runtime.name] ?? item.runtime.id} '
+                    'for ${item.account.email}? Unsaved work in that runtime may be lost.',
+                  ),
+                  const Spacer(),
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(routeContext).pop(false),
+                    child: const Text('Cancel'),
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: () => Navigator.of(routeContext).pop(true),
+                    child: const Text('Stop runtime'),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Stop runtime'),
-          ),
-        ],
       ),
     );
     if (confirmed != true) {
