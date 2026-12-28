@@ -200,6 +200,7 @@ print('DRIVE_MOUNTED')
     try {
       await _identity.activateAccount(account.id);
       await _identity.authorizeColab(accountId: account.id);
+      await _refresh();
       final specs = await _api.listRuntimeSpecs(accountId: account.id);
       if (!mounted) return;
       if (specs.isEmpty) {
