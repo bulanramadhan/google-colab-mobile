@@ -77,3 +77,13 @@ Task execution uses a Jupyter kernel created on the selected runtime. Python and
 - Colab Local: every active runtime from every connected account, browsed from `/content`. This is the runtime's local disk and requires no Drive mount; its contents are normally temporary and disappear when the runtime is deleted or reset.
 - Android Local: a user-selected folder granted through Android's Storage Access Framework.
 - File copy/paste uses the shared in-memory clipboard across these three storage types. Folder copy, recursive transfers, and streaming/background large-file transfers are not implemented yet.
+
+
+## Projects workspace
+
+- Projects metadata is stored in the SQLite `projects` table; schema version 2 adds this table without dropping account or task data.
+- Project source trees are stored in app-private storage under the application support directory. Each project has an independent root directory identified by a UUID.
+- The Projects feature owns project CRUD and a nested local filesystem browser. File and folder operations must validate relative paths and must not follow symbolic links outside the project root.
+- GitHub import uses the repository metadata/tree/blob API and writes every tracked blob under its original relative path. Private-repository credentials are transient and must not be persisted or logged. Repository tree truncation and unsupported blob formats must fail visibly rather than silently creating an incomplete project.
+- The built-in editor edits text files in place, tracks unsaved changes, and writes only when the user saves. Binary files and oversized text files are not opened as source.
+- The Tasks table and execution service remain in the codebase for compatibility; the primary navigation entry is now Projects.
