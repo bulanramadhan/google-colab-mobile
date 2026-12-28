@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../models/colab_runtime.dart';
 
 typedef ColabAccessTokenProvider = Future<String?> Function();
+typedef ColabAccountAccessTokenProvider = Future<String?> Function(String accountId);
 
 class ColabApiException implements Exception {
   const ColabApiException(this.message, {this.statusCode});
@@ -23,8 +24,10 @@ class ColabApiException implements Exception {
 class ColabApiClient {
   ColabApiClient({
     required ColabAccessTokenProvider accessTokenProvider,
+    ColabAccountAccessTokenProvider? accountAccessTokenProvider,
     http.Client? httpClient,
   })  : _accessTokenProvider = accessTokenProvider,
+        _accountAccessTokenProvider = accountAccessTokenProvider,
         _http = httpClient ?? http.Client();
 
   static final Uri _base = Uri.https('colaboratory.googleapis.com', '/v1beta');
@@ -32,6 +35,7 @@ class ColabApiClient {
   static const _timeout = Duration(seconds: 30);
 
   final ColabAccessTokenProvider _accessTokenProvider;
+  final ColabAccountAccessTokenProvider? _accountAccessTokenProvider;
   final http.Client _http;
 
   Future<Map<String, dynamic>> _request(
@@ -39,8 +43,11 @@ class ColabApiClient {
     String path, {
     Map<String, String>? query,
     Map<String, dynamic>? body,
+    String? accountId,
   }) async {
-    final token = await _accessTokenProvider();
+    final token = accountId != null && _accountAccessTokenProvider != null
+        ? await _accountAccessTokenProvider(accountId)
+        : await _accessTokenProvider();
     if (token == null || token.isEmpty) {
       throw const ColabApiException('Connect a Google account with Colab access first.');
     }
@@ -89,8 +96,8 @@ class ColabApiClient {
     return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
-  Future<List<ColabRuntime>> listRuntimes() async {
-    final data = await _request('GET', 'runtimes');
+  Future<List<ColabRuntime>> listRuntimes({String? accountId}) async {
+    final data = await _request('GET', 'runtimes', accountId: accountId);
     final items = data['runtimes'] as List<dynamic>? ?? const [];
     return items
         .whereType<Map<String, dynamic>>()
@@ -98,8 +105,8 @@ class ColabApiClient {
         .toList(growable: false);
   }
 
-  Future<List<ColabRuntimeSpec>> listRuntimeSpecs() async {
-    final data = await _request('GET', 'runtimespecs');
+  Future<List<ColabRuntimeSpec>> listRuntimeSpecs({String? accountId}) async {
+    final data = await _request('GET', 'runtimespecs', accountId: accountId);
     final items = data['runtimeSpecs'] as List<dynamic>? ?? const [];
     return items
         .whereType<Map<String, dynamic>>()
@@ -108,19 +115,20 @@ class ColabApiClient {
         .toList(growable: false);
   }
 
-  Future<ColabRuntime> getRuntime(String runtimeName) async {
+  Future<ColabRuntime> getRuntime(String runtimeName, {String? accountId}) async {
     final safeName = runtimeName.split('/').map(Uri.encodeComponent).join('/');
-    final data = await _request('GET', safeName);
+    final data = await _request('GET', safeName, accountId: accountId);
     return ColabRuntime.fromJson(data);
   }
 
-  Future<ColabRuntime> createRuntime(ColabRuntimeSpec spec) async {
+  Future<ColabRuntime> createRuntime(ColabRuntimeSpec spec, {String? accountId}) async {
     final requestId = const Uuid().v4();
     final operation = await _request(
       'POST',
       'runtimes',
       query: {'requestId': requestId},
       body: {'runtimeSpec': spec.key},
+      accountId: accountId,
     );
     final operationName = operation['name'] as String?;
     if (operationName == null || operationName.isEmpty) {
@@ -133,6 +141,7 @@ class ColabApiClient {
       final state = await _request(
         'GET',
         Uri(path: operationName).pathSegments.map(Uri.encodeComponent).join('/'),
+        accountId: accountId,
       );
 
       if (state['done'] == true) {
@@ -155,9 +164,9 @@ class ColabApiClient {
     );
   }
 
-  Future<void> deleteRuntime(String runtimeName) async {
+  Future<void> deleteRuntime(String runtimeName, {String? accountId}) async {
     final safeName = runtimeName.split('/').map(Uri.encodeComponent).join('/');
-    await _request('DELETE', safeName);
+    await _request('DELETE', safeName, accountId: accountId);
   }
 
   void close() => _http.close();
