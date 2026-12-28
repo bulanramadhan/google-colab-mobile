@@ -57,35 +57,12 @@ class _ProjectsPageState extends State<ProjectsPage> {
   }
 
   Future<void> _createProject() async {
-    final nameController = TextEditingController();
-    final descriptionController = TextEditingController();
-    final result = await showDialog<({String name, String description})>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('New project'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: nameController, autofocus: true, decoration: const InputDecoration(labelText: 'Project name')),
-            const SizedBox(height: 10),
-            TextField(controller: descriptionController, decoration: const InputDecoration(labelText: 'Description (optional)')),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () {
-              final name = nameController.text.trim();
-              if (name.isNotEmpty) Navigator.pop(context, (name: name, description: descriptionController.text.trim()));
-            },
-            child: const Text('Create'),
-          ),
-        ],
+    final result = await Navigator.of(context).push<({String name, String description})>(
+      MaterialPageRoute(
+        builder: (_) => const _NewProjectEntryPage(),
       ),
     );
-    nameController.dispose();
-    descriptionController.dispose();
-    if (result == null) return;
+    if (!mounted || result == null) return;
     try {
       final id = const Uuid().v4();
       final support = await getApplicationSupportDirectory();
@@ -374,6 +351,85 @@ class _ProjectsPageState extends State<ProjectsPage> {
   }
 }
 
+
+class _NewProjectEntryPage extends StatefulWidget {
+  const _NewProjectEntryPage({super.key});
+
+  @override
+  State<_NewProjectEntryPage> createState() => _NewProjectEntryPageState();
+}
+
+class _NewProjectEntryPageState extends State<_NewProjectEntryPage> {
+  final _nameController = TextEditingController();
+  final _descriptionController = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) return;
+    Navigator.of(context).pop((
+      name: name,
+      description: _descriptionController.text.trim(),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('New project'),
+        leading: IconButton(
+          tooltip: 'Cancel',
+          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(Icons.close),
+        ),
+        actions: [
+          TextButton(onPressed: _submit, child: const Text('Create')),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          TextField(
+            controller: _nameController,
+            autofocus: true,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(
+              labelText: 'Project name',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _descriptionController,
+            minLines: 2,
+            maxLines: 4,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            decoration: const InputDecoration(
+              labelText: 'Description (optional)',
+              border: OutlineInputBorder(),
+              alignLabelWithHint: true,
+            ),
+          ),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: _submit,
+            icon: const Icon(Icons.create_new_folder_outlined),
+            label: const Text('Create project'),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _ProjectNameEntryPage extends StatefulWidget {
   const _ProjectNameEntryPage({
