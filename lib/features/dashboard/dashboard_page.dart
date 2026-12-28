@@ -43,6 +43,10 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Future<void> _refresh() async {
     try {
+      // Restore the Google SDK identity before checking Colab authorization.
+      // The SDK securely manages its own account session; SQLite stores only
+      // the non-secret account profile and must never contain OAuth tokens.
+      await _identity.initialize();
       final accounts = await _accounts.listAccounts();
       final projects = await _projects.listProjects();
       final token = _identity.currentUser == null
