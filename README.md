@@ -98,9 +98,9 @@ Runtime execution uses the Jupyter server connection information returned by the
 Development continues on feature branches. `main` remains the stable release branch and is updated only after implementation, security review, device testing, and release verification.
 
 
-## Legacy Termux companion
+## Termux launcher
 
-The legacy `colab-manager.sh` launcher is not part of the supported build workflow and is no longer recommended. Runtime initialization and APK builds should be run directly in a Google Colab notebook using the Python scripts above.
+`scripts/open_colab.py` is the supported lightweight Termux entry point. It opens the repository's build notebook in Google Colab; it does not install Android toolchains locally or execute the build on the phone. The old `colab-manager.sh`/Colab Manager CLI workflow remains unsupported.
 
 ## Multi-account sessions and Drive manager
 
