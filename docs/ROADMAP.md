@@ -29,6 +29,8 @@
 - [x] Add repeatable local/Colab APK build script
 - [x] Add a native Python equivalent of the Android APK build script with matching bootstrap, signing, verification, and Drive backup behavior
 - [x] Add automatic Flutter 3.32.8 / Java 17+ / Android SDK 35 bootstrap for fresh Colab runtimes
+- [x] Convert Colab toolchain initialization from Bash to native Python and remove build-time dependency on setup_colab_android.sh
+- [ ] Run setup_colab_android.py and build_android.py in a fresh Colab runtime to verify the Python-only workflow
 - [x] Stage the complete Flutter repository and forward build mode arguments from Termux to Colab
 - [x] Copy generated APK and SHA-256 checksum to mounted Google Drive
 - [x] Execute debug APK build successfully in Colab; APK generated and copied to Google Drive
