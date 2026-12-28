@@ -384,7 +384,7 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
                     ? leading
                     : originalLocal - removedPrefix;
               }
-              if (suffix.isNotEmpty) {
+              if (suffix.isNotEmpty && oldLine.endsWith(suffix)) {
                 final suffixStart = oldLine.length - suffix.length;
                 if (originalLocal > suffixStart) {
                   local -= suffix.length;
