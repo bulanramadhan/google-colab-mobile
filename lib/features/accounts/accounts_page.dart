@@ -20,6 +20,7 @@ class _AccountsPageState extends State<AccountsPage> {
   final GoogleIdentityService _identity = GoogleIdentityService.instance;
   List<ConnectedAccount> _accounts = const [];
   final Map<String, int> _sessionCounts = {};
+  final Map<String, String> _accountErrors = {};
   late final ColabApiClient _api;
   bool _loading = true;
   bool _connecting = false;
@@ -51,12 +52,13 @@ class _AccountsPageState extends State<AccountsPage> {
       await _identity.initialize();
       final accounts = await _repository.listAccounts();
       final sessionCounts = <String, int>{};
+      final accountErrors = <String, String>{};
       for (final account in accounts) {
         try {
           final runtimes = await _api.listRuntimes(accountId: account.id);
           sessionCounts[account.id] = runtimes.length;
-        } catch (_) {
-          sessionCounts[account.id] = 0;
+        } catch (error) {
+          accountErrors[account.id] = error.toString();
         }
       }
       if (mounted) {
@@ -65,6 +67,9 @@ class _AccountsPageState extends State<AccountsPage> {
           _sessionCounts
             ..clear()
             ..addAll(sessionCounts);
+          _accountErrors
+            ..clear()
+            ..addAll(accountErrors);
           _loading = false;
           _error = null;
         });
@@ -319,7 +324,9 @@ print('DRIVE_MOUNTED')
                           child: Icon(Icons.account_circle_rounded),
                         ),
                         title: Text(account.displayName),
-                        subtitle: Text(account.email),
+                        subtitle: Text(_accountErrors.containsKey(account.id)
+                            ? '${account.email} · ${_accountErrors[account.id]}'
+                            : account.email),
                         trailing: Wrap(
                           spacing: 4,
                           crossAxisAlignment: WrapCrossAlignment.center,
@@ -336,7 +343,9 @@ print('DRIVE_MOUNTED')
                                 label: Text(
                                   (_sessionCounts[account.id] ?? 0) > 0
                                       ? 'Connected'
-                                      : 'Not connected',
+                                      : _accountErrors.containsKey(account.id)
+                                          ? 'Unable to check'
+                                          : 'Not connected',
                                 ),
                               ),
                             ),
