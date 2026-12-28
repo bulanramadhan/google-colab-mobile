@@ -94,7 +94,9 @@ Task execution uses a Jupyter kernel created on the selected runtime. Python and
 - Initial repository import is performed by Clone.
 - Ongoing synchronization is Pull-only: fetch the selected remote branch and apply remote changes into the local project workspace.
 - Commit and Push workflows are intentionally not part of this application.
-- Pull must detect locally modified or deleted files before overwriting them. Preserve local edits and report conflicts rather than silently discarding user work.
+- A per-project `project_sync_files` table stores the Git blob SHA baseline for each tracked path, and `projects.last_synced_commit` stores the last fetched commit. Pull compares local Git blob hashes with that baseline before applying remote changes.
+- Pull stages downloaded blobs before modifying the working tree. Clean remote updates are applied, clean remote deletions are removed, local-only edits are preserved, and simultaneous local/remote changes or unsafe path collisions are reported as conflicts. Conflicted paths retain their previous baseline so a later Pull cannot silently overwrite them.
+- Projects created before sync baselines were introduced have no trustworthy per-file baseline; their existing files are conservatively preserved and reported as conflicts on the first Pull.
 - Private repository credentials must be transient, scoped to the request, and never persisted in project metadata or logs.
 
 
