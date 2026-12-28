@@ -15,17 +15,16 @@ class GoogleIdentityService {
 
   GoogleSignInAccount? get currentUser => _user;
 
+  /// Initializes the SDK only. Do not call attemptLightweightAuthentication
+  /// here: on Android that method may open Google's account chooser even when
+  /// this app already has saved account profiles. Authentication UI must only
+  /// be started by an explicit user action (Add account / Reconnect).
   Future<GoogleSignInAccount?> initialize() async {
     if (!_initialized) {
       await _google.initialize(
         serverClientId: serverClientId.isEmpty ? null : serverClientId,
       );
       _initialized = true;
-      final restored = await _google.attemptLightweightAuthentication();
-      if (restored != null) {
-        _accounts[restored.id] = restored;
-        _user = restored;
-      }
     }
     return _user;
   }
@@ -41,9 +40,8 @@ class GoogleIdentityService {
     return user;
   }
 
-  /// Reuses a cached SDK account handle. If the process was restarted and the
-  /// SDK did not restore this identity, use the native account chooser and
-  /// verify the selected account before allowing a Colab request.
+  /// Reuses a cached SDK account handle. If this process has no authenticated
+  /// handle, an interactive sign-in is allowed only from an explicit user action.
   Future<GoogleSignInAccount> activateAccount(String accountId) async {
     await initialize();
     final cached = _accounts[accountId];
