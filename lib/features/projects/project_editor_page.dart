@@ -226,6 +226,142 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
     _focusNode.requestFocus();
   }
 
+
+  int _lineStart(int offset) {
+    final index = _controller.text.lastIndexOf('\n', (offset - 1).clamp(0, _controller.text.length));
+    return index < 0 ? 0 : index + 1;
+  }
+
+  int _lineEnd(int offset) {
+    final index = _controller.text.indexOf('\n', offset);
+    return index < 0 ? _controller.text.length : index;
+  }
+
+  void _indentSelection({required bool outdent}) {
+    final selection = _controller.selection;
+    final start = _lineStart(selection.start);
+    final end = _lineEnd(selection.end);
+    final source = _controller.text;
+    final block = source.substring(start, end);
+    final lines = block.split('\n');
+    final transformed = lines.map((line) {
+      if (outdent) {
+        if (line.startsWith('  ')) return line.substring(2);
+        if (line.startsWith('\t')) return line.substring(1);
+        return line;
+      }
+      return '  $line';
+    }).join('\n');
+    final delta = transformed.length - block.length;
+    _controller.value = _controller.value.copyWith(
+      text: source.replaceRange(start, end, transformed),
+      selection: TextSelection(
+        baseOffset: (selection.baseOffset + (outdent ? -2 : 2)).clamp(start, start + transformed.length),
+        extentOffset: (selection.extentOffset + delta).clamp(start, start + transformed.length),
+      ),
+      composing: TextRange.empty,
+    );
+    _focusNode.requestFocus();
+  }
+
+  void _toggleComment() {
+    final language = _controller.language;
+    final prefix = switch (language) {
+      'python' || 'bash' || 'yaml' || 'ruby' => '# ',
+      'html' => '<!-- ',
+      'css' => '/* ',
+      'sql' => '-- ',
+      _ => '// ',
+    };
+    final suffix = switch (language) {
+      'html' => ' -->',
+      'css' => ' */',
+      _ => '',
+    };
+    final selection = _controller.selection;
+    final start = _lineStart(selection.start);
+    final end = _lineEnd(selection.end);
+    final source = _controller.text;
+    final block = source.substring(start, end);
+    final lines = block.split('\n');
+    final uncomment = lines.where((line) => line.trim().isNotEmpty).isNotEmpty &&
+        lines.where((line) => line.trim().isNotEmpty).every((line) => line.trimLeft().startsWith(prefix.trim()));
+    final updated = lines.map((line) {
+      if (line.trim().isEmpty) return line;
+      if (uncomment) {
+        final leading = line.length - line.trimLeft().length;
+        var value = line.substring(leading);
+        if (value.startsWith(prefix.trim())) {
+          value = value.substring(prefix.trim().length);
+          if (value.startsWith(' ')) value = value.substring(1);
+        }
+        if (suffix.isNotEmpty && value.endsWith(suffix)) {
+          value = value.substring(0, value.length - suffix.length);
+        }
+        return line.substring(0, leading) + value;
+      }
+      return '$prefix$line$suffix';
+    }).join('\n');
+    final delta = updated.length - block.length;
+    _controller.value = _controller.value.copyWith(
+      text: source.replaceRange(start, end, updated),
+      selection: TextSelection(
+        baseOffset: (selection.baseOffset + (selection.baseOffset >= end ? delta : 0)).clamp(0, source.length + delta),
+        extentOffset: (selection.extentOffset + (selection.extentOffset >= end ? delta : 0)).clamp(0, source.length + delta),
+      ),
+      composing: TextRange.empty,
+    );
+    _focusNode.requestFocus();
+  }
+
+  void _duplicateLine() {
+    final selection = _controller.selection;
+    final start = _lineStart(selection.start);
+    final end = _lineEnd(selection.end);
+    final source = _controller.text;
+    final line = source.substring(start, end);
+    final insertAt = end < source.length ? end + 1 : end;
+    final insertion = end < source.length ? '$line\n' : '\n$line';
+    final updated = source.replaceRange(insertAt, insertAt, insertion);
+    _controller.value = TextEditingValue(
+      text: updated,
+      selection: TextSelection.collapsed(offset: insertAt + insertion.length),
+    );
+    _focusNode.requestFocus();
+  }
+
+  void _deleteLine() {
+    final selection = _controller.selection;
+    final start = _lineStart(selection.start);
+    var end = _lineEnd(selection.end);
+    if (end < _controller.text.length) {
+      end++;
+    } else if (start > 0) {
+      final previous = _controller.text.lastIndexOf('\n', start - 2);
+      final newStart = previous < 0 ? 0 : previous + 1;
+      _controller.value = TextEditingValue(
+        text: _controller.text.replaceRange(newStart, end, ''),
+        selection: TextSelection.collapsed(offset: newStart),
+      );
+      _focusNode.requestFocus();
+      return;
+    }
+    _controller.value = TextEditingValue(
+      text: _controller.text.replaceRange(start, end, ''),
+      selection: TextSelection.collapsed(offset: start),
+    );
+    _focusNode.requestFocus();
+  }
+
+  ({int line, int column}) get _cursorPosition {
+    final offset = _controller.selection.isValid ? _controller.selection.extentOffset : 0;
+    final safeOffset = offset.clamp(0, _controller.text.length);
+    final before = _controller.text.substring(0, safeOffset);
+    final line = '\n'.allMatches(before).length + 1;
+    final lastBreak = before.lastIndexOf('\n');
+    return (line: line, column: safeOffset - lastBreak);
+  }
+
   Future<bool> _confirmLeave() async {
     if (!_dirty) return true;
     return await showDialog<bool>(
