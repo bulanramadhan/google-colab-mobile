@@ -442,6 +442,13 @@ class ProjectFilesService {
           added.remove(relative);
           continue;
         }
+        if (type == FileSystemEntityType.notFound && baseSha != null) {
+          conflicts.add(relative);
+          nextManifest[relative] = baseSha;
+          updated.remove(relative);
+          added.remove(relative);
+          continue;
+        }
         if (type == FileSystemEntityType.file) {
           final latestLocalSha = _gitBlobSha(await File(targetPath).readAsBytes());
           if (baseSha == null || latestLocalSha != baseSha) {
