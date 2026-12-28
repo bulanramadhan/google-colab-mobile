@@ -51,9 +51,10 @@ class GoogleIdentityService {
       _user = cached;
       return cached;
     }
+    final previousUser = _user;
     final user = await signIn();
     if (user.id != accountId) {
-      _user = null;
+      _user = previousUser;
       throw StateError('Google selected ${user.email}, not the requested saved account. Choose the matching account to continue.');
     }
     return user;
