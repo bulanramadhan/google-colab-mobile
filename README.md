@@ -125,4 +125,4 @@ The former Tasks navigation entry is now Projects. Projects are stored locally i
 - Open text files in the built-in monospace source editor and save changes directly to the project file.
 - Project metadata is migrated into SQLite schema version 2; existing account and task records are preserved.
 
-The built-in editor currently provides plain-text editing with line numbers. Language-aware syntax highlighting, Git history/sync/push, and very large repository transfer optimization remain future enhancements.
+The built-in editor currently provides plain-text editing with line numbers. The existing Colab script runner remains accessible from the Projects menu. Language-aware syntax highlighting, Git history/sync/push, and very large repository transfer optimization remain future enhancements.
