@@ -16,11 +16,20 @@ class ProjectRepository {
   }
 
   Future<void> save(ProjectRecord project) async {
-    await (await _database.database).insert(
-      'projects',
-      project.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    final db = await _database.database;
+    await db.transaction((transaction) async {
+      await transaction.insert(
+        'projects',
+        project.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+      await transaction.update(
+        'projects',
+        project.toMap(),
+        where: 'id = ?',
+        whereArgs: [project.id],
+      );
+    });
   }
 
   Future<Map<String, String>> getSyncFiles(String projectId) async {
