@@ -278,7 +278,7 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
       return KeyEventResult.handled;
     }
     if (event.logicalKey == LogicalKeyboardKey.tab) {
-      _indentSelection(outdent: event.isShiftPressed);
+      _indentSelection(outdent: shift);
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
