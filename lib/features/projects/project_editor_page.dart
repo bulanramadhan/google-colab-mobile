@@ -358,11 +358,56 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
       return '$prefix$line$suffix';
     }).join('\n');
     final delta = updated.length - block.length;
+    final updatedLines = updated.split('\n');
+    int mapOffset(int offset) {
+      if (offset < start) return offset;
+      if (offset > end) return offset + delta;
+      var oldLineStart = 0;
+      var newLineStart = 0;
+      for (var index = 0; index < lines.length; index++) {
+        final oldLine = lines[index];
+        final newLine = updatedLines[index];
+        final oldLineEnd = oldLineStart + oldLine.length;
+        if (offset <= start + oldLineEnd) {
+          final originalLocal = offset - start - oldLineStart;
+          var local = originalLocal;
+          if (oldLine.trim().isNotEmpty) {
+            if (uncomment) {
+              final leading = oldLine.length - oldLine.trimLeft().length;
+              var removedPrefix = prefix.trim().length;
+              if (oldLine.substring(leading).startsWith(prefix.trim()) &&
+                  oldLine.substring(leading + removedPrefix).startsWith(' ')) {
+                removedPrefix++;
+              }
+              if (originalLocal > leading) {
+                local = originalLocal <= leading + removedPrefix
+                    ? leading
+                    : originalLocal - removedPrefix;
+              }
+              if (suffix.isNotEmpty) {
+                final suffixStart = oldLine.length - suffix.length;
+                if (originalLocal > suffixStart) {
+                  local -= suffix.length;
+                }
+              }
+            } else {
+              local += prefix.length;
+            }
+          }
+          local = local.clamp(0, newLine.length).toInt();
+          return start + newLineStart + local;
+        }
+        oldLineStart += oldLine.length + 1;
+        newLineStart += newLine.length + 1;
+      }
+      return start + updated.length;
+    }
+
     _controller.value = _controller.value.copyWith(
       text: source.replaceRange(start, end, updated),
       selection: TextSelection(
-        baseOffset: (selection.baseOffset + (selection.baseOffset >= end ? delta : 0)).clamp(0, source.length + delta).toInt(),
-        extentOffset: (selection.extentOffset + (selection.extentOffset >= end ? delta : 0)).clamp(0, source.length + delta).toInt(),
+        baseOffset: mapOffset(selection.baseOffset),
+        extentOffset: mapOffset(selection.extentOffset),
       ),
       composing: TextRange.empty,
     );
