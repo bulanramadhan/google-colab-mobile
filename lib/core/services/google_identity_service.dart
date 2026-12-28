@@ -48,26 +48,14 @@ class GoogleIdentityService {
       await _google.initialize(
         serverClientId: serverClientId.isEmpty ? null : serverClientId,
       );
-      // Subscribe before attempting restoration: google_sign_in 7.x reports
-      // restored identities through authenticationEvents.
-      _authenticationSubscription ??=
-          _google.authenticationEvents.listen(_handleAuthenticationEvent);
+      // Observe SDK-restored identities without opening an account picker at startup.
+      _authenticationSubscription ??= _google.authenticationEvents.listen(
+        _handleAuthenticationEvent,
+        onError: (Object _, StackTrace __) {
+          // Restoration failures must not block local app startup.
+        },
+      );
       _initialized = true;
-
-      // Restore the SDK-managed Google identity on app launch. On Android this
-      // is the supported lightweight Credential Manager flow; it may present
-      // Google's minimal account UI, but must not require an app-level
-      // Reconnect action when the previous Google session is still valid.
-      try {
-        final attempt = _google.attemptLightweightAuthentication();
-        if (attempt != null) {
-          final restored = await attempt;
-          if (restored != null) _remember(restored);
-        }
-      } catch (_) {
-        // A canceled or unavailable lightweight restore must not prevent the
-        // app from loading saved account profiles and local projects.
-      }
     } finally {
       completer.complete();
       _initializing = null;
