@@ -151,23 +151,45 @@ class JupyterExecutionService {
               }
             } else if (type == 'input_request') {
               final prompt = body['prompt'] as String? ?? 'Input required';
-              final requestHeader = message['header'] as Map<String, dynamic>? ?? {};
+              final requestHeader =
+                  Map<String, dynamic>.from(message['header'] as Map? ?? const {});
+              // Keep asynchronous dialog/socket failures inside this task. An
+              // unhandled async exception can trigger Flutter's red error screen.
               unawaited(() async {
-                final value = await onInputRequest?.call(prompt) ?? '';
-                channel?.sink.add(jsonEncode({
-                  'header': {
-                    'msg_id': const Uuid().v4(),
-                    'username': 'google-colab-mobile',
-                    'session': sessionId,
-                    'date': DateTime.now().toUtc().toIso8601String(),
-                    'msg_type': 'input_reply',
-                    'version': '5.3',
-                  },
-                  'parent_header': requestHeader,
-                  'metadata': {},
-                  'content': {'value': value},
-                  'channel': 'stdin',
-                }));
+                String value = '';
+                try {
+                  value = await onInputRequest?.call(prompt) ?? '';
+                } catch (error) {
+                  if (completion.isCompleted) return;
+                  final detail = 'Input dialog failed: $error';
+                  output.writeln(detail);
+                  onOutput('$detail\n');
+                }
+
+                try {
+                  final activeChannel = channel;
+                  if (activeChannel == null) return;
+                  activeChannel.sink.add(jsonEncode({
+                    'header': {
+                      'msg_id': const Uuid().v4(),
+                      'username': 'google-colab-mobile',
+                      'session': sessionId,
+                      'date': DateTime.now().toUtc().toIso8601String(),
+                      'msg_type': 'input_reply',
+                      'version': '5.3',
+                    },
+                    'parent_header': requestHeader,
+                    'metadata': {},
+                    'content': {'value': value},
+                    'channel': 'stdin',
+                  }));
+                } catch (error) {
+                  if (!completion.isCompleted) {
+                    final detail = 'Could not send input to Colab: $error';
+                    output.writeln(detail);
+                    onOutput('$detail\n');
+                  }
+                }
               }());
             } else if (type == 'error') {
               final trace = (body['traceback'] as List<dynamic>? ?? []).join('\n');
