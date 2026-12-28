@@ -131,7 +131,7 @@
 - [x] Add complete tracked-file GitHub repository import with binary blob support and progress reporting
 - [x] Add built-in monospace source editor with save and unsaved-change protection
 - [ ] Add syntax highlighting and language-aware editor features
-- [ ] Add project-level Git status, pull, commit, and push workflows
+- [ ] Add project-level GitHub Pull workflow only (remote-to-local updates, with local-change/conflict protection); Commit and Push are out of scope
 - [ ] Optimize cloning for very large repositories and GitHub API rate limits
 - [ ] Add unit tests for project persistence, path safety, clone behavior, and editor saves
 - [ ] Run Flutter analyze/tests and verify the Projects workflow on Android
