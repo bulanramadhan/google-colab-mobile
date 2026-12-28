@@ -298,7 +298,7 @@ for _index, _cell in enumerate(_nb['cells'], start=1):
         _source = ''.join(_source)
     if not _source.strip():
         continue
-    print('\\n[Notebook cell %s]' % _index)
+    print('\n[Notebook cell %s]' % _index)
     _result = _ip.run_cell(_source, store_history=False)
     if _result.error_before_exec is not None:
         raise _result.error_before_exec
