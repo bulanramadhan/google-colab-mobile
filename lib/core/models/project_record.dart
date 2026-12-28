@@ -8,6 +8,7 @@ class ProjectRecord {
     this.description = '',
     this.sourceRepository,
     this.sourceBranch,
+    this.lastSyncedCommit,
   });
 
   final String id;
@@ -16,6 +17,7 @@ class ProjectRecord {
   final String description;
   final String? sourceRepository;
   final String? sourceBranch;
+  final String? lastSyncedCommit;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -26,6 +28,7 @@ class ProjectRecord {
         'description': description,
         'source_repository': sourceRepository,
         'source_branch': sourceBranch,
+        'last_synced_commit': lastSyncedCommit,
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
       };
@@ -37,6 +40,7 @@ class ProjectRecord {
         description: map['description'] as String? ?? '',
         sourceRepository: map['source_repository'] as String?,
         sourceBranch: map['source_branch'] as String?,
+        lastSyncedCommit: map['last_synced_commit'] as String?,
         createdAt: DateTime.parse(map['created_at']! as String),
         updatedAt: DateTime.parse(map['updated_at']! as String),
       );
@@ -46,6 +50,7 @@ class ProjectRecord {
     String? description,
     String? sourceRepository,
     String? sourceBranch,
+    String? lastSyncedCommit,
     DateTime? updatedAt,
   }) => ProjectRecord(
         id: id,
@@ -54,6 +59,7 @@ class ProjectRecord {
         description: description ?? this.description,
         sourceRepository: sourceRepository ?? this.sourceRepository,
         sourceBranch: sourceBranch ?? this.sourceBranch,
+        lastSyncedCommit: lastSyncedCommit ?? this.lastSyncedCommit,
         createdAt: createdAt,
         updatedAt: updatedAt ?? DateTime.now(),
       );
