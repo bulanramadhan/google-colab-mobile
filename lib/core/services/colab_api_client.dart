@@ -8,6 +8,10 @@ import '../models/colab_runtime.dart';
 
 typedef ColabAccessTokenProvider = Future<String?> Function();
 typedef ColabAccountAccessTokenProvider = Future<String?> Function(String accountId);
+typedef ColabInvalidTokenHandler = Future<void> Function(
+  String accessToken,
+  String? accountId,
+);
 
 class ColabApiException implements Exception {
   const ColabApiException(this.message, {this.statusCode});
@@ -25,9 +29,11 @@ class ColabApiClient {
   ColabApiClient({
     required ColabAccessTokenProvider accessTokenProvider,
     ColabAccountAccessTokenProvider? accountAccessTokenProvider,
+    ColabInvalidTokenHandler? invalidTokenHandler,
     http.Client? httpClient,
   })  : _accessTokenProvider = accessTokenProvider,
         _accountAccessTokenProvider = accountAccessTokenProvider,
+        _invalidTokenHandler = invalidTokenHandler,
         _http = httpClient ?? http.Client();
 
   static final Uri _base = Uri.https('colaboratory.googleapis.com', '/v1beta');
@@ -36,6 +42,7 @@ class ColabApiClient {
 
   final ColabAccessTokenProvider _accessTokenProvider;
   final ColabAccountAccessTokenProvider? _accountAccessTokenProvider;
+  final ColabInvalidTokenHandler? _invalidTokenHandler;
   final http.Client _http;
 
   Future<Map<String, dynamic>> _request(
@@ -45,9 +52,11 @@ class ColabApiClient {
     Map<String, dynamic>? body,
     String? accountId,
   }) async {
-    final token = accountId != null && _accountAccessTokenProvider != null
-        ? await _accountAccessTokenProvider(accountId)
-        : await _accessTokenProvider();
+    Future<String?> obtainToken() => accountId != null && _accountAccessTokenProvider != null
+        ? _accountAccessTokenProvider(accountId)
+        : _accessTokenProvider();
+
+    var token = await obtainToken();
     if (token == null || token.isEmpty) {
       throw const ColabApiException('Connect a Google account with Colab access first.');
     }
@@ -57,18 +66,32 @@ class ColabApiClient {
       queryParameters: query,
     );
 
-    final headers = <String, String>{
-      'Authorization': 'Bearer $token',
-      'Accept': 'application/json',
-      if (body != null) 'Content-Type': 'application/json',
-    };
-
-    late http.Response response;
-    try {
+    Future<http.Response> send(String accessToken) async {
+      final headers = <String, String>{
+        'Authorization': 'Bearer $accessToken',
+        'Accept': 'application/json',
+        if (body != null) 'Content-Type': 'application/json',
+      };
       final request = http.Request(method, uri)..headers.addAll(headers);
       if (body != null) request.body = jsonEncode(body);
       final streamed = await _http.send(request).timeout(_timeout);
-      response = await http.Response.fromStream(streamed).timeout(_timeout);
+      return http.Response.fromStream(streamed).timeout(_timeout);
+    }
+
+    late http.Response response;
+    try {
+      response = await send(token);
+      // Google Sign-In 7.2 caches OAuth access tokens. If Colab rejects one,
+      // invalidate that exact token in the SDK cache and obtain a fresh token
+      // before surfacing an authentication error to the user.
+      if (response.statusCode == 401 && _invalidTokenHandler != null) {
+        await _invalidTokenHandler(token, accountId);
+        final refreshed = await obtainToken();
+        if (refreshed != null && refreshed.isNotEmpty && refreshed != token) {
+          token = refreshed;
+          response = await send(token);
+        }
+      }
     } on TimeoutException {
       throw const ColabApiException('Colab API request timed out. Please retry.');
     } on http.ClientException catch (error) {
@@ -82,7 +105,7 @@ class ColabApiClient {
         final error = decoded['error'] as Map<String, dynamic>?;
         message = error?['message'] as String? ?? message;
         if (response.statusCode == 401) {
-          message = 'Google authorization expired. Reconnect your account.';
+          message = 'Google authorization is no longer valid. Reopen the account connection only if automatic token renewal fails.';
         } else if (response.statusCode == 403) {
           message = 'This Google account is not authorized for the Colab API.';
         }
