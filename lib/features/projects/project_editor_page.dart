@@ -113,7 +113,9 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
 
   void _replaceCurrent(String query, String replacement) {
     if (query.isEmpty) return;
-    final selection = _controller.selection;
+    final selection = _controller.selection.isValid
+        ? _controller.selection
+        : const TextSelection.collapsed(offset: 0);
     if (selection.isValid &&
         selection.start >= 0 &&
         selection.end <= _controller.text.length &&
@@ -281,7 +283,9 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
   }
 
   void _indentSelection({required bool outdent}) {
-    final selection = _controller.selection;
+    final selection = _controller.selection.isValid
+        ? _controller.selection
+        : const TextSelection.collapsed(offset: 0);
     final start = _lineStart(selection.start);
     final end = _lineEnd(selection.end);
     final source = _controller.text;
@@ -348,7 +352,9 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
       'css' => ' */',
       _ => '',
     };
-    final selection = _controller.selection;
+    final selection = _controller.selection.isValid
+        ? _controller.selection
+        : const TextSelection.collapsed(offset: 0);
     final start = _lineStart(selection.start);
     final end = _lineEnd(selection.end);
     final source = _controller.text;
@@ -430,7 +436,9 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
   }
 
   void _duplicateLine() {
-    final selection = _controller.selection;
+    final selection = _controller.selection.isValid
+        ? _controller.selection
+        : const TextSelection.collapsed(offset: 0);
     final start = _lineStart(selection.start);
     final end = _lineEnd(selection.end);
     final source = _controller.text;
@@ -446,7 +454,9 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
   }
 
   void _deleteLine() {
-    final selection = _controller.selection;
+    final selection = _controller.selection.isValid
+        ? _controller.selection
+        : const TextSelection.collapsed(offset: 0);
     final start = _lineStart(selection.start);
     var end = _lineEnd(selection.end);
     if (end < _controller.text.length) {
