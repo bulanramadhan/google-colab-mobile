@@ -4,225 +4,227 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/models/colab_runtime.dart';
+import '../../core/models/connected_account.dart';
+import '../../core/repositories/account_repository.dart';
 import '../../core/services/colab_api_client.dart';
 import '../../core/services/google_identity_service.dart';
-import '../../core/services/jupyter_execution_service.dart';
 import 'drive_browser_dialog.dart';
+
+class _DriveSource {
+  const _DriveSource(this.account, this.runtime);
+  final ConnectedAccount account;
+  final ColabRuntime runtime;
+}
 
 class FilesPage extends StatefulWidget {
   const FilesPage({super.key});
-
   @override
   State<FilesPage> createState() => _FilesPageState();
 }
 
 class _FilesPageState extends State<FilesPage> {
-  final List<PlatformFile> _selected = [];
-  final GoogleIdentityService _identity = GoogleIdentityService.instance;
-  late final ColabApiClient _colabApi;
-  late final JupyterExecutionService _execution;
-  bool _mounting = false;
+  final _identity = GoogleIdentityService.instance;
+  final _accountsRepository = AccountRepository();
+  List<ConnectedAccount> _accounts = const [];
+  List<_DriveSource> _sources = const [];
+  final Map<String, String> _accountErrors = {};
+  bool _loading = true;
+  bool _localLoading = false;
+  String? _error;
+  String? _localRoot;
+  String? _localPath;
+  List<FileSystemEntity> _localEntries = const [];
+
+  ColabApiClient _apiFor(String id) => ColabApiClient(
+        accessTokenProvider: () => _identity.accessTokenForColab(
+          accountId: id,
+          activateIfNeeded: false,
+        ),
+      );
 
   @override
   void initState() {
     super.initState();
-    _colabApi = ColabApiClient(accessTokenProvider: _identity.accessTokenForColab);
-    _execution = JupyterExecutionService(colabApi: _colabApi);
+    _load();
   }
 
-  @override
-  void dispose() {
-    _execution.close();
-    _colabApi.close();
-    super.dispose();
-  }
-
-  Future<void> _pickFiles() async {
-    final result = await FilePicker.platform.pickFiles(
-      allowMultiple: true,
-      type: FileType.any,
-    );
-    if (result == null) return;
-    setState(() {
-      for (final file in result.files) {
-        if (!_selected.any((item) => item.path == file.path)) {
-          _selected.add(file);
+  Future<void> _load() async {
+    if (mounted) setState(() { _loading = true; _error = null; });
+    try {
+      await _identity.initialize();
+      final accounts = await _accountsRepository.listAccounts();
+      final sources = <_DriveSource>[];
+      _accountErrors.clear();
+      for (final account in accounts) {
+        if (!_identity.hasCachedAccount(account.id)) {
+          _accountErrors[account.id] = 'Google authorization is not restored in this app process. Choose this account when creating a session to reconnect it.';
+          continue;
+        }
+        final api = _apiFor(account.id);
+        try {
+          final runtimes = await api.listRuntimes();
+          sources.addAll(runtimes.map((runtime) => _DriveSource(account, runtime)));
+        } catch (error) {
+          _accountErrors[account.id] = error.toString();
+        } finally {
+          api.close();
         }
       }
-    });
+      if (mounted) setState(() { _accounts = accounts; _sources = sources; _loading = false; });
+    } catch (error) {
+      if (mounted) setState(() { _error = error.toString(); _loading = false; });
+    }
   }
 
-  Future<ColabRuntime?> _chooseRuntime() async {
-    final runtimes = await _colabApi.listRuntimes();
-    if (!mounted || runtimes.isEmpty) return null;
-    return showModalBottomSheet<ColabRuntime>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.all(16),
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text('Choose runtime for Drive',
-                  style: Theme.of(context).textTheme.titleLarge),
-            ),
-            ...runtimes.map((runtime) => ListTile(
-              leading: const Icon(Icons.cloud_done_rounded),
-              title: Text(runtime.id),
-              subtitle: Text('${runtime.variant.replaceFirst('VARIANT_', '')} · ${runtime.accelerator}'),
-              onTap: () => Navigator.pop(context, runtime),
-            )),
+  Future<void> _openDrive(_DriveSource source) async {
+    final api = _apiFor(source.account.id);
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (context) => DriveBrowserDialog(runtime: source.runtime, colabApi: api),
+      );
+    } finally {
+      api.close();
+    }
+  }
+
+  Future<void> _chooseLocalFolder() async {
+    try {
+      final path = await FilePicker.platform.getDirectoryPath();
+      if (path == null || !mounted) return;
+      setState(() { _localRoot = path; _localPath = path; });
+      await _loadLocal();
+    } catch (error) {
+      if (mounted) setState(() => _error = 'Could not open device storage: $error');
+    }
+  }
+
+  Future<void> _loadLocal() async {
+    final path = _localPath;
+    if (path == null) return;
+    setState(() { _localLoading = true; _error = null; });
+    try {
+      final entries = await Directory(path).list(followLinks: false).toList();
+      entries.sort((a, b) {
+        final ad = a is Directory, bd = b is Directory;
+        if (ad != bd) return ad ? -1 : 1;
+        return a.path.toLowerCase().compareTo(b.path.toLowerCase());
+      });
+      if (mounted) setState(() { _localEntries = entries; _localLoading = false; });
+    } catch (error) {
+      if (mounted) setState(() { _error = 'Cannot read this device folder: $error'; _localLoading = false; });
+    }
+  }
+
+  Future<void> _openLocalFolder(Directory directory) async {
+    setState(() => _localPath = directory.path);
+    await _loadLocal();
+  }
+
+  Future<void> _localParent() async {
+    final root = _localRoot, path = _localPath;
+    if (root == null || path == null || path == root) return;
+    final parent = Directory(path).parent.path;
+    if (parent != root && !parent.startsWith('$root/')) return;
+    setState(() => _localPath = parent);
+    await _loadLocal();
+  }
+
+  Future<void> _copyLocalFile(File file) async {
+    try {
+      DriveFileClipboard.name = file.uri.pathSegments.last;
+      DriveFileClipboard.bytes = await file.readAsBytes();
+      if (mounted) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${DriveFileClipboard.name} copied. Paste into any Drive or device folder.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    }
+  }
+
+  Future<void> _pasteLocal() async {
+    final path = _localPath, name = DriveFileClipboard.name, bytes = DriveFileClipboard.bytes;
+    if (path == null || name == null || bytes == null) return;
+    final safeName = name.split('/').last;
+    final target = File('$path/$safeName');
+    if (await target.exists()) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Replace existing file?'),
+          content: Text('$safeName already exists. Replace it?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Replace')),
           ],
         ),
-      ),
-    );
+      );
+      if (replace != true) return;
+    }
+    try {
+      await target.writeAsBytes(bytes, flush: true);
+      await _loadLocal();
+    } catch (error) {
+      if (mounted) setState(() => _error = 'Could not paste file: $error');
+    }
   }
 
-  Future<String?> _requestInput(String prompt) async {
+  Future<void> _createLocalFolder() async {
+    final path = _localPath;
+    if (path == null) return;
     final controller = TextEditingController();
-    final value = await showDialog<String>(
+    final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Google Drive authorization'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SelectableText(prompt),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              decoration: const InputDecoration(
-                hintText: 'Paste authorization code if requested',
-              ),
-              onSubmitted: (value) => Navigator.pop(context, value),
-            ),
-          ],
-        ),
+        title: const Text('New folder'),
+        content: TextField(controller: controller, autofocus: true, decoration: const InputDecoration(labelText: 'Folder name')),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('Submit'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Create')),
         ],
       ),
     );
     controller.dispose();
-    return value;
+    if (name == null || name.isEmpty || name.contains('/') || name == '.' || name == '..') return;
+    try {
+      await Directory('$path/$name').create();
+      await _loadLocal();
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    }
   }
 
-  Future<void> _mountDrive() async {
-    setState(() => _mounting = true);
-    final log = ValueNotifier<String>('Checking Google Drive mount state...\n');
-    Future<dynamic>? dialog;
-    Directory? tempDirectory;
-    ColabRuntime? mountedRuntime;
-    var driveReady = false;
+  Future<void> _deleteLocal(FileSystemEntity entity) async {
+    final name = entity.uri.pathSegments.where((part) => part.isNotEmpty).last;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete from device?'),
+        content: Text('Delete $name? This cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
     try {
-      final runtime = await _chooseRuntime();
-      if (runtime == null) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No active runtime selected.')),
-          );
-        }
-        log.dispose();
-        return;
-      }
-
-      mountedRuntime = runtime;
-      tempDirectory = await Directory.systemTemp.createTemp('colab-drive-');
-      final script = File('${tempDirectory.path}/mount_drive.py');
-      await script.writeAsString("""
-from pathlib import Path
-
-_drive_root = Path('/content/drive/MyDrive')
-if _drive_root.is_dir():
-    print('GOOGLE_DRIVE_ALREADY_MOUNTED')
-else:
-    from google.colab import drive
-    drive.mount('/content/drive')
-    if _drive_root.is_dir():
-        print('GOOGLE_DRIVE_MOUNTED')
-    else:
-        print('GOOGLE_DRIVE_MOUNT_NOT_CONFIRMED')
-""");
-      if (!mounted) return;
-
-      dialog = showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: Text('Google Drive · ${runtime.id}'),
-          content: SizedBox(
-            width: 480,
-            height: 260,
-            child: ValueListenableBuilder<String>(
-              valueListenable: log,
-              builder: (context, value, _) => SingleChildScrollView(
-                child: SelectableText(value),
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Close'),
-            ),
-          ],
-        ),
-      );
-
-      final result = await _execution.runFile(
-        runtime: runtime,
-        localPath: script.path,
-        onOutput: (chunk) => log.value += chunk,
-        onInputRequest: _requestInput,
-      );
-      driveReady = result.success &&
-          (log.value.contains('GOOGLE_DRIVE_ALREADY_MOUNTED') ||
-              log.value.contains('GOOGLE_DRIVE_MOUNTED'));
-      log.value += driveReady
-          ? '\nDrive is ready. Open the browser to manage files.\n'
-          : '\nDrive operation could not be confirmed.\n';
+      await entity.delete(recursive: entity is Directory);
+      await _loadLocal();
     } catch (error) {
-      log.value += '\nERROR: $error\n';
-      if (dialog == null && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString())),
-        );
-      }
-    } finally {
-      if (tempDirectory != null) {
-        try {
-          await tempDirectory.delete(recursive: true);
-        } catch (_) {}
-      }
-      if (mounted) setState(() => _mounting = false);
-    }
-
-    if (dialog != null) await dialog;
-    log.dispose();
-    if (driveReady && mounted && mountedRuntime != null) {
-      await showDialog<void>(
-        context: context,
-        builder: (context) => DriveBrowserDialog(
-          runtime: mountedRuntime!,
-          colabApi: _colabApi,
-        ),
-      );
+      if (mounted) setState(() => _error = error.toString());
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final grouped = <String, List<_DriveSource>>{};
+    for (final source in _sources) {
+      grouped.putIfAbsent(source.account.id, () => []).add(source);
+    }
     return Scaffold(
       body: SafeArea(
         child: CustomScrollView(
@@ -231,97 +233,106 @@ else:
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
               sliver: SliverList.list(children: [
                 Row(children: [
-                  Expanded(
-                    child: Text('Files & Drive',
-                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            )),
-                  ),
-                  FilledButton.icon(
-                    onPressed: _pickFiles,
-                    icon: const Icon(Icons.folder_open_rounded),
-                    label: const Text('Browse'),
-                  ),
+                  Expanded(child: Text('Drive & Files', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800))),
+                  IconButton(tooltip: 'Refresh all accounts', onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh_rounded)),
                 ]),
                 const SizedBox(height: 8),
-                const Text('Choose local files and connect Google Drive to a selected Colab runtime.'),
+                const Text('Manage Google Drive mounts from every connected account and files on this device. Copy a file, open another location, then paste.'),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ],
                 const SizedBox(height: 18),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                          child: Icon(Icons.cloud_sync_rounded,
-                              color: Theme.of(context).colorScheme.onPrimaryContainer),
-                        ),
-                        const SizedBox(width: 12),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Google Drive', style: TextStyle(fontWeight: FontWeight.w700)),
-                              SizedBox(height: 3),
-                              Text('Mounts /content/drive on a Colab runtime. Already-mounted Drive is left untouched.'),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton.filled(
-                          tooltip: 'Check / mount Drive',
-                          onPressed: _mounting ? null : _mountDrive,
-                          icon: _mounting
-                              ? const SizedBox(width: 18, height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2))
-                              : const Icon(Icons.link_rounded),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text('Device files',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        )),
-                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(child: Text('Google Drive', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+                  Text('${_sources.length} runtimes', style: Theme.of(context).textTheme.labelMedium),
+                ]),
               ]),
             ),
-            if (_selected.isEmpty)
-              const SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.folder_open_rounded, size: 56),
-                      SizedBox(height: 12),
-                      Text('No files selected'),
-                      SizedBox(height: 4),
-                      Text('Tap Browse to choose files from your phone.'),
+            if (_loading) const SliverToBoxAdapter(child: LinearProgressIndicator()),
+            if (!_loading)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    for (final account in _accounts) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12, bottom: 6),
+                        child: Row(children: [
+                          const Icon(Icons.account_circle_outlined),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(account.email, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                          Text('${grouped[account.id]?.length ?? 0}'),
+                        ]),
+                      ),
+                      if (_accountErrors.containsKey(account.id))
+                        Card(child: ListTile(leading: const Icon(Icons.info_outline_rounded), title: const Text('Drive list unavailable'), subtitle: Text(_accountErrors[account.id]!))),
+                      for (final source in grouped[account.id] ?? const <_DriveSource>[])
+                        Card(
+                          child: ListTile(
+                            leading: const CircleAvatar(child: Icon(Icons.cloud_done_rounded)),
+                            title: Text(source.runtime.id),
+                            subtitle: Text('${source.runtime.variant.replaceFirst('VARIANT_', '')} · ${source.runtime.accelerator} · Open My Drive'),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () => _openDrive(source),
+                          ),
+                        ),
                     ],
-                  ),
+                    if (_accounts.isEmpty)
+                      const Padding(padding: EdgeInsets.all(16), child: Text('Add a Google account to see its Colab Drive mounts.')),
+                  ]),
                 ),
-              )
+              ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+              sliver: SliverList.list(children: [
+                Row(children: [
+                  Expanded(child: Text('Device storage', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+                  if (_localPath != null) ...[
+                    IconButton(tooltip: 'Create folder', onPressed: _createLocalFolder, icon: const Icon(Icons.create_new_folder_outlined)),
+                    IconButton(tooltip: 'Paste copied file', onPressed: DriveFileClipboard.hasFile ? _pasteLocal : null, icon: const Icon(Icons.content_paste_rounded)),
+                  ],
+                  FilledButton.tonalIcon(onPressed: _chooseLocalFolder, icon: const Icon(Icons.folder_open_rounded), label: Text(_localPath == null ? 'Open' : 'Change')),
+                ]),
+                if (_localPath != null) ...[
+                  Row(children: [
+                    IconButton(tooltip: 'Parent folder', onPressed: _localPath == _localRoot ? null : _localParent, icon: const Icon(Icons.arrow_upward_rounded)),
+                    Expanded(child: Text(_localPath!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall)),
+                    IconButton(tooltip: 'Refresh folder', onPressed: _localLoading ? null : _loadLocal, icon: const Icon(Icons.refresh_rounded)),
+                  ]),
+                ],
+              ]),
+            ),
+            if (_localPath == null)
+              const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 24), child: Text('Choose a device folder to browse, copy, paste, and delete local files.')))
+            else if (_localLoading)
+              const SliverToBoxAdapter(child: LinearProgressIndicator())
+            else if (_localEntries.isEmpty)
+              const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 24), child: Text('This device folder is empty.')))
             else
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                 sliver: SliverList.separated(
-                  itemCount: _selected.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemCount: _localEntries.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (context, index) {
-                    final file = _selected[index];
-                    return Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.insert_drive_file_outlined),
-                        title: Text(file.name,
-                            maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text(file.path ?? 'Path unavailable'),
-                        trailing: IconButton(
-                          onPressed: () => setState(() => _selected.removeAt(index)),
-                          icon: const Icon(Icons.close_rounded),
-                        ),
+                    final entity = _localEntries[index];
+                    final isDirectory = entity is Directory;
+                    final name = entity.uri.pathSegments.where((part) => part.isNotEmpty).last;
+                    return ListTile(
+                      leading: Icon(isDirectory ? Icons.folder_rounded : Icons.insert_drive_file_outlined),
+                      title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text(isDirectory ? 'Folder' : 'Device file'),
+                      onTap: isDirectory ? () => _openLocalFolder(entity as Directory) : null,
+                      trailing: PopupMenuButton<String>(
+                        onSelected: (value) {
+                          if (value == 'copy' && entity is File) _copyLocalFile(entity);
+                          if (value == 'delete') _deleteLocal(entity);
+                        },
+                        itemBuilder: (_) => [
+                          if (!isDirectory) const PopupMenuItem(value: 'copy', child: Text('Copy')),
+                          const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                        ],
                       ),
                     );
                   },
