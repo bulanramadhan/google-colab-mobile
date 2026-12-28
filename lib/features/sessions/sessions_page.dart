@@ -308,23 +308,40 @@ print('DRIVE_MOUNTED')
         return;
       }
 
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Create Colab runtime?'),
-          content: Text(
-            'Start a ${selected.label} runtime for ${account.email}? This may use that account’s Colab compute quota.',
+      final confirmed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
+          builder: (routeContext) => Scaffold(
+            appBar: AppBar(title: const Text('Confirm new session')),
+            body: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Create Colab runtime?',
+                      style: Theme.of(routeContext).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Start a ${selected.label} runtime for ${account.email}? '
+                      'This may use that account’s Colab compute quota.',
+                    ),
+                    const Spacer(),
+                    OutlinedButton(
+                      onPressed: () => Navigator.of(routeContext).pop(false),
+                      child: const Text('Cancel'),
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton(
+                      onPressed: () => Navigator.of(routeContext).pop(true),
+                      child: const Text('Create runtime'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Create runtime'),
-            ),
-          ],
         ),
       );
       if (confirmed != true) {
