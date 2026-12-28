@@ -74,9 +74,9 @@ void main() {
           return http.Response(jsonEncode({'default_branch': 'main'}), 200);
         }
         if (request.url.path == '/repos/owner/repo/commits/main') {
-          return http.Response(jsonEncode({'sha': 'commit-new'}), 200);
+          return http.Response(jsonEncode({'sha': 'commit-new', 'commit': {'tree': {'sha': 'tree-new'}}}), 200);
         }
-        if (request.url.path == '/repos/owner/repo/git/trees/commit-new') {
+        if (request.url.path == '/repos/owner/repo/git/trees/tree-new') {
           return http.Response(jsonEncode({'truncated': false, 'tree': remoteTree}), 200);
         }
         final blobPrefix = '/repos/owner/repo/git/blobs/';
