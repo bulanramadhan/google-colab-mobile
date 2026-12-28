@@ -44,51 +44,32 @@ Configured Google Cloud project: `fourth-fact-515800-c7`.
 
 The Web client ID can be overridden for another Google Cloud project using `GOOGLE_SERVER_CLIENT_ID`. For Android Google Sign-In, the Android OAuth client must match both package name `com.bulanramadhan.googlecolabmanager` and the SHA-1 printed during the build. If account selection returns `GoogleSignInExceptionCode.canceled` immediately after choosing an account, verify this Android client registration and confirm the Web client ID belongs to the same Google Cloud project. The plugin may report configuration errors as cancellation. Do not register the Web client ID as an Android client or vice versa.
 
-## Direct Python execution from Termux
+## Termux launcher (Python)
 
-Termux is the Python client only. It authenticates once with Google OAuth, then talks directly to the Colab REST API and the selected runtime's Jupyter WebSocket. It does **not** open a Colab notebook and does not use the Colab CLI, `colab exec`, shell wrappers, or GitHub Actions.
+Termux tetap menggunakan Google Colab CLI yang sudah dipasang dan diautentikasi sebelumnya. Script pengelola Termux kini menggunakan Python, tetapi alur runtime tidak diubah: tetap memakai `colab status`, `colab new`, `colab drivemount`, dan **`colab exec`**. Tidak ada OAuth client/token terpisah dan tidak ada perubahan pada autentikasi atau layanan di aplikasi Android.
 
-### 1. Install the Python client dependencies in Termux
+Pasang kebutuhan dasar di Termux:
 
 ```bash
 pkg update
 pkg install python
-python -m pip install --upgrade pip
-python -m pip install -r requirements-colab-remote.txt
 ```
 
-### 2. Create a Desktop OAuth client once
-
-In the configured Google Cloud project (`fourth-fact-515800-c7`):
-
-1. Keep the Colab API enabled and the OAuth consent screen configured for the Google account you will use.
-2. Create an OAuth Client ID with application type **Desktop app**. This is separate from the Android and Web clients used by the Flutter app.
-3. Download its JSON file and place it in Termux at:
-   `~/.config/google-colab-manager/client_secret.json`
-
-You may use another path by setting `GCM_OAUTH_CLIENT_FILE`. Do not commit this JSON file. The Python client requests only the Colab scope `https://www.googleapis.com/auth/colaboratory`.
-
-### 3. Authenticate once
+Jalankan menu pengelola:
 
 ```bash
-python3 scripts/colab_remote.py login
+python3 scripts/colab_manager.py
 ```
 
-A browser opens for Google consent and redirects back to the local Termux callback. The refresh token is stored in `~/.config/google-colab-manager/token.json` with owner-only permissions. Do not share or commit it. If the OAuth consent screen remains in Testing mode, Google may expire refresh tokens after seven days; publish the consent configuration or repeat login when Google requires it.
-
-### 4. Run remote tasks from Termux
-
-Create or start a runtime for the authenticated Google account in the Android app first, then run:
+Atau langsung kirim dan jalankan file lokal di runtime Colab:
 
 ```bash
-python3 scripts/colab_remote.py status
-python3 scripts/colab_remote.py mount-drive
-python3 scripts/colab_remote.py build debug
+python3 scripts/colab_manager.py path/to/script.py
 ```
 
-Run any local Python file remotely with `run path/to/task.py`, or execute a short statement with `exec "print('hello from Colab')"`. Use `--runtime RESOURCE_NAME` before the subcommand to target a particular runtime. Runtime execution and APK building happen on Colab's Linux VM; Termux does not install Flutter, Java, or the Android SDK locally.
+Argumen setelah path diteruskan ke script remote. Nama session dapat diubah melalui variabel lingkungan `COLAB_SESSION_NAME`; batas ukuran arsip default 32 MB dan dapat diubah melalui `COLAB_MAX_UPLOAD_MB`.
 
-The build command clones/updates this branch in `/content/google-colab-mobile`, provisions the runtime toolchain, and runs the existing Python build pipeline. Google Drive must be mounted before the build so APKs and signing artifacts can be backed up. The first Drive mount may ask for authorization inside the runtime; this step is distinct from the one-time OAuth login.
+Script memeriksa atau membuat session, memeriksa/mount Google Drive, mengemas file proyek beserta dependensi lokal yang relevan, lalu menjalankannya melalui `colab exec`. Toolchain Flutter/Android tetap dipasang dan digunakan di runtime Colab, bukan di Termux. Script `scripts/setup_colab_android.py` adalah bootstrap toolchain sisi Colab, bukan installer Termux.
 
 ## Build locally
 
@@ -113,10 +94,6 @@ Runtime execution uses the Jupyter server connection information returned by the
 
 Development continues on feature branches. `main` remains the stable release branch and is updated only after implementation, security review, device testing, and release verification.
 
-
-## Termux launcher
-
-`scripts/open_colab.py` is the supported lightweight Termux entry point. It opens the repository's build notebook in Google Colab; it does not install Android toolchains locally or execute the build on the phone. The old `colab-manager.sh`/Colab Manager CLI workflow remains unsupported.
 
 ## Multi-account sessions and Drive manager
 
