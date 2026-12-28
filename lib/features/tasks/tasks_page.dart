@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -65,7 +67,36 @@ class _TasksPageState extends State<TasksPage> {
     }
   }
 
-  Future<void> _addTask() async {
+  Future<void> _saveTaskScript({
+    required String name,
+    required List<int> bytes,
+    String? source,
+  }) async {
+    final extension = p.extension(name).replaceFirst('.', '').toLowerCase();
+    if (extension != 'py' && extension != 'sh') {
+      throw const FormatException('Only .py and .sh scripts are supported.');
+    }
+    if (bytes.isEmpty) throw const FormatException('The script is empty.');
+    final id = const Uuid().v4();
+    final support = await getApplicationSupportDirectory();
+    final scriptsDirectory = Directory(p.join(support.path, 'scripts'));
+    await scriptsDirectory.create(recursive: true);
+    final safeName = p.basename(name);
+    final destination = File(p.join(scriptsDirectory.path, '${id}_$safeName'));
+    await destination.writeAsBytes(bytes, flush: true);
+    await _repository.save(TaskRecord(
+      id: id,
+      title: safeName,
+      scriptPath: destination.path,
+      scriptType: extension,
+      state: TaskState.queued,
+      createdAt: DateTime.now(),
+      logText: source == null ? 'Ready to run on a selected Colab runtime.' : 'Imported from $source',
+    ));
+    await _load();
+  }
+
+  Future<void> _addUploadedScript() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['py', 'sh'],
@@ -73,35 +104,264 @@ class _TasksPageState extends State<TasksPage> {
     );
     if (result == null) return;
     final file = result.files.single;
-    final extension = file.extension?.toLowerCase();
-    if (extension != 'py' && extension != 'sh') return;
-
-    final id = const Uuid().v4();
-    final support = await getApplicationSupportDirectory();
-    final scriptsDirectory = Directory(p.join(support.path, 'scripts'));
-    await scriptsDirectory.create(recursive: true);
-    final destination = File(p.join(scriptsDirectory.path, '${id}_${p.basename(file.name)}'));
-    final bytes = file.bytes ?? (file.path != null ? await File(file.path!).readAsBytes() : null);
-    if (bytes == null) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not read the selected script file.')),
-        );
-      }
-      return;
+    try {
+      final bytes = file.bytes ?? (file.path != null ? await File(file.path!).readAsBytes() : null);
+      if (bytes == null) throw const FormatException('Could not read the selected script file.');
+      await _saveTaskScript(name: file.name, bytes: bytes, source: 'device upload');
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
     }
-    await destination.writeAsBytes(bytes, flush: true);
+  }
 
-    await _repository.save(TaskRecord(
-      id: id,
-      title: file.name,
-      scriptPath: destination.path,
-      scriptType: extension!,
-      state: TaskState.queued,
-      createdAt: DateTime.now(),
-      logText: 'Ready to run on a selected Colab runtime.',
-    ));
-    await _load();
+  Future<void> _addManualScript() async {
+    final nameController = TextEditingController(text: 'my_script.py');
+    final codeController = TextEditingController();
+    final result = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Write a script'),
+        content: SizedBox(
+          width: 560,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameController,
+                decoration: const InputDecoration(labelText: 'File name (.py or .sh)'),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 300,
+                child: TextField(
+                  controller: codeController,
+                  expands: true,
+                  minLines: null,
+                  maxLines: null,
+                  textAlignVertical: TextAlignVertical.top,
+                  keyboardType: TextInputType.multiline,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+                  decoration: const InputDecoration(
+                    labelText: 'Script content',
+                    hintText: 'Write Python or Bash code here...',
+                    alignLabelWithHint: true,
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, {
+              'name': nameController.text.trim(),
+              'code': codeController.text,
+            }),
+            child: const Text('Save task'),
+          ),
+        ],
+      ),
+    );
+    nameController.dispose();
+    codeController.dispose();
+    if (result == null) return;
+    try {
+      await _saveTaskScript(
+        name: result['name'] ?? '',
+        bytes: (result['code'] ?? '').codeUnits,
+        source: 'manual editor',
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
+  Future<String?> _requestGithubValue({
+    required String title,
+    required String label,
+    String? hint,
+    bool secret = false,
+  }) async {
+    final controller = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          obscureText: secret,
+          decoration: InputDecoration(labelText: label, hintText: hint),
+          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Continue')),
+        ],
+      ),
+    );
+    controller.dispose();
+    return value == null || value.isEmpty ? null : value;
+  }
+
+  Future<void> _addGithubScript() async {
+    final repositoryInput = await _requestGithubValue(
+      title: 'Import from GitHub',
+      label: 'Repository URL or owner/repository',
+      hint: 'https://github.com/owner/repository',
+    );
+    if (repositoryInput == null) return;
+    final token = await _requestGithubValue(
+      title: 'GitHub access (optional)',
+      label: 'Personal access token',
+      hint: 'Required only for private repositories',
+      secret: true,
+    );
+    if (!mounted) return;
+    try {
+      final parsed = Uri.tryParse(repositoryInput);
+      String owner;
+      String repository;
+      String? requestedBranch;
+      String? requestedPath;
+      if (parsed != null && parsed.host.toLowerCase() == 'github.com') {
+        final parts = parsed.pathSegments.where((part) => part.isNotEmpty).toList();
+        if (parts.length < 2) throw const FormatException('Enter a repository URL such as https://github.com/owner/repo.');
+        owner = parts[0];
+        repository = parts[1].replaceFirst(RegExp(r'\.git$'), '');
+        if (parts.length >= 4 && parts[2] == 'tree') {
+          requestedBranch = parts[3];
+          if (parts.length > 4) requestedPath = parts.skip(4).join('/');
+        } else if (parts.length >= 4 && parts[2] == 'blob') {
+          requestedBranch = parts[3];
+          requestedPath = parts.skip(4).join('/');
+        }
+      } else {
+        final parts = repositoryInput.split('/');
+        if (parts.length != 2) throw const FormatException('Use owner/repository or a GitHub repository URL.');
+        owner = parts[0];
+        repository = parts[1].replaceFirst(RegExp(r'\.git$'), '');
+      }
+      final headers = <String, String>{
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'GoogleColabManager',
+        if (token != null) 'Authorization': 'Bearer $token',
+      };
+      final client = http.Client();
+      try {
+        final repoResponse = await client.get(
+          Uri.https('api.github.com', '/repos/$owner/$repository'),
+          headers: headers,
+        ).timeout(const Duration(seconds: 25));
+        if (repoResponse.statusCode != 200) {
+          throw Exception('GitHub repository lookup failed (HTTP ${repoResponse.statusCode}). Check the URL and private-repository token.');
+        }
+        final repoData = jsonDecode(repoResponse.body) as Map<String, dynamic>;
+        final branch = requestedBranch ?? repoData['default_branch'] as String? ?? 'main';
+        final treeResponse = await client.get(
+          Uri.https('api.github.com', '/repos/$owner/$repository/git/trees/$branch', {'recursive': '1'}),
+          headers: headers,
+        ).timeout(const Duration(seconds: 30));
+        if (treeResponse.statusCode != 200) {
+          throw Exception('Could not list repository files (HTTP ${treeResponse.statusCode}).');
+        }
+        final treeData = jsonDecode(treeResponse.body) as Map<String, dynamic>;
+        final entries = (treeData['tree'] as List<dynamic>? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .where((item) {
+              final path = item['path'] as String? ?? '';
+              final ext = p.extension(path).toLowerCase();
+              return item['type'] == 'blob' && (ext == '.py' || ext == '.sh') &&
+                  (requestedPath == null || path.startsWith(requestedPath));
+            }).toList();
+        if (entries.isEmpty) throw const FormatException('No .py or .sh files found in this repository/path.');
+        if (!mounted) return;
+        final selected = await showModalBottomSheet<Map<String, dynamic>>(
+          context: context,
+          isScrollControlled: true,
+          showDragHandle: true,
+          builder: (context) => SafeArea(
+            child: SizedBox(
+              height: MediaQuery.of(context).size.height * 0.7,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text('$owner/$repository · $branch', style: Theme.of(context).textTheme.titleMedium),
+                  ),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: entries.length,
+                      itemBuilder: (context, index) {
+                        final item = entries[index];
+                        final path = item['path'] as String;
+                        return ListTile(
+                          leading: Icon(p.extension(path).toLowerCase() == '.py' ? Icons.code_rounded : Icons.terminal_rounded),
+                          title: Text(p.basename(path)),
+                          subtitle: Text(path, maxLines: 2, overflow: TextOverflow.ellipsis),
+                          onTap: () => Navigator.pop(context, item),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        if (selected == null || !mounted) return;
+        final filePath = selected['path'] as String;
+        final contentResponse = await client.get(
+          Uri.https('api.github.com', '/repos/$owner/$repository/contents/$filePath', {'ref': branch}),
+          headers: {...headers, 'Accept': 'application/vnd.github.raw+json'},
+        ).timeout(const Duration(seconds: 30));
+        if (contentResponse.statusCode != 200) {
+          throw Exception('Could not download script (HTTP ${contentResponse.statusCode}).');
+        }
+        await _saveTaskScript(
+          name: p.basename(filePath),
+          bytes: contentResponse.bodyBytes,
+          source: 'GitHub $owner/$repository/$branch/$filePath',
+        );
+      } finally {
+        client.close();
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
+  Future<void> _showAddTaskOptions() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_note_rounded),
+              title: const Text('Write script manually'),
+              subtitle: const Text('Create a Python or Bash script in the editor'),
+              onTap: () { Navigator.pop(context); _addManualScript(); },
+            ),
+            ListTile(
+              leading: const Icon(Icons.upload_file_rounded),
+              title: const Text('Upload from device'),
+              subtitle: const Text('Import a .py or .sh file'),
+              onTap: () { Navigator.pop(context); _addUploadedScript(); },
+            ),
+            ListTile(
+              leading: const Icon(Icons.code_rounded),
+              title: const Text('Import from GitHub'),
+              subtitle: const Text('Browse public or private repositories'),
+              onTap: () { Navigator.pop(context); _addGithubScript(); },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   TaskRecord _withState(TaskRecord task, TaskState state, String log, {String? sessionId}) =>
@@ -429,9 +689,9 @@ else:
                             )),
                   ),
                   FilledButton.icon(
-                    onPressed: _addTask,
+                    onPressed: _showAddTaskOptions,
                     icon: const Icon(Icons.add_rounded),
-                    label: const Text('Add script'),
+                    label: const Text('Add task'),
                   ),
                 ]),
                 const SizedBox(height: 8),
@@ -462,7 +722,7 @@ else:
                         Text('No tasks yet',
                             style: Theme.of(context).textTheme.titleLarge),
                         const SizedBox(height: 6),
-                        const Text('Add a .py or .sh file to run it on Colab.'),
+                        const Text('Write a script, upload one from your device, or import it from GitHub.'),
                       ],
                     ),
                   ),
