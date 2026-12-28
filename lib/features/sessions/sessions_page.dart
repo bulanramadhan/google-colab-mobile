@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/models/colab_runtime.dart';
 import '../../core/models/connected_account.dart';
@@ -32,6 +33,7 @@ class _SessionsPageState extends State<SessionsPage> {
   bool _loading = true;
   bool _creating = false;
   String? _error;
+  Map<String, String> _sessionNames = {};
 
   @override
   void initState() {
@@ -59,6 +61,12 @@ class _SessionsPageState extends State<SessionsPage> {
     try {
       await _identity.initialize();
       final accounts = await _accountsRepository.listAccounts();
+      final preferences = await SharedPreferences.getInstance();
+      final savedNames = <String, String>{};
+      for (final item in _runtimes) {
+        final saved = preferences.getString('session_name_${item.runtime.name}');
+        if (saved != null && saved.trim().isNotEmpty) savedNames[item.runtime.name] = saved.trim();
+      }
       final all = <_AccountRuntime>[];
       _accountErrors.clear();
 
@@ -80,6 +88,7 @@ class _SessionsPageState extends State<SessionsPage> {
         setState(() {
           _accounts = accounts;
           _runtimes = all;
+          _sessionNames = savedNames;
           _loading = false;
         });
       }
@@ -192,6 +201,32 @@ print('DRIVE_MOUNTED')
     }
   }
 
+  Future<String?> _requestSessionName(String suggested) async {
+    final controller = TextEditingController(text: suggested);
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Name this session'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Session name',
+            hintText: 'e.g. Video Processing',
+          ),
+          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Continue')),
+        ],
+      ),
+    );
+    controller.dispose();
+    return value == null || value.trim().isEmpty ? null : value.trim();
+  }
+
   Future<void> _createRuntime() async {
     if (_accounts.isEmpty) {
       setState(() => _error = 'Add a Google account in Accounts first.');
@@ -271,7 +306,18 @@ print('DRIVE_MOUNTED')
         return;
       }
 
+      final sessionName = await _requestSessionName(
+        '${selected.variant.replaceFirst('VARIANT_', '')} · ${selected.accelerator}',
+      );
+      if (!mounted || sessionName == null) {
+        return;
+      }
       final runtime = await _api.createRuntime(selected, accountId: account.id);
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('session_name_${runtime.name}', sessionName);
+      if (mounted) {
+        setState(() => _sessionNames[runtime.name] = sessionName);
+      }
       var driveMounted = false;
       try {
         driveMounted = await _mountDrive(account, runtime);
@@ -305,7 +351,7 @@ print('DRIVE_MOUNTED')
       builder: (context) => AlertDialog(
         title: const Text('Stop Colab runtime?'),
         content: Text(
-          'Stop ${item.runtime.id} for ${item.account.email}? Unsaved work in that runtime may be lost.',
+          'Stop ${_sessionNames[item.runtime.name] ?? item.runtime.id} for ${item.account.email}? Unsaved work in that runtime may be lost.',
         ),
         actions: [
           TextButton(
@@ -423,10 +469,11 @@ print('DRIVE_MOUNTED')
                         Card(
                           child: ListTile(
                             leading: const CircleAvatar(child: Icon(Icons.cloud_done_rounded)),
-                            title: Text(item.runtime.id,
+                            title: Text(_sessionNames[item.runtime.name] ?? 'Colab session · ${item.runtime.id}',
                                 maxLines: 1, overflow: TextOverflow.ellipsis),
+                            isThreeLine: true,
                             subtitle: Text(
-                              '${item.runtime.variant.replaceFirst('VARIANT_', '')} · ${item.runtime.accelerator} · ${item.runtime.shape.replaceFirst('SHAPE_', '')}',
+                              '${item.runtime.id}\n${item.runtime.variant.replaceFirst('VARIANT_', '')} · ${item.runtime.accelerator} · ${item.runtime.shape.replaceFirst('SHAPE_', '')}',
                             ),
                             trailing: PopupMenuButton<String>(
                               onSelected: (value) {
