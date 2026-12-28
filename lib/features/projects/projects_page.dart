@@ -160,7 +160,7 @@ class _ProjectsPageState extends State<ProjectsPage> {
       final now = DateTime.now();
       await _repository.save(ProjectRecord(
         id: id,
-        name: result.repository.split('/').last.replaceFirst(RegExp(r'\.git), ''),
+        name: result.repository.split('/').last.replaceFirst(RegExp(r'\.git$'), ''),
         rootPath: root,
         sourceRepository: result.repository,
         sourceBranch: result.branch.isEmpty ? null : result.branch,
