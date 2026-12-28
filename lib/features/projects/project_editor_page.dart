@@ -1,7 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
+
+import 'syntax_highlighting_controller.dart';
 
 class ProjectEditorPage extends StatefulWidget {
   const ProjectEditorPage({super.key, required this.file});
@@ -13,16 +16,21 @@ class ProjectEditorPage extends StatefulWidget {
 }
 
 class _ProjectEditorPageState extends State<ProjectEditorPage> {
-  final _controller = TextEditingController();
+  late final SyntaxHighlightingController _controller;
   final _scrollController = ScrollController();
+  final _focusNode = FocusNode();
   bool _loading = true;
   bool _saving = false;
   bool _dirty = false;
+  bool _showLineNumbers = true;
   String? _error;
+  double _fontSize = 13;
 
   @override
   void initState() {
     super.initState();
+    _controller = SyntaxHighlightingController();
+    _controller.fileName = p.basename(widget.file.path);
     _load();
     _controller.addListener(() {
       if (!_loading && mounted) setState(() => _dirty = true);
@@ -61,6 +69,162 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
     }
   }
 
+  int get _lineCount => '\n'.allMatches(_controller.text).length + 1;
+
+  void _findNext(String query) {
+    if (query.isEmpty) return;
+    final source = _controller.text;
+    final start = _controller.selection.isValid
+        ? _controller.selection.end
+        : 0;
+    var index = source.indexOf(query, start);
+    if (index < 0) index = source.indexOf(query);
+    if (index < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No matching text found')),
+      );
+      return;
+    }
+    _controller.selection = TextSelection(
+      baseOffset: index,
+      extentOffset: index + query.length,
+    );
+    _focusNode.requestFocus();
+  }
+
+  void _replaceCurrent(String query, String replacement) {
+    if (query.isEmpty) return;
+    final selection = _controller.selection;
+    if (selection.isValid &&
+        selection.start >= 0 &&
+        selection.end <= _controller.text.length &&
+        _controller.text.substring(selection.start, selection.end) == query) {
+      _controller.value = _controller.value.copyWith(
+        text: _controller.text.replaceRange(selection.start, selection.end, replacement),
+        selection: TextSelection.collapsed(offset: selection.start + replacement.length),
+        composing: TextRange.empty,
+      );
+    } else {
+      _findNext(query);
+    }
+  }
+
+  void _replaceAll(String query, String replacement) {
+    if (query.isEmpty) return;
+    final count = query.allMatches(_controller.text).length;
+    if (count == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No matching text found')),
+      );
+      return;
+    }
+    final updated = _controller.text.replaceAll(query, replacement);
+    _controller.value = TextEditingValue(
+      text: updated,
+      selection: TextSelection.collapsed(offset: updated.length),
+    );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Replaced $count occurrence(s)')),
+    );
+  }
+
+  Future<void> _showSearch() async {
+    final findController = TextEditingController();
+    final replaceController = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Find and replace'),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: findController,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'Find',
+                  prefixIcon: Icon(Icons.search),
+                ),
+                onSubmitted: (_) => _findNext(findController.text),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: replaceController,
+                decoration: const InputDecoration(
+                  labelText: 'Replace with',
+                  prefixIcon: Icon(Icons.find_replace),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+          TextButton(
+            onPressed: () => _findNext(findController.text),
+            child: const Text('Find next'),
+          ),
+          TextButton(
+            onPressed: () => _replaceCurrent(findController.text, replaceController.text),
+            child: const Text('Replace'),
+          ),
+          FilledButton(
+            onPressed: () => _replaceAll(findController.text, replaceController.text),
+            child: const Text('Replace all'),
+          ),
+        ],
+      ),
+    );
+    findController.dispose();
+    replaceController.dispose();
+  }
+
+  Future<void> _goToLine() async {
+    final lineController = TextEditingController();
+    final line = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Go to line'),
+        content: TextField(
+          controller: lineController,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(labelText: 'Line (1–$_lineCount)'),
+          onSubmitted: (_) {
+            final value = int.tryParse(lineController.text);
+            if (value != null) Navigator.pop(dialogContext, value);
+          },
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              final value = int.tryParse(lineController.text);
+              if (value != null) Navigator.pop(dialogContext, value);
+            },
+            child: const Text('Go'),
+          ),
+        ],
+      ),
+    );
+    lineController.dispose();
+    if (line == null) return;
+    final target = line.clamp(1, _lineCount);
+    var offset = 0;
+    for (var current = 1; current < target; current++) {
+      final next = _controller.text.indexOf('\n', offset);
+      if (next < 0) break;
+      offset = next + 1;
+    }
+    _controller.selection = TextSelection.collapsed(offset: offset);
+    _focusNode.requestFocus();
+  }
+
   Future<bool> _confirmLeave() async {
     if (!_dirty) return true;
     return await showDialog<bool>(
@@ -87,13 +251,14 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
   void dispose() {
     _controller.dispose();
     _scrollController.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final name = p.basename(widget.file.path);
-    final lines = _controller.text.split('\n').length;
+    final lines = _lineCount;
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, result) async {
@@ -108,15 +273,43 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
             children: [
               Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
               Text(
-                '${p.extension(name).replaceFirst('.', '').toUpperCase()} · $lines lines${_dirty ? ' · Unsaved' : ''}',
+                '${_controller.language.toUpperCase()} · $lines lines${_dirty ? ' · Unsaved' : ''}',
                 style: Theme.of(context).textTheme.labelSmall,
               ),
             ],
           ),
           actions: [
             IconButton(
+              tooltip: 'Find and replace',
+              onPressed: _loading || _error != null ? null : _showSearch,
+              icon: const Icon(Icons.search_rounded),
+            ),
+            IconButton(
+              tooltip: 'Go to line',
+              onPressed: _loading || _error != null ? null : _goToLine,
+              icon: const Icon(Icons.pin_outlined),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'Editor settings',
+              onSelected: (value) {
+                setState(() {
+                  if (value == 'smaller') _fontSize = (_fontSize - 1).clamp(10, 24);
+                  if (value == 'larger') _fontSize = (_fontSize + 1).clamp(10, 24);
+                  if (value == 'gutter') _showLineNumbers = !_showLineNumbers;
+                });
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'smaller', child: Text('Decrease text size  ($_fontSize)')),
+                const PopupMenuItem(value: 'larger', child: Text('Increase text size')),
+                PopupMenuItem(
+                  value: 'gutter',
+                  child: Text(_showLineNumbers ? 'Hide line numbers' : 'Show line numbers'),
+                ),
+              ],
+            ),
+            IconButton(
               tooltip: 'Save file',
-              onPressed: _saving || _loading ? null : _save,
+              onPressed: _saving || _loading || _error != null ? null : _save,
               icon: _saving
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.save_rounded),
@@ -133,49 +326,62 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                         color: Theme.of(context).colorScheme.surfaceContainer,
-                        child: const Text(
-                          'Plain-text source editor · Save to write changes to this project',
-                          style: TextStyle(fontSize: 12),
+                        child: Row(
+                          children: [
+                            Icon(Icons.code_rounded, size: 16, color: Theme.of(context).colorScheme.primary),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${_controller.language} · Auto indent · Syntax highlighting',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                            Text('$lines lines', style: Theme.of(context).textTheme.labelSmall),
+                          ],
                         ),
                       ),
                       Expanded(
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              width: 48,
-                              color: Theme.of(context).colorScheme.surfaceContainerLow,
-                              child: ListView.builder(
-                                controller: _scrollController,
-                                padding: const EdgeInsets.only(top: 14, bottom: 24),
-                                itemCount: lines,
-                                itemBuilder: (context, index) => SizedBox(
-                                  height: 21,
-                                  child: Text(
-                                    '${index + 1}',
-                                    textAlign: TextAlign.right,
-                                    style: TextStyle(
-                                      fontFamily: 'monospace',
-                                      fontSize: 13,
-                                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            if (_showLineNumbers)
+                              Container(
+                                width: 48,
+                                color: Theme.of(context).colorScheme.surfaceContainerLow,
+                                child: ListView.builder(
+                                  controller: _scrollController,
+                                  padding: const EdgeInsets.only(top: 14, bottom: 24),
+                                  itemCount: lines,
+                                  itemBuilder: (context, index) => SizedBox(
+                                    height: 21 * (_fontSize / 13),
+                                    child: Text(
+                                      '${index + 1}',
+                                      textAlign: TextAlign.right,
+                                      style: TextStyle(
+                                        fontFamily: 'monospace',
+                                        fontSize: _fontSize,
+                                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
                             Expanded(
                               child: TextField(
                                 controller: _controller,
+                                focusNode: _focusNode,
+                                scrollController: _scrollController,
+                                inputFormatters: [const _EditorInputFormatter()],
                                 expands: true,
                                 minLines: null,
                                 maxLines: null,
                                 scrollPadding: const EdgeInsets.all(24),
                                 keyboardType: TextInputType.multiline,
                                 textAlignVertical: TextAlignVertical.top,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'monospace',
-                                  fontSize: 13,
-                                  height: 1.62,
+                                  fontSize: _fontSize,
+                                  height: 21 / _fontSize,
                                 ),
                                 decoration: const InputDecoration(
                                   border: InputBorder.none,
@@ -190,5 +396,59 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
                   ),
       ),
     );
+  }
+}
+
+class _EditorInputFormatter extends TextInputFormatter {
+  const _EditorInputFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (!newValue.composing.isCollapsed ||
+        !oldValue.composing.isCollapsed ||
+        newValue.selection.baseOffset != newValue.selection.extentOffset) {
+      return newValue;
+    }
+
+    final oldText = oldValue.text;
+    final newText = newValue.text;
+    final cursor = newValue.selection.extentOffset;
+    if (cursor < 1 || cursor > newText.length) return newValue;
+    if (newText.length == oldText.length + 1 &&
+        newText[cursor - 1] == '\n') {
+      final before = newText.substring(0, cursor - 1);
+      final previousLine = before.split('\n').last;
+      final indent = RegExp(r'^\s*').firstMatch(previousLine)?.group(0) ?? '';
+      final trimmed = previousLine.trimRight();
+      final extra = RegExp(r'[\{\[\(:]\s*$').hasMatch(trimmed) ? '  ' : '';
+      final insertion = indent + extra;
+      if (insertion.isNotEmpty) {
+        final text = newText.replaceRange(cursor, cursor, insertion);
+        return newValue.copyWith(
+          text: text,
+          selection: TextSelection.collapsed(offset: cursor + insertion.length),
+          composing: TextRange.empty,
+        );
+      }
+    }
+
+    if (newText.length == oldText.length + 1) {
+      final inserted = newText[cursor - 1];
+      const pairs = {'(': ')', '[': ']', '{': '}', '"': '"', "'": "'"};
+      final closing = pairs[inserted];
+      if (closing != null &&
+          (cursor == newText.length || newText[cursor] != closing)) {
+        final text = newText.replaceRange(cursor, cursor, closing);
+        return newValue.copyWith(
+          text: text,
+          selection: TextSelection.collapsed(offset: cursor),
+          composing: TextRange.empty,
+        );
+      }
+    }
+    return newValue;
   }
 }
