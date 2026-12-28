@@ -36,6 +36,7 @@ class JupyterExecutionService {
   Future<RemoteExecutionResult> runFile({
     required ColabRuntime runtime,
     required String localPath,
+    String? accountId,
     required void Function(String chunk) onOutput,
     Future<String?> Function(String prompt)? onInputRequest,
     void Function(Future<void> Function() cancel)? onCancelReady,
@@ -50,7 +51,7 @@ class JupyterExecutionService {
     }
 
     // Refresh connectionInfo before connecting; proxy credentials are short-lived.
-    final freshRuntime = await _colabApi.getRuntime(runtime.name);
+    final freshRuntime = await _colabApi.getRuntime(runtime.name, accountId: accountId);
     final baseUrl = freshRuntime.connectionUrl;
     final proxyToken = freshRuntime.connectionToken;
     if (baseUrl == null || proxyToken == null) {
