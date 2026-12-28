@@ -245,6 +245,32 @@ print('DRIVE_MOUNTED')
     }
   }
 
+  Widget _accountStatus(ConnectedAccount account) {
+    final connected = (_sessionCounts[account.id] ?? 0) > 0;
+    final unableToCheck = _accountErrors.containsKey(account.id);
+    final color = connected
+        ? Colors.green
+        : unableToCheck
+            ? Theme.of(context).colorScheme.error
+            : Theme.of(context).colorScheme.onSurfaceVariant;
+    return Chip(
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      avatar: Icon(
+        connected ? Icons.check_circle : Icons.link_off,
+        size: 16,
+        color: color,
+      ),
+      label: Text(
+        connected
+            ? 'Connected'
+            : unableToCheck
+                ? 'Unable to check'
+                : 'Not connected',
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -319,34 +345,46 @@ print('DRIVE_MOUNTED')
                   itemBuilder: (context, index) {
                     final account = _accounts[index];
                     return Card(
-                      child: ListTile(
-                        leading: const CircleAvatar(
-                          child: Icon(Icons.account_circle_rounded),
-                        ),
-                        title: Text(account.displayName),
-                        subtitle: Text(_accountErrors.containsKey(account.id)
-                            ? '${account.email} · ${_accountErrors[account.id]}'
-                            : account.email),
-                        trailing: Wrap(
-                          spacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
-                              child: Chip(
-                                avatar: Icon(
-                                  (_sessionCounts[account.id] ?? 0) > 0
-                                      ? Icons.check_circle
-                                      : Icons.link_off,
-                                  size: 16,
-                                ),
-                                label: Text(
-                                  (_sessionCounts[account.id] ?? 0) > 0
-                                      ? 'Connected'
-                                      : _accountErrors.containsKey(account.id)
-                                          ? 'Unable to check'
-                                          : 'Not connected',
-                                ),
+                            const Padding(
+                              padding: EdgeInsets.only(top: 2, right: 12),
+                              child: CircleAvatar(
+                                child: Icon(Icons.account_circle_rounded),
+                              ),
+                            ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    account.displayName,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.titleMedium,
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    account.email,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.bodyMedium,
+                                  ),
+                                  if (_accountErrors.containsKey(account.id)) ...[
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      'Could not check sessions',
+                                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                            color: Theme.of(context).colorScheme.error,
+                                          ),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 8),
+                                  _accountStatus(account),
+                                ],
                               ),
                             ),
                             IconButton(
