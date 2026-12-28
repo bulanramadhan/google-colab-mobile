@@ -429,21 +429,53 @@ class ProjectFilesService {
       // Stage every remote blob before modifying the working tree.
       for (final entry in staged.entries) {
         final relative = entry.key;
-        if (await _hasUnsafeAncestor(root.path, relative)) {
+        final targetPath = p.join(root.path, relative);
+        final type = await FileSystemEntity.type(targetPath, followLinks: false);
+        final baseSha = baseFiles[relative];
+        if (await _hasUnsafeAncestor(root.path, relative) ||
+            type == FileSystemEntityType.link ||
+            type == FileSystemEntityType.directory) {
           conflicts.add(relative);
-          nextManifest.remove(relative);
+          if (baseSha != null) nextManifest[relative] = baseSha;
           updated.remove(relative);
           added.remove(relative);
           continue;
         }
-        final target = File(p.join(root.path, relative));
+        if (type == FileSystemEntityType.file) {
+          final latestLocalSha = _gitBlobSha(await File(targetPath).readAsBytes());
+          if (baseSha == null || latestLocalSha != baseSha) {
+            conflicts.add(relative);
+            if (baseSha != null) nextManifest[relative] = baseSha;
+            updated.remove(relative);
+            added.remove(relative);
+            continue;
+          }
+        }
+        final target = File(targetPath);
         await target.parent.create(recursive: true);
         await entry.value.copy(target.path);
       }
 
-      for (final relative in deleted) {
-        final target = File(p.join(root.path, relative));
-        if (await target.exists()) await target.delete();
+      for (final relative in deleted.toList()) {
+        final targetPath = p.join(root.path, relative);
+        final type = await FileSystemEntity.type(targetPath, followLinks: false);
+        final baseSha = baseFiles[relative];
+        if (type == FileSystemEntityType.notFound) continue;
+        if (type != FileSystemEntityType.file ||
+            await _hasUnsafeAncestor(root.path, relative)) {
+          conflicts.add(relative);
+          if (baseSha != null) nextManifest[relative] = baseSha;
+          deleted.remove(relative);
+          continue;
+        }
+        final latestLocalSha = _gitBlobSha(await File(targetPath).readAsBytes());
+        if (latestLocalSha != baseSha) {
+          conflicts.add(relative);
+          if (baseSha != null) nextManifest[relative] = baseSha;
+          deleted.remove(relative);
+          continue;
+        }
+        await File(targetPath).delete();
       }
 
       return ProjectPullResult(
