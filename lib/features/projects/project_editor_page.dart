@@ -215,7 +215,7 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
     );
     lineController.dispose();
     if (line == null) return;
-    final target = line.clamp(1, _lineCount);
+    final target = line.clamp(1, _lineCount).toInt();
     var offset = 0;
     for (var current = 1; current < target; current++) {
       final next = _controller.text.indexOf('\n', offset);
@@ -250,7 +250,7 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
   }
 
   int _lineStart(int offset) {
-    final index = _controller.text.lastIndexOf('\n', (offset - 1).clamp(0, _controller.text.length));
+    final index = _controller.text.lastIndexOf('\n', (offset - 1).clamp(0, _controller.text.length).toInt());
     return index < 0 ? 0 : index + 1;
   }
 
@@ -279,8 +279,8 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
     _controller.value = _controller.value.copyWith(
       text: source.replaceRange(start, end, transformed),
       selection: TextSelection(
-        baseOffset: (selection.baseOffset + (outdent ? -2 : 2)).clamp(start, start + transformed.length),
-        extentOffset: (selection.extentOffset + delta).clamp(start, start + transformed.length),
+        baseOffset: (selection.baseOffset + (outdent ? -2 : 2)).clamp(start, start + transformed.length).toInt(),
+        extentOffset: (selection.extentOffset + delta).clamp(start, start + transformed.length).toInt(),
       ),
       composing: TextRange.empty,
     );
@@ -329,8 +329,8 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
     _controller.value = _controller.value.copyWith(
       text: source.replaceRange(start, end, updated),
       selection: TextSelection(
-        baseOffset: (selection.baseOffset + (selection.baseOffset >= end ? delta : 0)).clamp(0, source.length + delta),
-        extentOffset: (selection.extentOffset + (selection.extentOffset >= end ? delta : 0)).clamp(0, source.length + delta),
+        baseOffset: (selection.baseOffset + (selection.baseOffset >= end ? delta : 0)).clamp(0, source.length + delta).toInt(),
+        extentOffset: (selection.extentOffset + (selection.extentOffset >= end ? delta : 0)).clamp(0, source.length + delta).toInt(),
       ),
       composing: TextRange.empty,
     );
@@ -378,7 +378,7 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
 
   ({int line, int column}) get _cursorPosition {
     final offset = _controller.selection.isValid ? _controller.selection.extentOffset : 0;
-    final safeOffset = offset.clamp(0, _controller.text.length);
+    final safeOffset = offset.clamp(0, _controller.text.length).toInt();
     final before = _controller.text.substring(0, safeOffset);
     final line = '\n'.allMatches(before).length + 1;
     final lastBreak = before.lastIndexOf('\n');
