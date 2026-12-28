@@ -66,7 +66,7 @@ class _SessionsPageState extends State<SessionsPage> {
       for (final account in accounts) {
         if (!_identity.hasCachedAccount(account.id)) {
           _accountErrors[account.id] =
-              'Reconnect this account when creating a session to refresh its Google authorization.';
+              'Google sign-in was not restored for this account on this launch. Connect it only if you need to manage its runtimes.';
           continue;
         }
         try {
@@ -442,13 +442,13 @@ class _SessionsPageState extends State<SessionsPage> {
                         Card(
                           child: ListTile(
                             leading: const Icon(Icons.info_outline_rounded),
-                            title: const Text('Account needs authorization'),
+                            title: const Text('Google account is not active on this device'),
                             subtitle: Text(_accountErrors[account.id]!),
                             trailing: TextButton(
                               onPressed: _loading
                                   ? null
                                   : () => _reconnectAccount(account),
-                              child: const Text('Reconnect'),
+                              child: const Text('Connect account'),
                             ),
                           ),
                         ),
