@@ -130,6 +130,22 @@ class GoogleIdentityService {
     return authorization?.accessToken;
   }
 
+  /// Removes a rejected access token from Google's SDK cache. The next
+  /// authorizationForScopes call can then obtain a fresh token without
+  /// forcing the user through the app's reconnect flow.
+  Future<void> invalidateColabAccessToken(
+    String accessToken, {
+    String? accountId,
+  }) async {
+    final user = accountId == null
+        ? _user
+        : _accounts[accountId];
+    if (user == null || accessToken.isEmpty) return;
+    await user.authorizationClient.clearAuthorizationToken(
+      accessToken: accessToken,
+    );
+  }
+
   bool hasCachedAccount(String accountId) => _accounts.containsKey(accountId);
 
   /// Forget this app's cached handle only; never sign out the Google SDK globally.
