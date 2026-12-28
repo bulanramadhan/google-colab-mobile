@@ -17,7 +17,8 @@ class ProjectEditorPage extends StatefulWidget {
 
 class _ProjectEditorPageState extends State<ProjectEditorPage> {
   late final SyntaxHighlightingController _controller;
-  final _scrollController = ScrollController();
+  final _editorScrollController = ScrollController();
+  final _gutterScrollController = ScrollController();
   final _focusNode = FocusNode();
   bool _loading = true;
   bool _saving = false;
@@ -250,7 +251,8 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
   @override
   void dispose() {
     _controller.dispose();
-    _scrollController.dispose();
+    _editorScrollController.dispose();
+    _gutterScrollController.dispose();
     _focusNode.dispose();
     super.dispose();
   }
@@ -349,7 +351,7 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
                                 width: 48,
                                 color: Theme.of(context).colorScheme.surfaceContainerLow,
                                 child: ListView.builder(
-                                  controller: _scrollController,
+                                  controller: _gutterScrollController,
                                   padding: const EdgeInsets.only(top: 14, bottom: 24),
                                   itemCount: lines,
                                   itemBuilder: (context, index) => SizedBox(
@@ -367,10 +369,19 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
                                 ),
                               ),
                             Expanded(
-                              child: TextField(
+                              child: NotificationListener<ScrollNotification>(
+                                onNotification: (notification) {
+                                  if (_gutterScrollController.hasClients) {
+                                    final position = _gutterScrollController.position;
+                                    final target = notification.metrics.pixels.clamp(0.0, position.maxScrollExtent).toDouble();
+                                    if ((position.pixels - target).abs() > 0.5) _gutterScrollController.jumpTo(target);
+                                  }
+                                  return false;
+                                },
+                                child: TextField(
                                 controller: _controller,
                                 focusNode: _focusNode,
-                                scrollController: _scrollController,
+                                scrollController: _editorScrollController,
                                 inputFormatters: [const _EditorInputFormatter()],
                                 expands: true,
                                 minLines: null,
@@ -386,6 +397,7 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
                                 decoration: const InputDecoration(
                                   border: InputBorder.none,
                                   contentPadding: EdgeInsets.fromLTRB(12, 12, 16, 24),
+                                ),
                                 ),
                               ),
                             ),
