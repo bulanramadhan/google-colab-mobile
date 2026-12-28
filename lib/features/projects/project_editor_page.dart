@@ -249,7 +249,9 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
 
   KeyEventResult _handleEditorKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    final control = event.isControlPressed || event.isMetaPressed;
+    final keyboard = HardwareKeyboard.instance;
+    final control = keyboard.isControlPressed || keyboard.isMetaPressed;
+    final shift = keyboard.isShiftPressed;
     if (control && event.logicalKey == LogicalKeyboardKey.keyS) {
       _save();
       return KeyEventResult.handled;
@@ -266,7 +268,7 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
       _duplicateLine();
       return KeyEventResult.handled;
     }
-    if (control && event.isShiftPressed &&
+    if (control && shift &&
         event.logicalKey == LogicalKeyboardKey.keyK) {
       _deleteLine();
       return KeyEventResult.handled;
@@ -538,7 +540,8 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, result) async {
-        if (!didPop && await _confirmLeave() && mounted) {
+        if (!didPop && await _confirmLeave()) {
+          if (!mounted) return;
           Navigator.of(context).pop();
         }
       },
