@@ -593,6 +593,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
     final newName = await _nameDialog(title: 'Rename item', initial: oldName, label: 'New name');
     if (newName == null || newName.isEmpty || newName == oldName) return;
     if (newName.contains('/') || newName.contains('\\') || newName == '.' || newName == '..') {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a valid name.')));
       return;
     }
