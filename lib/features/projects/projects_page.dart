@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -671,6 +672,69 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
     );
   }
 
+  Future<void> _importFiles() async {
+    if (_pulling) return;
+    try {
+      final selection = await FilePicker.platform.pickFiles(
+        allowMultiple: true,
+        withData: true,
+        type: FileType.any,
+      );
+      if (selection == null || selection.files.isEmpty || !mounted) return;
+
+      var imported = 0;
+      var skipped = 0;
+      final errors = <String>[];
+      for (final picked in selection.files) {
+        try {
+          final name = p.basename(picked.name);
+          if (name.isEmpty || name == '.' || name == '..' ||
+              name.contains('/') || name.contains('\\\\')) {
+            skipped++;
+            continue;
+          }
+          final relative = _directory.isEmpty ? name : '$_directory/$name';
+          final target = File(p.join(widget.project.rootPath, relative));
+          if (await FileSystemEntity.type(target.path, followLinks: false) !=
+              FileSystemEntityType.notFound) {
+            skipped++;
+            continue;
+          }
+          await target.parent.create(recursive: true);
+          if (picked.path != null) {
+            await File(picked.path!).copy(target.path);
+          } else if (picked.bytes != null) {
+            await target.writeAsBytes(picked.bytes!, flush: true);
+          } else {
+            skipped++;
+            errors.add('$name (file data unavailable)');
+            continue;
+          }
+          imported++;
+        } catch (error) {
+          skipped++;
+          errors.add('${picked.name}: $error');
+        }
+      }
+      await _refresh();
+      if (!mounted) return;
+      final details = StringBuffer('Imported $imported file(s).');
+      if (skipped > 0) details.write(' Skipped $skipped (existing names or errors).');
+      if (errors.isNotEmpty) {
+        details.write(' First issue: ${errors.first}');
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(details.toString())),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Import failed: $error')),
+        );
+      }
+    }
+  }
+
   Future<void> _createEntry(bool folder) async {
     final name = await _nameDialog(title: folder ? 'New folder' : 'New file', label: folder ? 'Folder name' : 'File name');
     if (name == null || name.isEmpty) return;
@@ -925,14 +989,20 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
           PopupMenuButton<String>(
             enabled: !_pulling,
             onSelected: (value) {
-              // Let the popup route finish deactivating before presenting a dialog.
+              // Let the popup route finish deactivating before presenting another route.
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) _createEntry(value == 'folder');
+                if (!mounted) return;
+                if (value == 'import') {
+                  _importFiles();
+                } else {
+                  _createEntry(value == 'folder');
+                }
               });
             },
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'file', child: ListTile(leading: Icon(Icons.note_add_outlined), title: Text('New file'))),
               PopupMenuItem(value: 'folder', child: ListTile(leading: Icon(Icons.create_new_folder_outlined), title: Text('New folder'))),
+              PopupMenuItem(value: 'import', child: ListTile(leading: Icon(Icons.file_upload_outlined), title: Text('Import files from device'))),
             ],
           ),
         ],
