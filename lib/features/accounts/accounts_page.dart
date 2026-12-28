@@ -19,7 +19,8 @@ class _AccountsPageState extends State<AccountsPage> {
   final AccountRepository _repository = AccountRepository();
   final GoogleIdentityService _identity = GoogleIdentityService.instance;
   List<ConnectedAccount> _accounts = const [];
-  final Map<String, bool> _colabAuthorized = {};
+  final Map<String, int> _sessionCounts = {};
+  late final ColabApiClient _api;
   bool _loading = true;
   bool _connecting = false;
   String? _error;
@@ -27,32 +28,43 @@ class _AccountsPageState extends State<AccountsPage> {
   @override
   void initState() {
     super.initState();
+    _api = ColabApiClient(
+      accessTokenProvider: _identity.accessTokenForColab,
+      accountAccessTokenProvider: (id) => _identity.accessTokenForColab(
+        accountId: id,
+        activateIfNeeded: false,
+      ),
+      invalidTokenHandler: (token, id) =>
+          _identity.invalidateColabAccessToken(token, accountId: id),
+    );
     _load();
+  }
+
+  @override
+  void dispose() {
+    _api.close();
+    super.dispose();
   }
 
   Future<void> _load() async {
     try {
       await _identity.initialize();
       final accounts = await _repository.listAccounts();
-      final authorization = <String, bool>{};
+      final sessionCounts = <String, int>{};
       for (final account in accounts) {
         try {
-          authorization[account.id] =
-              await _identity.accessTokenForColab(
-                    accountId: account.id,
-                    activateIfNeeded: false,
-                  ) !=
-                  null;
+          final runtimes = await _api.listRuntimes(accountId: account.id);
+          sessionCounts[account.id] = runtimes.length;
         } catch (_) {
-          authorization[account.id] = false;
+          sessionCounts[account.id] = 0;
         }
       }
       if (mounted) {
         setState(() {
           _accounts = accounts;
-          _colabAuthorized
+          _sessionCounts
             ..clear()
-            ..addAll(authorization);
+            ..addAll(sessionCounts);
           _loading = false;
           _error = null;
         });
@@ -201,29 +213,6 @@ print('DRIVE_MOUNTED')
     }
   }
 
-  Future<void> _reconnect(ConnectedAccount account) async {
-    setState(() {
-      _connecting = true;
-      _error = null;
-    });
-    try {
-      await _identity.activateAccount(account.id);
-      await _identity.authorizeColab(accountId: account.id);
-      await _load();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Google access restored for ${account.email}.')),
-        );
-      }
-    } catch (error) {
-      if (mounted) {
-        setState(() => _error = 'Could not reconnect ${account.email}: $error');
-      }
-    } finally {
-      if (mounted) setState(() => _connecting = false);
-    }
-  }
-
   Future<void> _remove(ConnectedAccount account) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -283,7 +272,7 @@ print('DRIVE_MOUNTED')
                 ]),
                 const SizedBox(height: 8),
                 const Text(
-                  'Manage connected Google accounts here. Account selection is done only when creating a Colab session.',
+                  'Akun tetap tersimpan di sini. Status Connected hanya jika akun memiliki sesi Colab aktif.',
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
@@ -335,21 +324,22 @@ print('DRIVE_MOUNTED')
                           spacing: 4,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            if (_colabAuthorized[account.id] == true)
-                              const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 10),
-                                child: Chip(
-                                  avatar: Icon(Icons.check_circle, size: 16),
-                                  label: Text('Connected'),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              child: Chip(
+                                avatar: Icon(
+                                  (_sessionCounts[account.id] ?? 0) > 0
+                                      ? Icons.check_circle
+                                      : Icons.link_off,
+                                  size: 16,
                                 ),
-                              )
-                            else
-                              TextButton(
-                                onPressed: _connecting
-                                    ? null
-                                    : () => _reconnect(account),
-                                child: const Text('Connect'),
+                                label: Text(
+                                  (_sessionCounts[account.id] ?? 0) > 0
+                                      ? 'Connected'
+                                      : 'Not connected',
+                                ),
                               ),
+                            ),
                             IconButton(
                               tooltip: 'Remove account',
                               onPressed: _connecting ? null : () => _remove(account),
