@@ -80,6 +80,12 @@ class _SessionsPageState extends State<SessionsPage> {
         }
       }
 
+      for (final item in all) {
+        final saved = preferences.getString('session_name_${item.runtime.name}');
+        if (saved != null && saved.trim().isNotEmpty) {
+          savedNames[item.runtime.name] = saved.trim();
+        }
+      }
       if (mounted) {
         setState(() {
           _accounts = accounts;
