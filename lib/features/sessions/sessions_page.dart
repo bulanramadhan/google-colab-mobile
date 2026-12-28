@@ -419,9 +419,9 @@ class _SessionsPageState extends State<SessionsPage> {
                         Card(
                           child: ListTile(
                             leading: const Icon(Icons.info_outline_rounded),
-                            title: const Text('Google account is not active on this device'),
+                            title: const Text('Could not check this Google account'),
                             subtitle: Text(_accountErrors[account.id]!),
-                            trailing: const Text('Not connected'),
+                            trailing: const Text('Unable to check'),
                           ),
                         ),
                       for (final item in grouped[account.id] ?? const <_AccountRuntime>[])
