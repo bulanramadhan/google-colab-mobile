@@ -37,7 +37,7 @@ class SyntaxHighlightingController extends TextEditingController {
       'ts': 'typescript', 'tsx': 'typescript',
       'java': 'java', 'kt': 'kotlin', 'kts': 'kotlin',
       'sh': 'bash', 'bash': 'bash', 'zsh': 'bash',
-      'json': 'json', 'yaml': 'yaml', 'yml': 'yaml',
+      'json': 'json', 'ipynb': 'json', 'yaml': 'yaml', 'yml': 'yaml',
       'sql': 'sql', 'html': 'html', 'htm': 'html',
       'css': 'css', 'scss': 'css', 'xml': 'html', 'md': 'markdown', 'rs': 'rust', 'go': 'go', 'c': 'c', 'h': 'c', 'cc': 'cpp', 'cpp': 'cpp', 'cxx': 'cpp', 'hpp': 'cpp', 'hh': 'cpp', 'rb': 'ruby', 'php': 'php', 'toml': 'toml', 'ini': 'ini', 'gradle': 'java', 'properties': 'ini', 'mod': 'go', 'sum': 'plain text', 'dockerfile': 'bash',
     };
