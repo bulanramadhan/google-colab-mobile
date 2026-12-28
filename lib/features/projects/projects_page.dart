@@ -429,19 +429,19 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
       await _refresh();
       if (!mounted) return;
       final summary = StringBuffer()
-        ..writeln('Branch: \${result.branch}')
-        ..writeln('Updated: \${result.updatedFiles.length}')
-        ..writeln('Added: \${result.addedFiles.length}')
-        ..writeln('Deleted: \${result.deletedFiles.length}')
-        ..writeln('Local-only edits preserved: \${result.preservedLocalChanges.length}')
-        ..writeln('Conflicts preserved: \${result.conflicts.length}');
+        ..writeln('Branch: ${result.branch}')
+        ..writeln('Updated: ${result.updatedFiles.length}')
+        ..writeln('Added: ${result.addedFiles.length}')
+        ..writeln('Deleted: ${result.deletedFiles.length}')
+        ..writeln('Local-only edits preserved: ${result.preservedLocalChanges.length}')
+        ..writeln('Conflicts preserved: ${result.conflicts.length}');
       if (result.conflicts.isNotEmpty) {
         summary
           ..writeln()
           ..writeln('Resolve these files manually before the next Pull:')
           ..write(result.conflicts.take(12).join('\n'));
         if (result.conflicts.length > 12) {
-          summary.write('\n…and \${result.conflicts.length - 12} more');
+          summary.write('\n…and ${result.conflicts.length - 12} more');
         }
       }
       await showDialog<void>(
@@ -460,7 +460,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Pull failed: \$error')),
+          SnackBar(content: Text('Pull failed: $error')),
         );
       }
     } finally {
@@ -590,7 +590,16 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
       appBar: AppBar(
         title: Text(widget.project.name, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
+          if (widget.project.sourceRepository != null)
+            IconButton(
+              tooltip: 'Pull latest changes from GitHub',
+              onPressed: _pulling ? null : _pullProject,
+              icon: _pulling
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.sync_rounded),
+            ),
           PopupMenuButton<String>(
+            enabled: !_pulling,
             onSelected: (value) => _createEntry(value == 'folder'),
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'file', child: ListTile(leading: Icon(Icons.note_add_outlined), title: Text('New file'))),
@@ -620,6 +629,23 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
             ]),
           ),
           const Divider(height: 1),
+          if (_pulling)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  LinearProgressIndicator(
+                    value: _pullTotal == 0 ? null : _pullCompleted / _pullTotal,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _pullTotal == 0 ? 'Checking GitHub changes…' : 'Checking $_pullCompleted of $_pullTotal files',
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                ],
+              ),
+            ),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
