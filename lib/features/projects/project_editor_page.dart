@@ -282,11 +282,37 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
     }).join('\n');
     final delta = transformed.length - block.length;
     if (delta == 0) return;
+    final transformedLines = transformed.split('\n');
+    int mapOffset(int offset) {
+      if (offset <= start) return offset;
+      if (offset >= end) return offset + delta;
+      var oldLineStart = 0;
+      var newLineStart = 0;
+      for (var index = 0; index < lines.length; index++) {
+        final oldLine = lines[index];
+        final newLine = transformedLines[index];
+        final oldLineEnd = oldLineStart + oldLine.length;
+        if (offset <= start + oldLineEnd) {
+          var localOffset = offset - start - oldLineStart;
+          if (outdent) {
+            final removed = oldLine.length - newLine.length;
+            localOffset = (localOffset - removed).clamp(0, newLine.length).toInt();
+          } else {
+            localOffset = (localOffset + 2).clamp(0, newLine.length).toInt();
+          }
+          return start + newLineStart + localOffset;
+        }
+        oldLineStart += oldLine.length + 1;
+        newLineStart += newLine.length + 1;
+      }
+      return start + transformed.length;
+    }
+
     _controller.value = _controller.value.copyWith(
       text: source.replaceRange(start, end, transformed),
       selection: TextSelection(
-        baseOffset: (selection.baseOffset + (outdent ? -2 : 2)).clamp(start, start + transformed.length).toInt(),
-        extentOffset: (selection.extentOffset + delta).clamp(start, start + transformed.length).toInt(),
+        baseOffset: mapOffset(selection.baseOffset),
+        extentOffset: mapOffset(selection.extentOffset),
       ),
       composing: TextRange.empty,
     );
