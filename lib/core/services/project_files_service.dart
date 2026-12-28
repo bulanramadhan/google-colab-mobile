@@ -88,8 +88,7 @@ class ProjectFilesService {
   }) async {
     final response = await _client.get(uri, headers: headers).timeout(timeout);
     if (response.statusCode != 200) {
-      throw HttpException((description ?? 'GitHub request') +
-          ' failed (HTTP ' + response.statusCode.toString() + ').');
+      throw HttpException('${description ?? 'GitHub request'} failed (HTTP ${response.statusCode}).');
     }
     return jsonDecode(response.body) as Map<String, dynamic>;
   }
@@ -103,7 +102,7 @@ class ProjectFilesService {
     final parsed = _parseRepository(repository);
     final headers = _headers(token);
     final metadata = await _getJson(
-      Uri.https('api.github.com', '/repos/' + parsed.owner + '/' + parsed.repository),
+      Uri.https('api.github.com', '/repos/${parsed.owner}/${parsed.repository}),
       headers,
       description: 'GitHub repository lookup',
     );
@@ -134,7 +133,7 @@ class ProjectFilesService {
     final treeData = await _getJson(
       Uri.https(
         'api.github.com',
-        '/repos/' + parsed.owner + '/' + parsed.repository + '/git/trees/' + treeSha,
+        '/repos/${parsed.owner}/${parsed.repository}/git/trees/$treeSha',
         {'recursive': '1'},
       ),
       headers,
@@ -161,20 +160,20 @@ class ProjectFilesService {
     String relativePath,
   ) async {
     final blob = await _getJson(
-      Uri.https('api.github.com', '/repos/' + owner + '/' + repository + '/git/blobs/' + sha),
+      Uri.https('api.github.com', '/repos/$owner/$repository/git/blobs/$sha'),
       headers,
       timeout: const Duration(seconds: 60),
-      description: 'Download of ' + relativePath,
+      description: 'Download of $relativePath',
     );
     if (blob['encoding'] != 'base64' || blob['content'] is! String) {
-      throw FormatException('Unsupported GitHub blob encoding for ' + relativePath + '.');
+      throw FormatException('Unsupported GitHub blob encoding for $relativePath.');
     }
     final encoded = (blob['content'] as String).replaceAll(RegExp(r'\s'), '');
     return base64Decode(encoded);
   }
 
   String _gitBlobSha(List<int> bytes) {
-    final header = utf8.encode('blob ' + bytes.length.toString() + '\u0000');
+    final header = utf8.encode('blob ${bytes.length}\u0000');
     return sha1.convert([...header, ...bytes]).toString();
   }
 
@@ -339,7 +338,7 @@ class ProjectFilesService {
     final conflicts = <String>[];
     final staged = <String, File>{};
     final stagingRoot = Directory(
-      root.absolute.path + '.pull-staging-' + DateTime.now().microsecondsSinceEpoch.toString(),
+      '${root.absolute.path}.pull-staging-${DateTime.now().microsecondsSinceEpoch}',
     );
     await stagingRoot.create(recursive: true);
 
