@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../core/models/task_record.dart';
 import '../../core/repositories/account_repository.dart';
-import '../../core/repositories/task_repository.dart';
+import '../../core/repositories/project_repository.dart';
 import '../../core/services/colab_api_client.dart';
 import '../../core/services/google_identity_service.dart';
 import '../../widgets/metric_card.dart';
@@ -20,11 +19,11 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   final _identity = GoogleIdentityService.instance;
   final _accounts = AccountRepository();
-  final _tasks = TaskRepository();
+  final _projects = ProjectRepository();
   late final ColabApiClient _api;
   int _accountCount = 0;
   int _sessionCount = 0;
-  int _runningTasks = 0;
+  int _projectCount = 0;
   bool _connected = false;
   bool _loading = true;
   String? _connectionMessage;
@@ -45,7 +44,7 @@ class _DashboardPageState extends State<DashboardPage> {
   Future<void> _refresh() async {
     try {
       final accounts = await _accounts.listAccounts();
-      final tasks = await _tasks.listTasks();
+      final projects = await _projects.listProjects();
       final token = _identity.currentUser == null
           ? null
           : await _identity.accessTokenForColab();
@@ -57,7 +56,7 @@ class _DashboardPageState extends State<DashboardPage> {
         setState(() {
           _accountCount = accounts.length;
           _sessionCount = sessions;
-          _runningTasks = tasks.where((task) => task.state == TaskState.running).length;
+          _projectCount = projects.length;
           _connected = token != null;
           _connectionMessage = token == null
               ? 'Connect a Google account and grant Colab permission to manage runtimes.'
@@ -131,7 +130,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         )),
                 const SizedBox(height: 6),
                 Text(
-                  'Manage accounts, runtimes, files, and remote jobs from one place.',
+                  'Manage accounts, runtimes, projects, and files from one place.',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
@@ -156,7 +155,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   children: [
                     MetricCard(label: 'Accounts', value: _loading ? '—' : '$_accountCount', icon: Icons.people_alt_rounded),
                     MetricCard(label: 'Sessions', value: _loading ? '—' : '$_sessionCount', icon: Icons.dns_rounded),
-                    MetricCard(label: 'Running tasks', value: _loading ? '—' : '$_runningTasks', icon: Icons.play_arrow_rounded),
+                    MetricCard(label: 'Projects', value: _loading ? '—' : '$_projectCount', icon: Icons.folder_special_rounded),
                     const MetricCard(label: 'Drive', value: '—', icon: Icons.cloud_done_rounded),
                   ],
                 ),
@@ -179,8 +178,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 const SizedBox(height: 10),
                 _QuickAction(
                   icon: Icons.terminal_rounded,
-                  title: 'Run a task',
-                  subtitle: 'Execute Python or shell on Colab',
+                  title: 'Open projects',
+                  subtitle: 'Browse files and edit source code',
                   onTap: () => widget.onNavigate(3),
                 ),
                 const SizedBox(height: 22),
