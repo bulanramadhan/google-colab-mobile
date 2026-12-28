@@ -376,6 +376,73 @@ class _ProjectsPageState extends State<ProjectsPage> {
   }
 }
 
+
+class _ProjectNameEntryPage extends StatefulWidget {
+  const _ProjectNameEntryPage({
+    required this.title,
+    required this.initial,
+    required this.label,
+  });
+
+  final String title;
+  final String initial;
+  final String label;
+
+  @override
+  State<_ProjectNameEntryPage> createState() => _ProjectNameEntryPageState();
+}
+
+class _ProjectNameEntryPageState extends State<_ProjectNameEntryPage> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initial);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final value = _controller.text.trim();
+    if (value.isNotEmpty) Navigator.of(context).pop(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title),
+        leading: IconButton(
+          tooltip: 'Cancel',
+          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(Icons.close),
+        ),
+        actions: [
+          TextButton(onPressed: _submit, child: const Text('Save')),
+        ],
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: TextField(
+          controller: _controller,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _submit(),
+          decoration: InputDecoration(
+            labelText: widget.label,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class ProjectWorkspacePage extends StatefulWidget {
   const ProjectWorkspacePage({super.key, required this.project, required this.files});
 
@@ -534,21 +601,20 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
 
   String _relative(FileSystemEntity entity) => p.relative(entity.path, from: widget.project.rootPath).replaceAll('\\', '/');
 
-  Future<String?> _nameDialog({required String title, String initial = '', required String label}) async {
-    final controller = TextEditingController(text: initial);
-    final value = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: TextField(controller: controller, autofocus: true, decoration: InputDecoration(labelText: label)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Save')),
-        ],
+  Future<String?> _nameDialog({
+    required String title,
+    String initial = '',
+    required String label,
+  }) {
+    return Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => _ProjectNameEntryPage(
+          title: title,
+          initial: initial,
+          label: label,
+        ),
       ),
     );
-    controller.dispose();
-    return value;
   }
 
   Future<void> _createEntry(bool folder) async {
