@@ -125,15 +125,37 @@ echo "[SUCCESS] APK created:"
 echo "$OUTPUT"
 sha256sum "$OUTPUT" | tee "$OUTPUT.sha256"
 
-# The Termux launcher mounts Drive before remote execution. Copy the APK there
-# so it remains accessible after the Colab runtime is reset.
+# Copy the APK to Drive and verify the bytes actually persisted. Keep a
+# timestamped snapshot as well, so users can distinguish a fresh build from
+# an older file with the same versioned filename in Drive.
 DRIVE_ARTIFACT_DIR="${COLAB_ARTIFACT_DIR:-/content/drive/MyDrive/colab-projects/google-colab-mobile/builds}"
 if [[ -d "/content/drive/MyDrive" ]]; then
   mkdir -p "$DRIVE_ARTIFACT_DIR"
-  cp "$OUTPUT" "$DRIVE_ARTIFACT_DIR/"
-  cp "$OUTPUT.sha256" "$DRIVE_ARTIFACT_DIR/"
-  echo "[SUCCESS] Drive backup:"
-  echo "$DRIVE_ARTIFACT_DIR/$(basename "$OUTPUT")"
+  APK_NAME="$(basename "$OUTPUT")"
+  BUILD_STAMP="$(date -u +%Y%m%d-%H%M%S-UTC)"
+  SNAPSHOT_NAME="${APK_NAME%.apk}-$BUILD_STAMP.apk"
+  cp -f "$OUTPUT" "$DRIVE_ARTIFACT_DIR/$APK_NAME"
+  cp -f "$OUTPUT.sha256" "$DRIVE_ARTIFACT_DIR/$APK_NAME.sha256"
+  cp -f "$OUTPUT" "$DRIVE_ARTIFACT_DIR/$SNAPSHOT_NAME"
+  sha256sum "$DRIVE_ARTIFACT_DIR/$APK_NAME" > "$DRIVE_ARTIFACT_DIR/$APK_NAME.sha256"
+  sha256sum "$DRIVE_ARTIFACT_DIR/$SNAPSHOT_NAME" > "$DRIVE_ARTIFACT_DIR/$SNAPSHOT_NAME.sha256"
+
+  LOCAL_SHA="$(sha256sum "$OUTPUT" | awk '{print $1}')"
+  DRIVE_SHA="$(sha256sum "$DRIVE_ARTIFACT_DIR/$APK_NAME" | awk '{print $1}')"
+  SNAPSHOT_SHA="$(sha256sum "$DRIVE_ARTIFACT_DIR/$SNAPSHOT_NAME" | awk '{print $1}')"
+  if [[ "$LOCAL_SHA" != "$DRIVE_SHA" || "$LOCAL_SHA" != "$SNAPSHOT_SHA" ]]; then
+    echo "[ERROR] Verifikasi salinan APK di Google Drive gagal." >&2
+    echo "[ERROR] Lokal=$LOCAL_SHA Drive=$DRIVE_SHA Snapshot=$SNAPSHOT_SHA" >&2
+    exit 1
+  fi
+
+  echo "[SUCCESS] APK Drive terverifikasi (SHA256 cocok):"
+  echo "$DRIVE_ARTIFACT_DIR/$APK_NAME"
+  echo "[SUCCESS] Salinan bertimestamp:"
+  echo "$DRIVE_ARTIFACT_DIR/$SNAPSHOT_NAME"
+  echo "[INFO] SHA256 Drive: $DRIVE_SHA"
+  echo "[INFO] Waktu build UTC: $BUILD_STAMP"
 else
-  echo "[WARN] Google Drive tidak ter-mount; APK hanya tersedia di dist/ runtime."
+  echo "[ERROR] Google Drive tidak ter-mount; APK hanya tersedia di dist/ runtime." >&2
+  exit 1
 fi
