@@ -103,7 +103,9 @@ class _ColabProjectExecutionPageState extends State<ColabProjectExecutionPage> {
   _ProjectColabRuntime? get _selected {
     for (final item in _runtimes) {
       if (item.runtime.name == _selectedRuntimeName &&
-          item.account.id == _selectedAccountId) return item;
+          item.account.id == _selectedAccountId) {
+        return item;
+      }
     }
     return null;
   }
@@ -205,8 +207,7 @@ class _ColabProjectExecutionPageState extends State<ColabProjectExecutionPage> {
                     child: ListTile(
                       leading: const Icon(Icons.code_rounded),
                       title: Text(p.basename(widget.file.path)),
-                      subtitle: Text(p.extension(widget.file.path).toUpperCase().replaceFirst('.', '') +
-                          ' · Executes directly from Projects'),
+                      subtitle: Text('${p.extension(widget.file.path).toUpperCase().replaceFirst('.', '')} · Executes directly from Projects'),
                     ),
                   ),
                   const SizedBox(height: 12),
