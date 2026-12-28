@@ -418,6 +418,8 @@ class ProjectFilesService {
             type == FileSystemEntityType.directory) {
           conflicts.add(relative);
           nextManifest[relative] = entry.value;
+          completed++;
+          onProgress?.call(completed, total);
           continue;
         }
         final localSha = _gitBlobSha(await File(targetPath).readAsBytes());
