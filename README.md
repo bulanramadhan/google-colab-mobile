@@ -112,3 +112,17 @@ Development continues on feature branches. `main` remains the stable release bra
 - Copy a file in any source, open another source, and use Paste. File transfers use an in-memory clipboard; recursive folder copy and large streaming transfers are not implemented yet.
 - Google Sign-In SDK account handles are process-scoped. After an app restart, Google may restore only one identity; other saved accounts may need to be reactivated through Google's native account chooser before their sessions and Drives can be queried.
 - The app does not automatically create a Colab runtime just to mount Drive, because starting compute can consume account quota. Drive mounting is deferred until a runtime exists.
+
+
+## Projects workspace
+
+The former Tasks navigation entry is now Projects. Projects are stored locally in app-private storage and indexed in SQLite.
+
+- Create, rename, open, and delete projects.
+- Each project has its own nested file and folder tree.
+- Create, rename, edit, and delete files and folders inside a project.
+- Clone a GitHub repository into a project, including its tracked file tree and binary file contents. Public repositories can be cloned without a token; private repositories require a GitHub token supplied for that operation.
+- Open text files in the built-in monospace source editor and save changes directly to the project file.
+- Project metadata is migrated into SQLite schema version 2; existing account and task records are preserved.
+
+The built-in editor currently provides plain-text editing with line numbers. Language-aware syntax highlighting, Git history/sync/push, and very large repository transfer optimization remain future enhancements.
