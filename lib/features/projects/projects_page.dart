@@ -9,6 +9,7 @@ import '../../core/models/project_record.dart';
 import '../../core/repositories/project_repository.dart';
 import '../../core/services/project_files_service.dart';
 import 'project_editor_page.dart';
+import '../tasks/tasks_page.dart';
 
 class ProjectsPage extends StatefulWidget {
   const ProjectsPage({super.key});
@@ -239,10 +240,19 @@ class _ProjectsPageState extends State<ProjectsPage> {
                   Expanded(child: Text('Projects', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800))),
                   PopupMenuButton<String>(
                     enabled: !_busy,
-                    onSelected: (value) => value == 'new' ? _createProject() : _cloneProject(),
+                    onSelected: (value) {
+                      if (value == 'new') {
+                        _createProject();
+                      } else if (value == 'clone') {
+                        _cloneProject();
+                      } else {
+                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TasksPage()));
+                      }
+                    },
                     itemBuilder: (_) => const [
                       PopupMenuItem(value: 'new', child: ListTile(leading: Icon(Icons.create_new_folder_outlined), title: Text('New project'))),
                       PopupMenuItem(value: 'clone', child: ListTile(leading: Icon(Icons.cloud_download_outlined), title: Text('Clone from GitHub'))),
+                      PopupMenuItem(value: 'runner', child: ListTile(leading: Icon(Icons.play_circle_outline), title: Text('Script runner'))),
                     ],
                     child: const Padding(
                       padding: EdgeInsets.all(10),
