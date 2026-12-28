@@ -55,15 +55,22 @@ pkg update
 pkg install python
 ```
 
-Jalankan menu pengelola:
+Build Android debug dengan satu perintah:
+
+```bash
+python3 main.py
+```
+
+Untuk build release:
+
+```bash
+python3 main.py release
+```
+
+Jika ingin membuka menu pengelola runtime atau menjalankan script lain secara manual:
 
 ```bash
 python3 scripts/colab_manager.py
-```
-
-Atau langsung kirim dan jalankan file lokal di runtime Colab:
-
-```bash
 python3 scripts/colab_manager.py path/to/script.py
 ```
 
