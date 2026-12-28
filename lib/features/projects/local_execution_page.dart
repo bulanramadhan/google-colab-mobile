@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/services/local_python_execution_service.dart';
+import 'python_input_dialog.dart';
 
 class LocalExecutionPage extends StatefulWidget {
   const LocalExecutionPage({
@@ -50,48 +51,14 @@ class _LocalExecutionPageState extends State<LocalExecutionPage> {
     throw MissingPluginException('Unknown local Python callback: ${call.method}');
   }
 
-  Future<String?> _requestInput(String prompt) async {
-    if (!mounted) return null;
-    final controller = TextEditingController();
-    try {
-      return await showDialog<String>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Python input required'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (prompt.isNotEmpty) SelectableText(prompt),
-              if (prompt.isNotEmpty) const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                autofocus: true,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (value) => Navigator.pop(dialogContext, value),
-                decoration: const InputDecoration(
-                  labelText: 'Your response',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel execution'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, controller.text),
-              child: const Text('Submit'),
-            ),
-          ],
-        ),
-      );
-    } finally {
-      controller.dispose();
-    }
+  Future<String?> _requestInput(String prompt) {
+    if (!mounted) return Future.value(null);
+    return showPythonInputDialog(
+      context,
+      title: 'Python input required',
+      prompt: prompt,
+      barrierDismissible: false,
+    );
   }
 
   Future<void> _run() async {
