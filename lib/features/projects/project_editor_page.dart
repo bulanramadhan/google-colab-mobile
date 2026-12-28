@@ -268,13 +268,15 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
   }
 
   int _lineStart(int offset) {
-    if (offset <= 0) return 0;
-    final index = _controller.text.lastIndexOf('\n', offset - 1);
+    final safeOffset = offset.clamp(0, _controller.text.length).toInt();
+    if (safeOffset == 0) return 0;
+    final index = _controller.text.lastIndexOf('\n', safeOffset - 1);
     return index < 0 ? 0 : index + 1;
   }
 
   int _lineEnd(int offset) {
-    final index = _controller.text.indexOf('\n', offset);
+    final safeOffset = offset.clamp(0, _controller.text.length).toInt();
+    final index = _controller.text.indexOf('\n', safeOffset);
     return index < 0 ? _controller.text.length : index;
   }
 
