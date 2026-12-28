@@ -52,14 +52,18 @@ Use a Google Colab Linux runtime. The build script automatically provisions Flut
 git clone --branch feature/android-app-foundation https://github.com/bulanramadhan/google-colab-mobile.git
 cd google-colab-mobile
 bash scripts/build_android.sh debug
+# Alternative implementation in Python:
+python3 scripts/build_android.py debug
 ```
 
-The Termux companion stages the complete repository root when the selected file belongs to a Git/Flutter project, so invoking `scripts/build_android.sh` remotely preserves the expected project layout. The build script uses the configured Web OAuth Client ID by default. It provisions the missing Colab toolchain, resolves dependencies, runs static analysis and tests, builds the debug APK, copies it to `dist/`, and prints its SHA-256 checksum. It creates missing Gradle wrapper files from a temporary Flutter scaffold without replacing the checked-in Android app configuration. No GitHub Actions workflow is required.
+The Termux companion stages the complete repository root when the selected file belongs to a Git/Flutter project, so either build script can run remotely while preserving the expected project layout. `build_android.py` is a native Python implementation of the same build workflow; it does not simply call `build_android.sh`. The build script uses the configured Web OAuth Client ID by default. It provisions the missing Colab toolchain, resolves dependencies, runs static analysis and tests, builds the debug APK, copies it to `dist/`, and prints its SHA-256 checksum. It creates missing Gradle wrapper files from a temporary Flutter scaffold without replacing the checked-in Android app configuration. No GitHub Actions workflow is required.
 
 For an alternative OAuth project, set the public Web client ID explicitly:
 
 ```bash
 GOOGLE_SERVER_CLIENT_ID=YOUR_WEB_CLIENT_ID bash scripts/build_android.sh debug
+# Python alternative:
+GOOGLE_SERVER_CLIENT_ID=YOUR_WEB_CLIENT_ID python3 scripts/build_android.py debug
 ```
 
 A signed release build additionally requires a private upload keystore and `android/key.properties`. Copy `android/key.properties.example` to that local file and fill in the keystore path and passwords. Both the properties file and keystore are ignored by Git; never commit signing credentials. Register the release signing SHA-1 in Google Cloud before testing release sign-in.
@@ -123,9 +127,11 @@ To build the Android debug APK from Termux through the Colab session:
 
 ```bash
 bash colab-manager.sh scripts/build_android.sh debug
+# Or run the Python implementation:
+bash colab-manager.sh scripts/build_android.py debug
 ```
 
-The launcher transfers the complete repository to Colab, preserves the target path and forwards `debug` to the remote build script. The APK is produced in the remote repository's `dist/` directory.
+The launcher transfers the complete repository to Colab, preserves the target path and forwards `debug` to the remote build script. Both `build_android.sh` and `build_android.py` are supported; the APK is produced in the remote repository's `dist/` directory.
 
 This CLI is an optional Termux companion, not a requirement for the Android APK. It deliberately uses the installed `colab` CLI instead of embedding or storing Google credentials itself. Runtime command availability follows the installed Colab CLI version; use menu 7 to inspect its help.
 
