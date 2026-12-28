@@ -353,7 +353,7 @@ class _ProjectsPageState extends State<ProjectsPage> {
 
 
 class _NewProjectEntryPage extends StatefulWidget {
-  const _NewProjectEntryPage({super.key});
+  const _NewProjectEntryPage();
 
   @override
   State<_NewProjectEntryPage> createState() => _NewProjectEntryPageState();
