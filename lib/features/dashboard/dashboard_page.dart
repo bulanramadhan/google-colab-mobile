@@ -71,8 +71,8 @@ class _DashboardPageState extends State<DashboardPage> {
           );
           if (token == null) continue;
           final runtimes = await _api.listRuntimes(accountId: account.id);
-          connected = true;
           sessions += runtimes.length;
+          connected = sessions > 0;
         } catch (error) {
           connectionMessage ??= error.toString();
         }
