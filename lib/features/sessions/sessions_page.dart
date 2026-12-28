@@ -41,6 +41,8 @@ class _SessionsPageState extends State<SessionsPage> {
         accountId: accountId,
         activateIfNeeded: false,
       ),
+      invalidTokenHandler: (token, accountId) =>
+          _identity.invalidateColabAccessToken(token, accountId: accountId),
     );
     _refresh();
   }
