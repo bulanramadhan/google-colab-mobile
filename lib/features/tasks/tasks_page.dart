@@ -76,7 +76,9 @@ class _TasksPageState extends State<TasksPage> {
     if (extension != 'py' && extension != 'sh') {
       throw const FormatException('Only .py and .sh scripts are supported.');
     }
-    if (bytes.isEmpty) throw const FormatException('The script is empty.');
+    if (bytes.isEmpty) {
+      throw const FormatException('The script is empty.');
+    }
     final id = const Uuid().v4();
     final support = await getApplicationSupportDirectory();
     final scriptsDirectory = Directory(p.join(support.path, 'scripts'));
@@ -102,7 +104,9 @@ class _TasksPageState extends State<TasksPage> {
       allowedExtensions: ['py', 'sh'],
       withData: true,
     );
-    if (result == null) return;
+    if (result == null) {
+      return;
+    }
     final file = result.files.single;
     try {
       final bytes = file.bytes ?? (file.path != null ? await File(file.path!).readAsBytes() : null);
@@ -169,7 +173,7 @@ class _TasksPageState extends State<TasksPage> {
     try {
       await _saveTaskScript(
         name: result['name'] ?? '',
-        bytes: (result['code'] ?? '').codeUnits,
+        bytes: utf8.encode(result['code'] ?? ''),
         source: 'manual editor',
       );
     } catch (error) {
@@ -211,14 +215,18 @@ class _TasksPageState extends State<TasksPage> {
       label: 'Repository URL or owner/repository',
       hint: 'https://github.com/owner/repository',
     );
-    if (repositoryInput == null) return;
+    if (repositoryInput == null) {
+      return;
+    }
     final token = await _requestGithubValue(
       title: 'GitHub access (optional)',
       label: 'Personal access token',
       hint: 'Required only for private repositories',
       secret: true,
     );
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     try {
       final parsed = Uri.tryParse(repositoryInput);
       String owner;
@@ -277,7 +285,9 @@ class _TasksPageState extends State<TasksPage> {
                   (requestedPath == null || path.startsWith(requestedPath));
             }).toList();
         if (entries.isEmpty) throw const FormatException('No .py or .sh files found in this repository/path.');
-        if (!mounted) return;
+        if (!mounted) {
+          return;
+        }
         final selected = await showModalBottomSheet<Map<String, dynamic>>(
           context: context,
           isScrollControlled: true,
@@ -311,7 +321,9 @@ class _TasksPageState extends State<TasksPage> {
             ),
           ),
         );
-        if (selected == null || !mounted) return;
+        if (selected == null || !mounted) {
+          return;
+        }
         final filePath = selected['path'] as String;
         final contentResponse = await client.get(
           Uri.https('api.github.com', '/repos/$owner/$repository/contents/$filePath', {'ref': branch}),
@@ -344,19 +356,28 @@ class _TasksPageState extends State<TasksPage> {
               leading: const Icon(Icons.edit_note_rounded),
               title: const Text('Write script manually'),
               subtitle: const Text('Create a Python or Bash script in the editor'),
-              onTap: () { Navigator.pop(context); _addManualScript(); },
+              onTap: () {
+                Navigator.pop(context);
+                _addManualScript();
+              },
             ),
             ListTile(
               leading: const Icon(Icons.upload_file_rounded),
               title: const Text('Upload from device'),
               subtitle: const Text('Import a .py or .sh file'),
-              onTap: () { Navigator.pop(context); _addUploadedScript(); },
+              onTap: () {
+                Navigator.pop(context);
+                _addUploadedScript();
+              },
             ),
             ListTile(
               leading: const Icon(Icons.code_rounded),
               title: const Text('Import from GitHub'),
               subtitle: const Text('Browse public or private repositories'),
-              onTap: () { Navigator.pop(context); _addGithubScript(); },
+              onTap: () {
+                Navigator.pop(context);
+                _addGithubScript();
+              },
             ),
           ],
         ),
