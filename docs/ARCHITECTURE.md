@@ -96,3 +96,12 @@ Task execution uses a Jupyter kernel created on the selected runtime. Python and
 - Commit and Push workflows are intentionally not part of this application.
 - Pull must detect locally modified or deleted files before overwriting them. Preserve local edits and report conflicts rather than silently discarding user work.
 - Private repository credentials must be transient, scoped to the request, and never persisted in project metadata or logs.
+
+
+## Source editor
+
+- The editor uses a custom `TextEditingController` to generate syntax-colored text spans without requiring a network service or remote parser.
+- Language selection is based on the file extension. Supported families include Dart, Python, JavaScript/TypeScript, Java/Kotlin, Bash, JSON, YAML, SQL, HTML/XML, CSS, and Markdown/plain-text fallback.
+- Editing tools include synchronized line-number scrolling, automatic indentation, paired brackets/quotes, find/replace, go-to-line, adjustable font size, and explicit save.
+- Syntax colors use the active Material color scheme so the editor adapts to light and dark themes.
+- This is lightweight lexical highlighting, not a full language server: diagnostics, autocomplete, symbol navigation, and formatter integration remain future work.
