@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:google_sign_in/google_sign_in.dart';
 
 /// Google Sign-In owns credentials and token refresh. Tokens are never persisted.
@@ -12,6 +14,22 @@ class GoogleIdentityService {
   final Map<String, GoogleSignInAccount> _accounts = {};
   GoogleSignInAccount? _user;
   bool _initialized = false;
+  Future<void>? _initializing;
+  StreamSubscription<GoogleSignInAuthenticationEvent>? _authenticationSubscription;
+
+  void _remember(GoogleSignInAccount user) {
+    _accounts[user.id] = user;
+    _user = user;
+  }
+
+  void _handleAuthenticationEvent(GoogleSignInAuthenticationEvent event) {
+    if (event is GoogleSignInAuthenticationEventSignIn) {
+      _remember(event.user);
+    } else if (event is GoogleSignInAuthenticationEventSignOut) {
+      _accounts.clear();
+      _user = null;
+    }
+  }
 
   GoogleSignInAccount? get currentUser => _user;
 
@@ -20,11 +38,36 @@ class GoogleIdentityService {
   /// this app already has saved account profiles. Authentication UI must only
   /// be started by an explicit user action (Add account / Reconnect).
   Future<GoogleSignInAccount?> initialize() async {
-    if (!_initialized) {
+    if (_initialized) return _user;
+    final pending = _initializing;
+    if (pending != null) {
+      await pending;
+      return _user;
+    }
+    final completer = Completer<void>();
+    _initializing = completer.future;
+    try {
       await _google.initialize(
         serverClientId: serverClientId.isEmpty ? null : serverClientId,
       );
+      // Subscribe before attempting restoration: google_sign_in 7.x reports
+      // restored identities through authenticationEvents.
+      _authenticationSubscription ??=
+          _google.authenticationEvents.listen(_handleAuthenticationEvent);
       _initialized = true;
+
+      // Restore the SDK-managed Google identity on app launch. On Android this
+      // is the supported lightweight Credential Manager flow; it may present
+      // Google's minimal account UI, but must not require an app-level
+      // Reconnect action when the previous Google session is still valid.
+      final attempt = _google.attemptLightweightAuthentication();
+      if (attempt != null) {
+        final restored = await attempt;
+        if (restored != null) _remember(restored);
+      }
+    } finally {
+      completer.complete();
+      _initializing = null;
     }
     return _user;
   }
@@ -35,8 +78,7 @@ class GoogleIdentityService {
       throw StateError('Interactive Google sign-in is not supported on this platform.');
     }
     final user = await _google.authenticate(scopeHint: const ['email', 'profile']);
-    _accounts[user.id] = user;
-    _user = user;
+    _remember(user);
     return user;
   }
 
