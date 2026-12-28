@@ -124,7 +124,7 @@
 ## Projects workspace milestone
 
 - [x] Replace the Tasks navigation destination with Projects
-- [x] Add SQLite project metadata model/repository and schema v2 migration
+- [x] Add SQLite project metadata model/repository and schema v2/v3 migrations for Git sync baselines
 - [x] Create, rename, open, and delete local projects
 - [x] Add nested project folder/file browsing
 - [x] Add create, rename, and delete operations for project files and folders
