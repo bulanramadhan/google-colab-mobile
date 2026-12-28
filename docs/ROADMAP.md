@@ -86,3 +86,14 @@
 - [ ] Verify Android Storage Access Framework folder browsing across device manufacturers
 - [ ] Add recursive folder copy and background/streaming transfers for large files
 - [ ] Resolve Google Sign-In process-restart limitation for multiple saved identities using supported SDK behavior
+
+
+### Unified storage manager scope
+
+- [x] Add a Colab Local browser for every active runtime, rooted at `/content`
+- [x] Keep Google Drive browser rooted at `/content/drive/MyDrive` and verify/mount before opening
+- [x] Present Android Local as a third storage source
+- [x] Share file copy/paste clipboard across Google Drive, Colab Local, and Android Local
+- [ ] Add recursive folder copy/move across storage sources
+- [ ] Add streaming/background transfer for large files and transfer progress/cancel
+- [ ] Run Flutter analyze/tests and verify file operations across all three storage types on device
