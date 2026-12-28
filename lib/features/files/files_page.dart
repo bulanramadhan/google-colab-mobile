@@ -449,7 +449,6 @@ print('DRIVE_MOUNTED')
                   ],
                   FilledButton.tonalIcon(onPressed: _chooseLocalFolder, icon: const Icon(Icons.folder_open_rounded), label: Text(_localPath == null ? 'Open' : 'Change')),
                 ]),
-                ]),
                 if (_localPath != null) ...[
                   Row(children: [
                     IconButton(tooltip: 'Parent folder', onPressed: _localPath == _localRoot ? null : _localParent, icon: const Icon(Icons.arrow_upward_rounded)),
