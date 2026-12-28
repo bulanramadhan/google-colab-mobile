@@ -356,8 +356,7 @@ class ProjectFilesService {
         final type = await FileSystemEntity.type(targetPath, followLinks: false);
 
         if (await _hasUnsafeAncestor(root.path, relative) ||
-            type == FileSystemEntityType.link ||
-            type == FileSystemEntityType.directory) {
+            (type != FileSystemEntityType.notFound && type != FileSystemEntityType.file)) {
           conflicts.add(relative);
           if (baseSha != null) nextManifest[relative] = baseSha;
           completed++;
