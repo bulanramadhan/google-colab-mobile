@@ -17,7 +17,9 @@ import '../../core/services/google_identity_service.dart';
 import '../../core/services/jupyter_execution_service.dart';
 
 class TasksPage extends StatefulWidget {
-  const TasksPage({super.key});
+  const TasksPage({super.key, this.initialScriptFile});
+
+  final File? initialScriptFile;
 
   @override
   State<TasksPage> createState() => _TasksPageState();
@@ -31,6 +33,7 @@ class _TasksPageState extends State<TasksPage> {
   List<TaskRecord> _tasks = const [];
   bool _loading = true;
   bool _startupRecoveryDone = false;
+  bool _initialScriptStarted = false;
 
   @override
   void initState() {
@@ -62,6 +65,12 @@ class _TasksPageState extends State<TasksPage> {
         tasks = await _repository.listTasks();
       }
       if (mounted) setState(() { _tasks = tasks; _loading = false; });
+      if (widget.initialScriptFile != null && !_initialScriptStarted) {
+        _initialScriptStarted = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _runInitialProjectFile(widget.initialScriptFile!);
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -497,6 +506,39 @@ else:
       }
     } finally {
       try { await directory.delete(recursive: true); } catch (_) {}
+    }
+  }
+
+  Future<void> _runInitialProjectFile(File source) async {
+    try {
+      if (!await source.exists()) throw const FileSystemException('The project script no longer exists.');
+      final extension = p.extension(source.path).replaceFirst('.', '').toLowerCase();
+      if (extension != 'py' && extension != 'sh') {
+        throw const FormatException('Only .py and .sh scripts can run on Colab.');
+      }
+      final support = await getApplicationSupportDirectory();
+      final scriptsDirectory = Directory(p.join(support.path, 'scripts'));
+      await scriptsDirectory.create(recursive: true);
+      final id = const Uuid().v4();
+      final safeName = p.basename(source.path);
+      final executionCopy = File(p.join(scriptsDirectory.path, '${id}_$safeName'));
+      await source.copy(executionCopy.path);
+      final task = TaskRecord(
+        id: id,
+        title: safeName,
+        scriptPath: executionCopy.path,
+        scriptType: extension,
+        state: TaskState.queued,
+        createdAt: DateTime.now(),
+        logText: 'Executed from Projects: ${source.path}',
+      );
+      await _repository.save(task);
+      await _load();
+      if (mounted) await _runTask(task);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not start project script: $error')));
+      }
     }
   }
 
