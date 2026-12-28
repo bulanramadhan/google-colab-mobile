@@ -87,6 +87,13 @@ def ensure_android_sdk(env: dict[str, str]) -> None:
 
 def bootstrap_environment(base_env: dict[str, str] | None = None) -> dict[str, str]:
     env = dict(base_env or os.environ)
+    if sys.platform == "linux" and (
+        env.get("ANDROID_ROOT") or "com.termux" in env.get("PREFIX", "")
+    ):
+        raise RuntimeError(
+            "Toolchain setup harus berjalan di Google Colab, bukan Termux. "
+            "Jalankan: python3 scripts/open_colab.py"
+        )
     ensure_java17(env)
     ensure_flutter(env)
     ensure_android_sdk(env)
