@@ -128,7 +128,7 @@ The former Tasks navigation entry is now Projects. Projects are stored locally i
 - Clone a GitHub repository into a project, including its tracked file tree and binary file contents. Public repositories can be cloned without a token; private repositories require a GitHub token supplied for that operation.
 - Open text files in the built-in monospace source editor and save changes directly to the project file.
 - Execute .py and .ipynb files either locally on Android using the embedded Chaquopy Python 3.13 runtime, or remotely on an active Colab runtime. Both modes execute directly from the project workspace and use its root as the working directory.
-- Local notebook execution runs code cells in order and skips Markdown cells. Standard Python syntax and the Python standard library are available; IPython/Jupyter magics, interactive input(), rich notebook display, and third-party packages are not bundled by default. Use Colab for notebook features or packages which require the hosted Jupyter environment.
+- Local notebook execution runs code cells in order and skips Markdown cells. Standard Python syntax, the Python standard library, and interactive input() are supported; each input() call opens an in-app dialog and pauses execution until a response is submitted. IPython/Jupyter magics, rich notebook display, and third-party packages are not bundled by default. Use Colab for notebook features or packages which require the hosted Jupyter environment.
 - Local scripts execute with the app's Android permissions. Only run code you trust.
 - Project metadata uses SQLite schema version 3. The migrations add project records, last-synced commit metadata, and per-file Git blob baselines without dropping existing account or task records.
 
