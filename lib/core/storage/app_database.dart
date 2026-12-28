@@ -39,7 +39,7 @@ class AppDatabase {
 
   Future<void> _createProjectsTable(DatabaseExecutor db) async {
     await db.execute(
-      'CREATE TABLE projects (id TEXT PRIMARY KEY,name TEXT NOT NULL,root_path TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',source_repository TEXT,source_branch TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL)',
+      "CREATE TABLE projects (id TEXT PRIMARY KEY,name TEXT NOT NULL,root_path TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',source_repository TEXT,source_branch TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL)",
     );
     await db.execute('CREATE INDEX projects_updated_at_idx ON projects(updated_at)');
   }
