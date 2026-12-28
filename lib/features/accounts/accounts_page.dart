@@ -115,6 +115,8 @@ class _AccountsPageState extends State<AccountsPage> {
         accountId: id,
         activateIfNeeded: false,
       ),
+      invalidTokenHandler: (token, id) =>
+          _identity.invalidateColabAccessToken(token, accountId: id),
     );
     final execution = JupyterExecutionService(colabApi: api);
     Directory? temp;
