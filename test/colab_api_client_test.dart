@@ -108,4 +108,22 @@ void main() {
     );
     client.close();
   });
+
+  test('routes runtime listing through the requested Google account token', () async {
+    var authorization = '';
+    final client = ColabApiClient(
+      accessTokenProvider: () async => 'default-account-token',
+      accountAccessTokenProvider: (accountId) async => 'token-for-$accountId',
+      httpClient: MockClient((request) async {
+        authorization = request.headers['Authorization'] ?? '';
+        return http.Response(jsonEncode({'runtimes': []}), 200);
+      }),
+    );
+
+    await client.listRuntimes(accountId: 'account-two');
+
+    expect(authorization, 'Bearer token-for-account-two');
+    client.close();
+  });
+
 }
