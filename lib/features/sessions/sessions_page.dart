@@ -165,12 +165,12 @@ class _SessionsPageState extends State<SessionsPage> {
       await script.writeAsString("""
 from pathlib import Path
 _drive_root = Path('/content/drive/MyDrive')
-if _drive_root.is_dir():
-    print('DRIVE_ALREADY_MOUNTED')
-else:
+if not _drive_root.is_dir():
     from google.colab import drive
     drive.mount('/content/drive')
-    print('DRIVE_MOUNTED' if _drive_root.is_dir() else 'DRIVE_NOT_CONFIRMED')
+if not _drive_root.is_dir():
+    raise RuntimeError('Google Drive mount was not confirmed')
+print('DRIVE_MOUNTED')
 """);
       final result = await execution.runFile(
         runtime: runtime,
