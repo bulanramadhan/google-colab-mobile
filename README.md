@@ -48,22 +48,26 @@ The Web client ID can be overridden for another Google Cloud project using `GOOG
 
 Use a Google Colab Linux runtime. The build script automatically provisions Flutter 3.32.8, Java 17 (if missing), Android command-line tools, Android platform 35, and build-tools 35.0.0 when Flutter is not already installed. Clone this feature branch, then run:
 
-```bash
-git clone --branch feature/android-app-foundation https://github.com/bulanramadhan/google-colab-mobile.git
-cd google-colab-mobile
-bash scripts/build_android.sh debug
-# Alternative implementation in Python:
-python3 scripts/build_android.py debug
+Di notebook Google Colab, mount Google Drive terlebih dahulu (dibutuhkan untuk keystore dan backup APK), lalu jalankan:
+
+```python
+from google.colab import drive
+drive.mount('/content/drive')
+
+!git clone --branch feature/android-app-foundation https://github.com/bulanramadhan/google-colab-mobile.git
+%cd google-colab-mobile
+!python3 scripts/setup_colab_android.py
+!python3 scripts/build_android.py debug
 ```
 
-The Termux companion stages the complete repository root when the selected file belongs to a Git/Flutter project, so either build script can run remotely while preserving the expected project layout. `build_android.py` is a native Python implementation of the same build workflow; it does not simply call `build_android.sh`. The build script uses the configured Web OAuth Client ID by default. It provisions the missing Colab toolchain, resolves dependencies, runs static analysis and tests, builds the debug APK, copies it to `dist/`, and prints its SHA-256 checksum. It creates missing Gradle wrapper files from a temporary Flutter scaffold without replacing the checked-in Android app configuration. No GitHub Actions workflow is required.
+`setup_colab_android.py` adalah inisialisasi toolchain Python-native untuk Flutter 3.32.8, Java 17, Android command-line tools, Android platform 35, build-tools 35.0.0, dan NDK 27.0.12077973. Script ini aman dijalankan ulang dan melewati download tool yang sudah tersedia. `build_android.py` juga memanggil bootstrap Python tersebut bila Flutter belum tersedia, sehingga proses build tidak bergantung pada environment export dari proses notebook sebelumnya. Seluruh alur build dijalankan di runtime Colab; tidak memerlukan `colab-manager.sh`, `colab exec`, atau GitHub Actions.
 
 For an alternative OAuth project, set the public Web client ID explicitly:
 
 ```bash
-GOOGLE_SERVER_CLIENT_ID=YOUR_WEB_CLIENT_ID bash scripts/build_android.sh debug
-# Python alternative:
-GOOGLE_SERVER_CLIENT_ID=YOUR_WEB_CLIENT_ID python3 scripts/build_android.py debug
+import os
+os.environ['GOOGLE_SERVER_CLIENT_ID'] = 'YOUR_WEB_CLIENT_ID'
+!python3 scripts/build_android.py debug
 ```
 
 A signed release build additionally requires a private upload keystore and `android/key.properties`. Copy `android/key.properties.example` to that local file and fill in the keystore path and passwords. Both the properties file and keystore are ignored by Git; never commit signing credentials. Register the release signing SHA-1 in Google Cloud before testing release sign-in.
@@ -92,49 +96,9 @@ Runtime execution uses the Jupyter server connection information returned by the
 Development continues on feature branches. `main` remains the stable release branch and is updated only after implementation, security review, device testing, and release verification.
 
 
-## Run from Termux (optional companion CLI)
+## Legacy Termux companion
 
-The Android app remains standalone and does not depend on Termux. For users who prefer a terminal workflow, this branch also provides an interactive Termux launcher that follows the same practical pattern as a local shell wrapper around the Colab CLI.
-
-Requirements in Termux:
-- Python and the Google Colab CLI installed and authenticated.
-- The `colab` command available in `PATH`.
-- A working Colab CLI session/account.
-
-Clone the feature branch and launch:
-
-```bash
-git clone --branch feature/android-app-foundation https://github.com/bulanramadhan/google-colab-mobile.git
-cd google-colab-mobile
-bash colab-manager.sh
-```
-
-The menu can check/create a named session, check and mount Google Drive only when it is not already mounted, package a selected script's project folder (including sibling configuration files), transfer it to the runtime, and execute it as a real remote file. Python scripts run with `__file__` and their project folder as the working directory; Shell scripts run with Bash. Caches, virtual environments, generated outputs, model folders, and large media/model binaries are excluded from the upload. The default upload limit is 32 MB and can be changed with `COLAB_MAX_UPLOAD_MB`. The menu can also switch the selected session name and stop a runtime after confirmation. The default session name is `google-colab-manager`; override it with `COLAB_SESSION_NAME`. Menu 8 runs a harmless temporary diagnostic project (including a sibling `config/default.json`) through the same transfer and execution path. It does not run the user's selected application script; success prints `COLAB_MANAGER_DEBUG=PASS`.
-
-For example:
-
-```bash
-COLAB_SESSION_NAME=anime-enhance bash colab-manager.sh
-```
-
-To run a script directly without opening the menu (including arguments):
-
-```bash
-bash colab-manager.sh /data/data/com.termux/files/home/path/to/script.py
-```
-
-To build the Android debug APK from Termux through the Colab session:
-
-```bash
-bash colab-manager.sh scripts/build_android.sh debug
-# Or run the Python implementation:
-bash colab-manager.sh scripts/build_android.py debug
-```
-
-The launcher transfers the complete repository to Colab, preserves the target path and forwards `debug` to the remote build script. Both `build_android.sh` and `build_android.py` are supported; the APK is produced in the remote repository's `dist/` directory.
-
-This CLI is an optional Termux companion, not a requirement for the Android APK. It deliberately uses the installed `colab` CLI instead of embedding or storing Google credentials itself. Runtime command availability follows the installed Colab CLI version; use menu 7 to inspect its help.
-
+The legacy `colab-manager.sh` launcher is not part of the supported build workflow and is no longer recommended. Runtime initialization and APK builds should be run directly in a Google Colab notebook using the Python scripts above.
 
 ## Multi-account sessions and Drive manager
 
