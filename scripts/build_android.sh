@@ -57,8 +57,15 @@ if [[ "$MODE" == "debug" ]]; then
   mkdir -p "$ANDROID_USER_HOME" "$DRIVE_KEYSTORE_DIR"
 
   KEYSTORE_VERSION_MARKER="$DRIVE_KEYSTORE_DIR/.googlecolabmanager-debug-keystore-v1"
-  if [[ ! -f "$KEYSTORE_VERSION_MARKER" ]]; then
-    echo "[INFO] Membuat keystore debug BARU khusus GoogleColabManager..."
+  if [[ -f "$DRIVE_DEBUG_KEYSTORE" ]]; then
+    # Never rotate an existing signing identity just because a marker is absent.
+    echo "[INFO] Keystore sudah ada; memakai keystore yang sama tanpa membuat yang baru."
+  elif [[ -f "$KEYSTORE_VERSION_MARKER" ]]; then
+    echo "[ERROR] Marker keystore ditemukan tetapi file debug.keystore hilang." >&2
+    echo "[ERROR] Build dihentikan agar signing identity tidak berubah diam-diam." >&2
+    exit 1
+  else
+    echo "[INFO] Belum ada keystore; membuat keystore pertama kali..."
     TEMP_KEYSTORE="$DRIVE_KEYSTORE_DIR/debug.keystore.new"
     rm -f "$TEMP_KEYSTORE"
     keytool -genkeypair -v \
@@ -69,20 +76,21 @@ if [[ "$MODE" == "debug" ]]; then
       -keyalg RSA -keysize 2048 -validity 10000 \
       -dname "CN=GoogleColabManager, OU=Android, O=bulanramadhan, L=Unknown, ST=Unknown, C=ID"
     mv -f "$TEMP_KEYSTORE" "$DRIVE_DEBUG_KEYSTORE"
-    printf 'GoogleColabManager debug keystore v1\\n' > "$KEYSTORE_VERSION_MARKER"
-  else
-    echo "[INFO] Memakai keystore baru yang sudah dibuat dan disimpan di Drive."
   fi
 
   install -m 600 "$DRIVE_DEBUG_KEYSTORE" "$LOCAL_DEBUG_KEYSTORE"
   DEBUG_CERT_INFO="$(keytool -list -v -keystore "$LOCAL_DEBUG_KEYSTORE" \
     -storepass android -alias androiddebugkey 2>&1)"
   if ! grep -q "SHA1:" <<< "$DEBUG_CERT_INFO"; then
-    echo "[ERROR] Keystore baru tidak dapat diverifikasi." >&2
+    echo "[ERROR] Keystore yang tersimpan tidak dapat diverifikasi." >&2
     echo "$DEBUG_CERT_INFO" >&2
     exit 1
   fi
-  echo "[INFO] Keystore berhasil diverifikasi sebelum build."
+  # Write the marker only after the existing/generated key has been verified.
+  if [[ ! -f "$KEYSTORE_VERSION_MARKER" ]]; then
+    printf 'GoogleColabManager debug keystore v1\\n' > "$KEYSTORE_VERSION_MARKER"
+  fi
+  echo "[INFO] Keystore utama berhasil diverifikasi sebelum build."
 fi
 
 # Generate only the Gradle wrapper files from a temporary Flutter scaffold.
