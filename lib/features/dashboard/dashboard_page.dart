@@ -37,6 +37,8 @@ class _DashboardPageState extends State<DashboardPage> {
         accountId: accountId,
         activateIfNeeded: false,
       ),
+      invalidTokenHandler: (token, accountId) =>
+          _identity.invalidateColabAccessToken(token, accountId: accountId),
     );
     _refresh();
   }
