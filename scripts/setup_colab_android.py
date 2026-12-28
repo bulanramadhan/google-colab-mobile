@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Provision Flutter, Java 17 and Android SDK on a fresh Colab/Linux VM."""
+from __future__ import annotations
+import os, shutil, subprocess, sys, tarfile, tempfile, urllib.request, zipfile
+from pathlib import Path
+
+FLUTTER_VERSION = os.environ.get("COLAB_FLUTTER_VERSION", "3.32.8")
+ANDROID_HOME = Path(os.environ.get("ANDROID_HOME", os.environ.get("ANDROID_SDK_ROOT", "/content/android-sdk"))).expanduser()
+FLUTTER_HOME = Path(os.environ.get("FLUTTER_HOME", "/content/flutter")).expanduser()
+JAVA17_HOME = Path("/usr/lib/jvm/java-17-openjdk-amd64")
+CMDLINE_TOOLS_URL = "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+FLUTTER_URL = f"https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_{FLUTTER_VERSION}-stable.tar.xz"
+
+def info(message: str) -> None:
+    print(message, flush=True)
+
+def run(command: list[str], *, env: dict[str, str], check: bool = True, input_text: str | None = None):
+    info("[RUN] " + " ".join(command))
+    return subprocess.run(command, env=env, check=check, text=True, input=input_text)
+
+def download(url: str, destination: Path) -> None:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    info(f"[INFO] Downloading {url}")
+    request = urllib.request.Request(url, headers={"User-Agent": "GoogleColabManager-build/1.0"})
+    with urllib.request.urlopen(request, timeout=60) as response, destination.open("wb") as output:
+        shutil.copyfileobj(response, output)
+
+def ensure_java17(env: dict[str, str]) -> None:
+    java = JAVA17_HOME / "bin/java"
+    if not java.is_file():
+        info("[INFO] Installing OpenJDK 17...")
+        if not shutil.which("apt-get", path=env.get("PATH")):
+            raise RuntimeError("OpenJDK 17 diperlukan tetapi apt-get tidak tersedia.")
+        run(["apt-get", "update", "-qq"], env=env)
+        run(["apt-get", "install", "-y", "-qq", "openjdk-17-jdk"],
+            env={**env, "DEBIAN_FRONTEND": "noninteractive"})
+    if not java.is_file():
+        raise RuntimeError(f"Instalasi Java 17 tidak menyediakan {java}.")
+    env["JAVA_HOME"] = str(JAVA17_HOME)
+    env["PATH"] = str(JAVA17_HOME / "bin") + os.pathsep + env.get("PATH", "")
+
+def ensure_flutter(env: dict[str, str]) -> None:
+    existing = shutil.which("flutter", path=env.get("PATH"))
+    if existing:
+        info(f"[INFO] Flutter tersedia: {existing}")
+        return
+    flutter = FLUTTER_HOME / "bin/flutter"
+    if not flutter.is_file():
+        info(f"[INFO] Installing Flutter {FLUTTER_VERSION}...")
+        FLUTTER_HOME.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="gcm-flutter-") as temp:
+            archive = Path(temp) / "flutter.tar.xz"
+            download(FLUTTER_URL, archive)
+            with tarfile.open(archive, "r:xz") as bundle:
+                bundle.extractall("/content", filter="data")
+    if not flutter.is_file():
+        raise RuntimeError(f"Flutter tidak ditemukan setelah instalasi: {flutter}")
+    env["PATH"] = str(FLUTTER_HOME / "bin") + os.pathsep + env.get("PATH", "")
+
+def ensure_android_sdk(env: dict[str, str]) -> None:
+    ANDROID_HOME.mkdir(parents=True, exist_ok=True)
+    sdkmanager = ANDROID_HOME / "cmdline-tools/latest/bin/sdkmanager"
+    if not sdkmanager.is_file():
+        info("[INFO] Installing Android command-line tools...")
+        with tempfile.TemporaryDirectory(prefix="gcm-android-sdk-") as temp:
+            archive = Path(temp) / "cmdline-tools.zip"
+            download(CMDLINE_TOOLS_URL, archive)
+            with zipfile.ZipFile(archive) as bundle:
+                bundle.extractall(Path(temp) / "unpacked")
+            extracted = Path(temp) / "unpacked/cmdline-tools"
+            target = ANDROID_HOME / "cmdline-tools/latest"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if target.exists():
+                shutil.rmtree(target)
+            shutil.move(str(extracted), str(target))
+    if not sdkmanager.is_file():
+        raise RuntimeError(f"sdkmanager tidak ditemukan: {sdkmanager}")
+    sdk_bin = str(ANDROID_HOME / "cmdline-tools/latest/bin")
+    env["ANDROID_HOME"] = str(ANDROID_HOME)
+    env["ANDROID_SDK_ROOT"] = str(ANDROID_HOME)
+    env["PATH"] = os.pathsep.join([sdk_bin, str(ANDROID_HOME / "platform-tools"), env.get("PATH", "")])
+    info("[INFO] Accepting Android SDK licenses...")
+    run([str(sdkmanager), f"--sdk_root={ANDROID_HOME}", "--licenses"],
+        env=env, check=False, input_text="y\n" * 100)
+    run([str(sdkmanager), f"--sdk_root={ANDROID_HOME}", "platform-tools",
+         "platforms;android-35", "build-tools;35.0.0", "ndk;27.0.12077973"], env=env)
+
+def bootstrap_environment(base_env: dict[str, str] | None = None) -> dict[str, str]:
+    env = dict(base_env or os.environ)
+    ensure_java17(env)
+    ensure_flutter(env)
+    ensure_android_sdk(env)
+    flutter = shutil.which("flutter", path=env.get("PATH"))
+    if not flutter:
+        raise RuntimeError("Flutter tidak tersedia setelah bootstrap.")
+    run([flutter, "config", "--no-analytics", "--android-sdk", str(ANDROID_HOME)], env=env)
+    run([flutter, "doctor", "--android-licenses"], env=env, check=False, input_text="y\n" * 100)
+    git = shutil.which("git", path=env.get("PATH"))
+    if git and FLUTTER_HOME.is_dir():
+        run([git, "config", "--global", "--add", "safe.directory", str(FLUTTER_HOME.resolve())], env=env, check=False)
+    info("[OK] Flutter dan Android SDK siap digunakan.")
+    run([flutter, "--version"], env=env)
+    return env
+
+def main() -> int:
+    bootstrap_environment()
+    return 0
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except subprocess.CalledProcessError as error:
+        info(f"[ERROR] Perintah gagal (exit {error.returncode}): {error.cmd}")
+        raise SystemExit(error.returncode or 1)
+    except Exception as error:
+        info(f"[ERROR] {error}")
+        raise SystemExit(1)
