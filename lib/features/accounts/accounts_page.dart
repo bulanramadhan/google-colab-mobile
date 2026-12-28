@@ -182,6 +182,29 @@ print('DRIVE_MOUNTED')
     }
   }
 
+  Future<void> _reconnect(ConnectedAccount account) async {
+    setState(() {
+      _connecting = true;
+      _error = null;
+    });
+    try {
+      await _identity.activateAccount(account.id);
+      await _identity.authorizeColab(accountId: account.id);
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Google access restored for ${account.email}.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = 'Could not reconnect ${account.email}: $error');
+      }
+    } finally {
+      if (mounted) setState(() => _connecting = false);
+    }
+  }
+
   Future<void> _remove(ConnectedAccount account) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -289,10 +312,22 @@ print('DRIVE_MOUNTED')
                         ),
                         title: Text(account.displayName),
                         subtitle: Text(account.email),
-                        trailing: IconButton(
-                          tooltip: 'Remove account',
-                          onPressed: _connecting ? null : () => _remove(account),
-                          icon: const Icon(Icons.delete_outline_rounded),
+                        trailing: Wrap(
+                          spacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            TextButton(
+                              onPressed: _connecting
+                                  ? null
+                                  : () => _reconnect(account),
+                              child: const Text('Reconnect'),
+                            ),
+                            IconButton(
+                              tooltip: 'Remove account',
+                              onPressed: _connecting ? null : () => _remove(account),
+                              icon: const Icon(Icons.delete_outline_rounded),
+                            ),
+                          ],
                         ),
                       ),
                     );
