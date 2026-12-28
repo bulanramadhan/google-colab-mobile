@@ -46,9 +46,9 @@ class _SessionsPageState extends State<SessionsPage> {
           (_accounts.where((account) => account.isDefault).isEmpty
               ? null
               : _accounts.firstWhere((account) => account.isDefault).id);
-      final token = _selectedAccountId == null
-          ? await _identity.accessTokenForColab()
-          : await _identity.accessTokenForColab(accountId: _selectedAccountId);
+      // Never launch an account chooser merely by opening Sessions.
+      // Explicit activation happens from the account picker or New action.
+      final token = await _identity.accessTokenForColab();
       if (token == null) {
         throw const ColabApiException(
           'Connect a Google account and grant Colab permission in Accounts first.',
@@ -241,6 +241,29 @@ class _SessionsPageState extends State<SessionsPage> {
                         });
                       }
                     },
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: (_creating || _selectedAccountId == null)
+                          ? null
+                          : () async {
+                              setState(() { _loading = true; _error = null; });
+                              try {
+                                await _identity.activateAccount(_selectedAccountId!);
+                                await _accountsRepository.setDefault(_selectedAccountId!);
+                                await _refresh();
+                              } catch (error) {
+                                if (mounted) setState(() {
+                                  _error = error.toString();
+                                  _loading = false;
+                                });
+                              }
+                            },
+                      icon: const Icon(Icons.person_pin_circle_outlined),
+                      label: const Text('Use selected account'),
+                    ),
                   ),
                 ],
                 if (_error != null) ...[
