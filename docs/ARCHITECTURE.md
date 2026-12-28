@@ -101,7 +101,7 @@ Task execution uses a Jupyter kernel created on the selected runtime. Python and
 ## Source editor
 
 - The editor uses a custom `TextEditingController` to generate syntax-colored text spans without requiring a network service or remote parser.
-- Language selection is based on the file extension. Supported families include Dart, Python, JavaScript/TypeScript, Java/Kotlin, Bash, JSON, YAML, SQL, HTML/XML, CSS, and Markdown/plain-text fallback.
-- Editing tools include synchronized line-number scrolling, automatic indentation, paired brackets/quotes, find/replace, go-to-line, adjustable font size, and explicit save.
+- Language selection is based on the file extension. Supported families include Dart, Python, JavaScript/TypeScript, Java/Kotlin, Rust, Go, C/C++, Ruby, PHP, Bash, JSON, YAML, TOML, INI, SQL, HTML/XML, CSS, and Markdown/plain-text fallback.
+- Editing tools include synchronized line-number scrolling, automatic indentation, paired brackets/quotes, find/replace, go-to-line, adjustable font size, comment toggling, indent/outdent, duplicate/delete line, keyboard shortcuts (Ctrl/Cmd+S, Ctrl/Cmd+F, Ctrl/Cmd+/ and Tab), cursor position, and explicit save.
 - Syntax colors use the active Material color scheme so the editor adapts to light and dark themes.
 - This is lightweight lexical highlighting, not a full language server: diagnostics, autocomplete, symbol navigation, and formatter integration remain future work.
