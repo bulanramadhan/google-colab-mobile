@@ -1,8 +1,8 @@
 # Development roadmap
 
 ## Milestone 1 — Android foundation
-- [x] Optional interactive Termux CLI companion with session and idempotent Drive management
-- [x] Termux execution stages project files and runs Python with `runpy` (`__file__` available) or Shell with Bash
+- [x] Legacy interactive Termux CLI companion (not used by the current Colab build workflow)
+- [x] Legacy Termux execution implementation (superseded for build workflows by direct Colab Python scripts)
 - [x] Run remote Bash as a subprocess so the Colab Jupyter kernel remains alive and exit status is propagated
 - [x] Flutter application entry point
 - [x] Material 3 light/dark themes and responsive navigation
@@ -29,7 +29,7 @@
 - [x] Add repeatable local/Colab APK build script
 - [x] Add a native Python equivalent of the Android APK build script with matching bootstrap, signing, verification, and Drive backup behavior
 - [x] Add automatic Flutter 3.32.8 / Java 17+ / Android SDK 35 bootstrap for fresh Colab runtimes
-- [x] Convert Colab toolchain initialization from Bash to native Python and remove build-time dependency on setup_colab_android.sh
+- [x] Convert Colab toolchain initialization from Bash to native Python (`scripts/setup_colab_android.py`) and remove build-time dependency on the shell bootstrap
 - [ ] Run setup_colab_android.py and build_android.py in a fresh Colab runtime to verify the Python-only workflow
 - [x] Stage the complete Flutter repository and forward build mode arguments from Termux to Colab
 - [x] Copy generated APK and SHA-256 checksum to mounted Google Drive
