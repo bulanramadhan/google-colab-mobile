@@ -41,7 +41,7 @@ def _run_notebook(path, namespace):
             exec(compile(tree, path, "exec"), namespace)
 
 
-def execute_file(file_path):
+def execute_file(file_path, project_root=None):
     """Execute a .py or .ipynb file and return a JSON result."""
     output = io.StringIO()
     path = pathlib.Path(file_path).resolve()
@@ -60,10 +60,13 @@ def execute_file(file_path):
         })
 
     original_directory = os.getcwd()
-    project_directory = str(path.parent)
+    project_directory = str(pathlib.Path(project_root).resolve()) if project_root else str(path.parent)
+    added_paths = []
     namespace = {"__name__": "__main__", "__file__": str(path), "__package__": None}
-    if project_directory not in sys.path:
-        sys.path.insert(0, project_directory)
+    for import_directory in (project_directory, str(path.parent)):
+        if import_directory not in sys.path:
+            sys.path.insert(0, import_directory)
+            added_paths.append(import_directory)
 
     def unavailable_input(prompt=""):
         raise RuntimeError(
@@ -88,10 +91,11 @@ def execute_file(file_path):
         output.write(error_text)
     finally:
         os.chdir(original_directory)
-        try:
-            sys.path.remove(project_directory)
-        except ValueError:
-            pass
+        for import_directory in added_paths:
+            try:
+                sys.path.remove(import_directory)
+            except ValueError:
+                pass
 
     return json.dumps({
         "success": success, "output": output.getvalue(),
