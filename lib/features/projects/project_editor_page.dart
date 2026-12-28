@@ -682,7 +682,6 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
                               ),
                             Expanded(
                               child: Focus(
-                                focusNode: _focusNode,
                                 onKeyEvent: _handleEditorKey,
                                 child: NotificationListener<ScrollNotification>(
                                 onNotification: (notification) {
@@ -695,6 +694,7 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
                                 },
                                 child: TextField(
                                 controller: _controller,
+                                focusNode: _focusNode,
                                 scrollController: _editorScrollController,
                                 inputFormatters: [const _EditorInputFormatter()],
                                 expands: true,
