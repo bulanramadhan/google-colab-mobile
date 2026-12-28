@@ -33,10 +33,8 @@ class GoogleIdentityService {
 
   GoogleSignInAccount? get currentUser => _user;
 
-  /// Initializes the SDK only. Do not call attemptLightweightAuthentication
-  /// here: on Android that method may open Google's account chooser even when
-  /// this app already has saved account profiles. Authentication UI must only
-  /// be started by an explicit user action (Add account / Reconnect).
+  /// Initializes Google Sign-In and restores its SDK-managed identity once.
+  /// Saved account profiles alone are not authentication credentials.
   Future<GoogleSignInAccount?> initialize() async {
     if (_initialized) return _user;
     final pending = _initializing;
@@ -105,7 +103,13 @@ class GoogleIdentityService {
         ? (_user ?? await initialize())
         : await activateAccount(accountId);
     if (user == null) throw StateError('Select a Google account before connecting Colab.');
-    await user.authorizationClient.authorizeScopes(const [colabScope]);
+    // Reuse a still-valid Colab grant silently. Request user interaction only
+    // when Google confirms that this account has not granted the required scope.
+    final existing = await user.authorizationClient
+        .authorizationForScopes(const [colabScope]);
+    if (existing == null) {
+      await user.authorizationClient.authorizeScopes(const [colabScope]);
+    }
   }
 
   Future<String?> accessTokenForColab({
