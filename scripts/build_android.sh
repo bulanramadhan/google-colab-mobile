@@ -42,43 +42,45 @@ if [[ "$MODE" == "release" && ! -f android/key.properties ]]; then
   exit 1
 fi
 
-# Google Sign-In Android OAuth validation depends on the exact SHA-1 of the
-# APK signing certificate. Both Android projects share the original keystore
-# created by google-colab-manager; never silently generate a different key.
+# Create a dedicated, persistent debug keystore for this app. The key is
+# generated once in Drive and reused for every subsequent debug build.
 if [[ "$MODE" == "debug" ]]; then
   ANDROID_USER_HOME="${ANDROID_USER_HOME:-$HOME/.android}"
   LOCAL_DEBUG_KEYSTORE="$ANDROID_USER_HOME/debug.keystore"
-  CANONICAL_DEBUG_KEYSTORE="/content/drive/MyDrive/colab-projects/google-colab-manager/keys/debug.keystore"
-  MIRROR_KEYSTORE_DIR="/content/drive/MyDrive/colab-projects/google-colab-mobile/keystore"
-  MIRROR_DEBUG_KEYSTORE="$MIRROR_KEYSTORE_DIR/debug.keystore"
-  EXPECTED_DEBUG_SHA1="D4:61:2F:51:53:85:01:80:93:93:2D:AB:2F:CE:F5:95:FB:F3:59:6B"
+  DRIVE_KEYSTORE_DIR="/content/drive/MyDrive/colab-projects/google-colab-mobile/keystore"
+  DRIVE_DEBUG_KEYSTORE="$DRIVE_KEYSTORE_DIR/debug.keystore"
 
   if [[ ! -d "/content/drive/MyDrive" ]]; then
-    echo "[ERROR] Google Drive belum ter-mount. Build dihentikan agar tidak memakai/membuat keystore berbeda." >&2
+    echo "[ERROR] Google Drive belum ter-mount; keystore harus disimpan permanen di Drive." >&2
     exit 1
   fi
-  if [[ ! -f "$CANONICAL_DEBUG_KEYSTORE" ]]; then
-    echo "[ERROR] Keystore utama tidak ditemukan: $CANONICAL_DEBUG_KEYSTORE" >&2
-    echo "        Tidak ada keystore baru yang dibuat. Periksa folder google-colab-manager/keys di Drive." >&2
-    exit 1
+  mkdir -p "$ANDROID_USER_HOME" "$DRIVE_KEYSTORE_DIR"
+
+  if [[ -f "$DRIVE_DEBUG_KEYSTORE" ]]; then
+    echo "[INFO] Memakai keystore aplikasi yang sudah tersimpan di Drive."
+  elif [[ -f "$LOCAL_DEBUG_KEYSTORE" ]]; then
+    echo "[INFO] Menyimpan keystore lokal yang sudah ada ke Drive."
+    cp -f "$LOCAL_DEBUG_KEYSTORE" "$DRIVE_DEBUG_KEYSTORE"
+  else
+    echo "[INFO] Membuat keystore debug baru untuk GoogleColabManager..."
+    keytool -genkeypair -v \
+      -keystore "$DRIVE_DEBUG_KEYSTORE" \
+      -storepass android \
+      -alias androiddebugkey \
+      -keypass android \
+      -keyalg RSA -keysize 2048 -validity 10000 \
+      -dname "CN=GoogleColabManager, OU=Android, O=bulanramadhan, L=Unknown, ST=Unknown, C=ID"
   fi
 
-  mkdir -p "$ANDROID_USER_HOME" "$MIRROR_KEYSTORE_DIR"
-  install -m 600 "$CANONICAL_DEBUG_KEYSTORE" "$LOCAL_DEBUG_KEYSTORE"
-  install -m 600 "$CANONICAL_DEBUG_KEYSTORE" "$MIRROR_DEBUG_KEYSTORE"
-  echo "[INFO] Menggunakan keystore utama dari google-colab-manager."
-
+  install -m 600 "$DRIVE_DEBUG_KEYSTORE" "$LOCAL_DEBUG_KEYSTORE"
   DEBUG_CERT_INFO="$(keytool -list -v -keystore "$LOCAL_DEBUG_KEYSTORE" \
     -storepass android -alias androiddebugkey 2>&1)"
-  if ! grep -Fq "SHA1: $EXPECTED_DEBUG_SHA1" <<< "$DEBUG_CERT_INFO"; then
-    echo "[ERROR] SHA-1 keystore utama tidak sesuai dengan sertifikat Android OAuth yang sudah didaftarkan." >&2
-    grep -E 'SHA1:|SHA256:' <<< "$DEBUG_CERT_INFO" >&2 || true
+  if ! grep -q "SHA1:" <<< "$DEBUG_CERT_INFO"; then
+    echo "[ERROR] Keystore baru tidak dapat diverifikasi." >&2
+    echo "$DEBUG_CERT_INFO" >&2
     exit 1
   fi
-
-  echo "[INFO] Debug signing certificate fingerprints:"
-  grep -E 'SHA1:|SHA256:' <<< "$DEBUG_CERT_INFO"
-  echo "[INFO] SHA-1 cocok dengan Android OAuth client."
+  echo "[INFO] Keystore berhasil diverifikasi sebelum build."
 fi
 
 # Generate only the Gradle wrapper files from a temporary Flutter scaffold.
@@ -125,6 +127,26 @@ echo "[SUCCESS] APK created:"
 echo "$OUTPUT"
 sha256sum "$OUTPUT" | tee "$OUTPUT.sha256"
 
+# Verify the certificate embedded in the APK matches the persistent keystore.
+if [[ "$MODE" == "debug" ]]; then
+  KEYSTORE_SHA1="$(keytool -list -v -keystore "$LOCAL_DEBUG_KEYSTORE" -storepass android -alias androiddebugkey | awk -F': ' '/SHA1:/{print $2; exit}')"
+  KEYSTORE_SHA256="$(keytool -list -v -keystore "$LOCAL_DEBUG_KEYSTORE" -storepass android -alias androiddebugkey | awk -F': ' '/SHA256:/{print $2; exit}')"
+  APKSIGNER="$(find "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
+  if [[ -z "$APKSIGNER" ]]; then
+    echo "[ERROR] apksigner tidak ditemukan; sertifikat APK tidak dapat diverifikasi." >&2
+    exit 1
+  fi
+  APK_CERT_INFO="$("$APKSIGNER" verify --print-certs "$OUTPUT" 2>&1)"
+  APK_SHA1="$(awk -F': ' '/certificate SHA-1 digest:/{print toupper($2); exit}' <<< "$APK_CERT_INFO")"
+  NORMALIZED_KEY_SHA1="$(tr -d ':' <<< "$KEYSTORE_SHA1" | tr '[:lower:]' '[:upper:]')"
+  if [[ -z "$APK_SHA1" || "$APK_SHA1" != "$NORMALIZED_KEY_SHA1" ]]; then
+    echo "[ERROR] SHA-1 sertifikat APK tidak cocok dengan keystore." >&2
+    echo "$APK_CERT_INFO" >&2
+    exit 1
+  fi
+  echo "[SUCCESS] Verifikasi sertifikat APK: cocok dengan keystore."
+fi
+
 # Copy the APK to Drive and verify the bytes actually persisted. Keep a
 # timestamped snapshot as well, so users can distinguish a fresh build from
 # an older file with the same versioned filename in Drive.
@@ -158,4 +180,23 @@ if [[ -d "/content/drive/MyDrive" ]]; then
 else
   echo "[ERROR] Google Drive tidak ter-mount; APK hanya tersedia di dist/ runtime." >&2
   exit 1
+fi
+
+# Show the exact Android OAuth certificate fingerprint only after build and
+# Drive artifact verification have completed successfully.
+if [[ "$MODE" == "debug" ]]; then
+  echo
+  echo "============================================================"
+  echo " GOOGLE CLOUD CONSOLE - ANDROID OAUTH CERTIFICATE"
+  echo "============================================================"
+  echo "Package name : com.bulanramadhan.googlecolabmanager"
+  echo "SHA-1        : $KEYSTORE_SHA1"
+  echo "SHA-256      : $KEYSTORE_SHA256"
+  echo "Keystore     : $DRIVE_DEBUG_KEYSTORE"
+  echo "Alias        : androiddebugkey"
+  echo "Store pass   : android (debug key only)"
+  echo "Key pass     : android (debug key only)"
+  echo "============================================================"
+  echo "[INFO] Masukkan Package name dan SHA-1 di Android OAuth Client."
+  echo "[INFO] Jangan gunakan debug keystore ini untuk rilis produksi."
 fi
