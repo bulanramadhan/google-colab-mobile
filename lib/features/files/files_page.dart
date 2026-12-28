@@ -8,6 +8,7 @@ import '../../core/models/connected_account.dart';
 import '../../core/repositories/account_repository.dart';
 import '../../core/services/colab_api_client.dart';
 import '../../core/services/google_identity_service.dart';
+import '../../core/services/jupyter_execution_service.dart';
 import 'drive_browser_dialog.dart';
 
 class _DriveSource {
@@ -76,14 +77,76 @@ class _FilesPageState extends State<FilesPage> {
     }
   }
 
+  Future<String?> _requestDriveInput(String prompt) async {
+    final controller = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Google Drive authorization'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SelectableText(prompt),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(hintText: 'Paste authorization code if requested'),
+              onSubmitted: (value) => Navigator.pop(context, value),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text), child: const Text('Submit')),
+        ],
+      ),
+    );
+    controller.dispose();
+    return value;
+  }
+
   Future<void> _openDrive(_DriveSource source) async {
     final api = _apiFor(source.account.id);
+    final execution = JupyterExecutionService(colabApi: api);
+    Directory? temp;
     try {
+      temp = await Directory.systemTemp.createTemp('colab-drive-check-');
+      final script = File('${temp.path}/mount_drive.py');
+      await script.writeAsString("""
+from pathlib import Path
+_drive_root = Path('/content/drive/MyDrive')
+if _drive_root.is_dir():
+    print('DRIVE_ALREADY_MOUNTED')
+else:
+    from google.colab import drive
+    drive.mount('/content/drive')
+    print('DRIVE_MOUNTED' if _drive_root.is_dir() else 'DRIVE_NOT_CONFIRMED')
+""");
+      final result = await execution.runFile(
+        runtime: source.runtime,
+        localPath: script.path,
+        onOutput: (_) {},
+        onInputRequest: _requestDriveInput,
+      );
+      if (!result.success) {
+        throw const ColabApiException('Google Drive could not be mounted on this runtime.');
+      }
+      if (!mounted) return;
       await showDialog<void>(
         context: context,
         builder: (context) => DriveBrowserDialog(runtime: source.runtime, colabApi: api),
       );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
     } finally {
+      if (temp != null) {
+        try { await temp.delete(recursive: true); } catch (_) {}
+      }
+      execution.close();
       api.close();
     }
   }
