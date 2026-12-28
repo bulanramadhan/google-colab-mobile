@@ -34,7 +34,8 @@ class MainActivity : FlutterActivity() {
         when (call.method) {
             "executeFile" -> {
                 val path = call.argument<String>("path")?.trim()
-                if (path.isNullOrEmpty()) {
+                val projectRoot = call.argument<String>("projectRoot")?.trim()
+                if (path.isNullOrEmpty() || projectRoot.isNullOrEmpty()) {
                     result.error("INVALID_ARGUMENT", "A project file path is required.", null)
                     return
                 }
@@ -45,7 +46,7 @@ class MainActivity : FlutterActivity() {
                         }
                         val response = Python.getInstance()
                             .getModule("local_runner")
-                            .callAttr("execute_file", path)
+                            .callAttr("execute_file", path, projectRoot)
                             .toString()
                         mainHandler.post { result.success(response) }
                     } catch (error: Throwable) {
