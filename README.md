@@ -46,7 +46,7 @@ The Web client ID can be overridden for another Google Cloud project using `GOOG
 
 ## Build on Google Colab
 
-Use a Google Colab Linux runtime. The build script automatically provisions Flutter 3.32.8, Java 17 (if missing), Android command-line tools, Android platform 35, and build-tools 35.0.0 when Flutter is not already installed. Clone this feature branch, then run:
+Use a Google Colab Linux runtime. Mount Google Drive first because the persistent debug keystore and APK backups are stored there. The Python setup script provisions the pinned toolchain on a fresh runtime.
 
 Di notebook Google Colab, mount Google Drive terlebih dahulu (dibutuhkan untuk keystore dan backup APK), lalu jalankan:
 
@@ -64,7 +64,7 @@ drive.mount('/content/drive')
 
 For an alternative OAuth project, set the public Web client ID explicitly:
 
-```bash
+```python
 import os
 os.environ['GOOGLE_SERVER_CLIENT_ID'] = 'YOUR_WEB_CLIENT_ID'
 !python3 scripts/build_android.py debug
