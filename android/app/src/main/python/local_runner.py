@@ -1,4 +1,4 @@
-"""Small execution bridge for Python files stored in a local project."""
+"""Execution bridge for Python files stored in a local project."""
 
 import ast
 import contextlib
@@ -8,6 +8,13 @@ import os
 import pathlib
 import sys
 import traceback
+
+
+def _gui_input(prompt=""):
+    """Route Python input() to the app's GUI input dialog."""
+    from com.bulanramadhan.googlecolabmanager import LocalPythonInput
+
+    return str(LocalPythonInput.readLine(str(prompt)))
 
 
 def _run_notebook(path, namespace):
@@ -62,19 +69,17 @@ def execute_file(file_path, project_root=None):
     original_directory = os.getcwd()
     project_directory = str(pathlib.Path(project_root).resolve()) if project_root else str(path.parent)
     added_paths = []
-    namespace = {"__name__": "__main__", "__file__": str(path), "__package__": None}
+    namespace = {
+        "__name__": "__main__",
+        "__file__": str(path),
+        "__package__": None,
+        "input": _gui_input,
+    }
     for import_directory in (project_directory, str(path.parent)):
         if import_directory not in sys.path:
             sys.path.insert(0, import_directory)
             added_paths.append(import_directory)
 
-    def unavailable_input(prompt=""):
-        raise RuntimeError(
-            "input() is not available in local execution yet. "
-            "Use Run on Colab for scripts which require interactive input."
-        )
-
-    namespace["input"] = unavailable_input
     success = True
     error_text = ""
     try:
