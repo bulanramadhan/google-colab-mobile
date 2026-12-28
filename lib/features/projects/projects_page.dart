@@ -728,12 +728,16 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
     switch (action) {
       case 'run':
         if (file != null) await _runEntry(file);
+        break;
       case 'edit':
         if (file != null) await _editEntry(file);
+        break;
       case 'rename':
         await _rename(entity);
+        break;
       case 'delete':
         await _delete(entity);
+        break;
     }
   }
 
