@@ -262,6 +262,19 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
       _toggleComment();
       return KeyEventResult.handled;
     }
+    if (control && event.logicalKey == LogicalKeyboardKey.keyD) {
+      _duplicateLine();
+      return KeyEventResult.handled;
+    }
+    if (control && event.isShiftPressed &&
+        event.logicalKey == LogicalKeyboardKey.keyK) {
+      _deleteLine();
+      return KeyEventResult.handled;
+    }
+    if (control && event.logicalKey == LogicalKeyboardKey.keyL) {
+      _goToLine();
+      return KeyEventResult.handled;
+    }
     if (event.logicalKey == LogicalKeyboardKey.tab) {
       _indentSelection(outdent: event.isShiftPressed);
       return KeyEventResult.handled;
