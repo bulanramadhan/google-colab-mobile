@@ -103,6 +103,21 @@ def bootstrap_environment(base_env: dict[str, str] | None = None) -> dict[str, s
     return env
 
 def main() -> int:
+    if sys.platform == "linux" and (
+        os.environ.get("ANDROID_ROOT")
+        or "com.termux" in os.environ.get("PREFIX", "")
+    ):
+        info(
+            "[ERROR] Script ini tidak boleh dijalankan di Termux. "
+            "Buka notebook Colab melalui: python3 scripts/open_colab.py"
+        )
+        return 2
+    if not Path("/content").is_dir() and not os.environ.get("COLAB_RELEASE_TAG"):
+        info(
+            "[ERROR] Runtime Colab/Linux tidak terdeteksi. "
+            "Jalankan setup ini dari notebook Google Colab, bukan Termux."
+        )
+        return 2
     bootstrap_environment()
     return 0
 
