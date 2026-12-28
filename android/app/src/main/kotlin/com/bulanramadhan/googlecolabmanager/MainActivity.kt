@@ -1,6 +1,10 @@
 package com.bulanramadhan.googlecolabmanager
 
 import android.accounts.Account
+import android.os.Handler
+import android.os.Looper
+import com.chaquo.python.AndroidPlatform
+import com.chaquo.python.Python
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
 import com.google.android.gms.auth.api.identity.Identity
@@ -9,14 +13,59 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     private val authorizationChannel = "com.bulanramadhan.googlecolabmanager/google_authorization"
+    private val localPythonChannel = "com.bulanramadhan.googlecolabmanager/local_python"
+    private val localPythonExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, authorizationChannel)
             .setMethodCallHandler(::handleAuthorizationCall)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, localPythonChannel)
+            .setMethodCallHandler(::handleLocalPythonCall)
+    }
+
+
+    private fun handleLocalPythonCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "executeFile" -> {
+                val path = call.argument<String>("path")?.trim()
+                if (path.isNullOrEmpty()) {
+                    result.error("INVALID_ARGUMENT", "A project file path is required.", null)
+                    return
+                }
+                localPythonExecutor.execute {
+                    try {
+                        if (!Python.isStarted()) {
+                            Python.start(AndroidPlatform(applicationContext))
+                        }
+                        val response = Python.getInstance()
+                            .getModule("local_runner")
+                            .callAttr("execute_file", path)
+                            .toString()
+                        mainHandler.post { result.success(response) }
+                    } catch (error: Throwable) {
+                        mainHandler.post {
+                            result.error(
+                                "LOCAL_PYTHON_FAILED",
+                                error.message ?: "Could not start the embedded Python runtime.",
+                                null
+                            )
+                        }
+                    }
+                }
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    override fun onDestroy() {
+        localPythonExecutor.shutdownNow()
+        super.onDestroy()
     }
 
     private fun handleAuthorizationCall(call: MethodCall, result: MethodChannel.Result) {
