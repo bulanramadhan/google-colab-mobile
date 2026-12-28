@@ -296,14 +296,14 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
   void _toggleComment() {
     final language = _controller.language;
     final prefix = switch (language) {
-      'python' || 'bash' || 'yaml' || 'ruby' => '# ',
-      'html' => '<!-- ',
+      'python' || 'bash' || 'yaml' || 'ruby' || 'toml' || 'ini' => '# ',
+      'html' || 'markdown' => '<!-- ',
       'css' => '/* ',
       'sql' => '-- ',
       _ => '// ',
     };
     final suffix = switch (language) {
-      'html' => ' -->',
+      'html' || 'markdown' => ' -->',
       'css' => ' */',
       _ => '',
     };
