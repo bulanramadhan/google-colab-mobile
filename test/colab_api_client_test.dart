@@ -89,6 +89,46 @@ void main() {
     client.close();
   });
 
+
+  test('clears a rejected Google token and retries once with a fresh token', () async {
+    var tokenReads = 0;
+    var invalidatedToken = '';
+    var invalidatedAccount = '';
+    var requests = 0;
+    final client = ColabApiClient(
+      accessTokenProvider: () async => 'default-token',
+      accountAccessTokenProvider: (accountId) async {
+        tokenReads++;
+        return tokenReads == 1 ? 'expired-token' : 'fresh-token';
+      },
+      invalidTokenHandler: (token, accountId) async {
+        invalidatedToken = token;
+        invalidatedAccount = accountId ?? '';
+      },
+      httpClient: MockClient((request) async {
+        requests++;
+        if (requests == 1) {
+          expect(request.headers['Authorization'], 'Bearer expired-token');
+          return http.Response(
+            jsonEncode({'error': {'message': 'Invalid Credentials'}}),
+            401,
+          );
+        }
+        expect(request.headers['Authorization'], 'Bearer fresh-token');
+        return http.Response(jsonEncode({'runtimes': []}), 200);
+      }),
+    );
+
+    final runtimes = await client.listRuntimes(accountId: 'saved-account');
+
+    expect(runtimes, isEmpty);
+    expect(requests, 2);
+    expect(tokenReads, 2);
+    expect(invalidatedToken, 'expired-token');
+    expect(invalidatedAccount, 'saved-account');
+    client.close();
+  });
+
   test('maps forbidden responses to a useful authorization error', () async {
     final client = ColabApiClient(
       accessTokenProvider: () async => 'unit-test-token',
