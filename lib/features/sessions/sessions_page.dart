@@ -97,188 +97,47 @@ class _SessionsPageState extends State<SessionsPage> {
     }
   }
 
-  Future<T?> _pushChoicePage<T>({
-    required String title,
-    required List<Widget> Function(BuildContext routeContext) buildChildren,
-  }) {
-    return Navigator.of(context).push<T>(
-      MaterialPageRoute<T>(
-        builder: (routeContext) => Scaffold(
-          appBar: AppBar(title: Text(title)),
-          body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              children: buildChildren(routeContext),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<ConnectedAccount?> _chooseAccount() {
-    return _pushChoicePage<ConnectedAccount>(
-      title: 'Create session with',
-      buildChildren: (routeContext) => _accounts.map((account) => ListTile(
-        leading: const Icon(Icons.account_circle_outlined),
-        title: Text(account.displayName),
-        subtitle: Text(account.email),
-        onTap: () => Navigator.of(routeContext).pop(account),
-      )).toList(),
-    );
-  }
-
-  Future<String?> _requestSessionName(String suggested) async {
-    final controller = TextEditingController(text: suggested);
-    final value = await Navigator.of(context).push<String>(
-      MaterialPageRoute<String>(
-        builder: (routeContext) => Scaffold(
-          appBar: AppBar(
-            title: const Text('Name this session'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(routeContext).pop(controller.text.trim()),
-                child: const Text('Continue'),
-              ),
-            ],
-          ),
-          body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: TextField(
-                controller: controller,
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Session name',
-                  hintText: 'e.g. Video Processing',
-                  border: OutlineInputBorder(),
-                ),
-                onSubmitted: (value) => Navigator.of(routeContext).pop(value.trim()),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    controller.dispose();
-    return value == null || value.trim().isEmpty ? null : value.trim();
-  }
-
   Future<void> _createRuntime() async {
     if (_accounts.isEmpty) {
       setState(() => _error = 'Add a Google account in Accounts first.');
       return;
     }
-    final account = await _chooseAccount();
-    if (account == null || !mounted) {
-      return;
-    }
 
     setState(() { _creating = true; _error = null; });
     try {
-      await _identity.authorizeColab(accountId: account.id);
-      await _refresh();
-      final specs = await _api.listRuntimeSpecs(accountId: account.id);
-      if (!mounted) {
-        return;
-      }
-      if (specs.isEmpty) {
-        setState(() => _error = 'Google did not return eligible runtime specifications for ${account.email}.');
-        return;
-      }
-      final selected = await _pushChoicePage<ColabRuntimeSpec>(
-        title: 'Choose runtime type',
-        buildChildren: (routeContext) => specs.map((spec) => ListTile(
-          leading: Icon(
-            spec.variant == 'VARIANT_GPU'
-                ? Icons.memory_rounded
-                : spec.variant == 'VARIANT_TPU'
-                    ? Icons.developer_board_rounded
-                    : Icons.computer_rounded,
-          ),
-          title: Text(spec.label),
-          subtitle: Text(spec.key.toString()),
-          onTap: () => Navigator.of(routeContext).pop(spec),
-        )).toList(),
-      );
-      if (!mounted || selected == null) {
-        return;
-      }
-
-      final confirmed = await Navigator.of(context).push<bool>(
-        MaterialPageRoute<bool>(
-          builder: (routeContext) => Scaffold(
-            appBar: AppBar(title: const Text('Confirm new session')),
-            body: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Create Colab runtime?',
-                      style: Theme.of(routeContext).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Start a ${selected.label} runtime for ${account.email}? '
-                      'This may use that account’s Colab compute quota.',
-                    ),
-                    const Spacer(),
-                    OutlinedButton(
-                      onPressed: () => Navigator.of(routeContext).pop(false),
-                      child: const Text('Cancel'),
-                    ),
-                    const SizedBox(height: 8),
-                    FilledButton(
-                      onPressed: () => Navigator.of(routeContext).pop(true),
-                      child: const Text('Create runtime'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+      final request = await Navigator.of(context).push<SessionCreationRequest>(
+        MaterialPageRoute<SessionCreationRequest>(
+          builder: (_) => SessionCreationPage(
+            accounts: _accounts,
+            loadSpecs: (account) async {
+              await _identity.authorizeColab(accountId: account.id);
+              return _api.listRuntimeSpecs(accountId: account.id);
+            },
           ),
         ),
       );
-      if (confirmed != true) {
-        return;
-      }
+      if (!mounted || request == null) return;
 
-      final sessionName = await _requestSessionName(
-        '${selected.variant.replaceFirst('VARIANT_', '')} · ${selected.accelerator}',
+      final runtime = await _api.createRuntime(
+        request.spec,
+        accountId: request.account.id,
       );
-      if (!mounted || sessionName == null) {
-        return;
-      }
-      final runtime = await _api.createRuntime(selected, accountId: account.id);
       final preferences = await SharedPreferences.getInstance();
-      await preferences.setString('session_name_${runtime.name}', sessionName);
-      if (mounted) {
-        setState(() => _sessionNames[runtime.name] = sessionName);
-      }
-      // Do not launch the Drive mount flow from the session-creation stack.
-      // Drive authorization may request user input and push another route while
-      // the creation flow is unwinding; keep creation completion independent.
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Session created for ${account.email}. Open Files to connect Google Drive when needed.',
-            ),
+      await preferences.setString('session_name_${runtime.name}', request.sessionName);
+      if (!mounted) return;
+      setState(() => _sessionNames[runtime.name] = request.sessionName);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Session created for ${request.account.email}. Open Files to connect Google Drive when needed.',
           ),
-        );
-      }
+        ),
+      );
       await _refresh();
     } catch (error) {
-      if (mounted) {
-        setState(() => _error = error.toString());
-      }
+      if (mounted) setState(() => _error = error.toString());
     } finally {
-      if (mounted) {
-        setState(() => _creating = false);
-      }
+      if (mounted) setState(() => _creating = false);
     }
   }
 
