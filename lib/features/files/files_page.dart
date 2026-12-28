@@ -258,7 +258,11 @@ print('DRIVE_MOUNTED')
     }
     final safeName = name.split('/').last;
     final target = File('$path/$safeName');
-    if (await target.exists()) {
+    final targetExists = await target.exists();
+    if (!mounted) {
+      return;
+    }
+    if (targetExists) {
       final replace = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -478,7 +482,7 @@ print('DRIVE_MOUNTED')
                       leading: Icon(isDirectory ? Icons.folder_rounded : Icons.insert_drive_file_outlined),
                       title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: Text(isDirectory ? 'Folder' : 'Device file'),
-                      onTap: isDirectory ? () => _openLocalFolder(entity as Directory) : null,
+                      onTap: isDirectory ? () => _openLocalFolder(entity) : null,
                       trailing: PopupMenuButton<String>(
                         onSelected: (value) {
                           if (value == 'copy' && entity is File) {
