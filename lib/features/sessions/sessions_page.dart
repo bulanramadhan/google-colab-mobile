@@ -142,6 +142,47 @@ class _SessionsPageState extends State<SessionsPage> {
     }
   }
 
+  Future<String?> _requestSessionName(String suggested) async {
+    final controller = TextEditingController(text: suggested);
+    try {
+      final value = await Navigator.of(context).push<String>(
+        MaterialPageRoute<String>(
+          builder: (routeContext) => Scaffold(
+            appBar: AppBar(
+              title: const Text('Name this session'),
+              actions: [
+                TextButton(
+                  onPressed: () =>
+                      Navigator.of(routeContext).pop(controller.text.trim()),
+                  child: const Text('Save'),
+                ),
+              ],
+            ),
+            body: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: TextField(
+                  controller: controller,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'Session name',
+                    border: OutlineInputBorder(),
+                  ),
+                  onSubmitted: (value) =>
+                      Navigator.of(routeContext).pop(value.trim()),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      return value == null || value.trim().isEmpty ? null : value.trim();
+    } finally {
+      controller.dispose();
+    }
+  }
+
   Future<void> _renameSession(_AccountRuntime item) async {
     final current = _sessionNames[item.runtime.name] ?? item.runtime.id;
     final name = await _requestSessionName(current);
