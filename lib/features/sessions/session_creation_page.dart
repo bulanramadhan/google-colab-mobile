@@ -184,6 +184,7 @@ class _SessionCreationPageState extends State<SessionCreationPage> {
                   hintText: 'e.g. Video Processing',
                   border: OutlineInputBorder(),
                 ),
+                onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _submit(),
               ),
               const SizedBox(height: 12),
