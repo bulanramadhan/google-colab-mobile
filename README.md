@@ -135,7 +135,8 @@ This CLI is an optional Termux companion, not a requirement for the Android APK.
 - Accounts is a management-only screen: add and remove Google accounts; there is no global active-user selector.
 - Sessions lists Colab runtimes grouped by account. Choose an account only when creating a new runtime.
 - Adding an account authorizes Colab and checks/mounts Drive on that account's existing runtimes. New runtimes also attempt an automatic Drive mount.
-- Drive & Files lists runtime Drive sources for all currently authorized accounts and provides a device-folder browser.
-- Copy a file in one Drive/device location, open another location, and use Paste. File transfers use an in-memory clipboard; folder copy and large streaming transfers are not implemented yet.
+- Drive & Files combines three sources: Google Drive mounts (`/content/drive/MyDrive`) from every account/runtime, Colab Local (`/content`) for every active runtime, and a user-selected Android Local folder.
+- Colab Local is the runtime's existing temporary disk and does not need a separate mount. Google Drive is checked/mounted before its browser opens.
+- Copy a file in any source, open another source, and use Paste. File transfers use an in-memory clipboard; recursive folder copy and large streaming transfers are not implemented yet.
 - Google Sign-In SDK account handles are process-scoped. After an app restart, Google may restore only one identity; other saved accounts may need to be reactivated through Google's native account chooser before their sessions and Drives can be queried.
 - The app does not automatically create a Colab runtime just to mount Drive, because starting compute can consume account quota. Drive mounting is deferred until a runtime exists.
