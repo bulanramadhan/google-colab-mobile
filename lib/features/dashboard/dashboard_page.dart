@@ -70,7 +70,11 @@ class _DashboardPageState extends State<DashboardPage> {
             accountId: account.id,
             activateIfNeeded: false,
           );
-          if (token == null) continue;
+          if (token == null) {
+            connectionMessage ??=
+                'Google authorization for ${account.email} needs attention. Its Colab sessions could not be checked.';
+            continue;
+          }
           final runtimes = await _api.listRuntimes(accountId: account.id);
           sessions += runtimes.length;
           connected = sessions > 0;
