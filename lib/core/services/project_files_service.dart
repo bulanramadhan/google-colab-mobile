@@ -110,11 +110,17 @@ class ProjectFilesService {
     final selectedBranch = branch?.trim().isNotEmpty == true
         ? branch!.trim()
         : metadata['default_branch'] as String? ?? 'main';
+    final commitUri = Uri.https('api.github.com', '/').replace(
+      pathSegments: [
+        'repos',
+        parsed.owner,
+        parsed.repository,
+        'commits',
+        selectedBranch,
+      ],
+    );
     final commitData = await _getJson(
-      Uri.https(
-        'api.github.com',
-        '/repos/' + parsed.owner + '/' + parsed.repository + '/commits/' + selectedBranch,
-      ),
+      commitUri,
       headers,
       description: 'GitHub branch lookup',
     );
