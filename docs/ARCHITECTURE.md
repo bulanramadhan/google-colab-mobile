@@ -66,6 +66,14 @@ Task execution uses a Jupyter kernel created on the selected runtime. Python and
 - Drive sources are discovered by enumerating runtimes for every connected account. Each runtime exposes its own `/content/drive/MyDrive` mount.
 - Adding an account requests Colab authorization and checks/mounts Drive on that account's existing runtimes. Newly created runtimes also attempt an automatic Drive mount.
 - The app must not silently create a Colab runtime just to mount Drive; creating compute may consume account quota. If no runtime exists, Drive mounting is deferred until the user creates one.
-- The Files screen combines account/runtime Drive sources with a user-selected Android device folder. File copy uses an in-memory clipboard so a file can be pasted between open Drive sources and the selected device folder. OAuth and runtime proxy tokens are never stored in that clipboard.
+- The Files screen combines Google Drive mounts (`/content/drive/MyDrive`) for every account/runtime, each runtime's Colab local filesystem rooted at `/content`, and a user-selected Android device folder. Colab Local is not a separate mount: it is the runtime's existing local filesystem and is usually ephemeral. File copy uses an in-memory clipboard so a file can be pasted between any open Drive, Colab Local, and Android Local source. OAuth and runtime proxy tokens are never stored in that clipboard.
 - Google Sign-In account objects are process-scoped SDK handles. After an app restart the SDK may restore only one identity; other saved account metadata remains visible, but that account's cloud data cannot be queried until its identity is reactivated through the supported Google account chooser. Do not persist OAuth tokens to bypass this SDK lifecycle.
 - Current file clipboard transfers are file-based and memory-backed; large files are limited by the Colab Contents upload limit. Directory copy across locations and background/streaming transfers remain future work.
+
+
+### Unified storage locations
+
+- Google Drive: each connected account, then every active runtime belonging to that account, browsed from `/content/drive/MyDrive`. The app attempts an idempotent Drive mount before opening this location.
+- Colab Local: every active runtime from every connected account, browsed from `/content`. This is the runtime's local disk and requires no Drive mount; its contents are normally temporary and disappear when the runtime is deleted or reset.
+- Android Local: a user-selected folder granted through Android's Storage Access Framework.
+- File copy/paste uses the shared in-memory clipboard across these three storage types. Folder copy, recursive transfers, and streaming/background large-file transfers are not implemented yet.
