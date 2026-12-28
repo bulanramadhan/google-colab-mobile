@@ -97,8 +97,7 @@ class _AccountsPageState extends State<AccountsPage> {
       _error = null;
     });
     try {
-      await _identity.signOut();
-      final user = await _identity.signIn();
+      final user = await _identity.activateAccount(target.id);
       await _repository.saveAccount(
         id: user.id,
         email: user.email,
@@ -152,9 +151,7 @@ class _AccountsPageState extends State<AccountsPage> {
     );
     if (confirmed == true) {
       await _repository.removeAccount(account.id);
-      if (_identity.currentUser?.id == account.id) {
-        await _identity.signOut();
-      }
+      _identity.forgetAccount(account.id);
       await _load();
     }
   }
@@ -192,7 +189,7 @@ class _AccountsPageState extends State<AccountsPage> {
                 ]),
                 const SizedBox(height: 8),
                 const Text(
-                  'Connect Google accounts separately. Colab API permission can be granted after the account is added.',
+                  'Saved accounts remain listed. Switching accounts will not sign out other Google accounts.',
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
