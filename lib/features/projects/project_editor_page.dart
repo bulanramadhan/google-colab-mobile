@@ -25,7 +25,7 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
     super.initState();
     _load();
     _controller.addListener(() {
-      if (!_loading && !_dirty && mounted) setState(() => _dirty = true);
+      if (!_loading && mounted) setState(() => _dirty = true);
     });
   }
 
