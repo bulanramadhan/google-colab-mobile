@@ -87,3 +87,12 @@ Task execution uses a Jupyter kernel created on the selected runtime. Python and
 - GitHub import uses the repository metadata/tree/blob API and writes every tracked blob under its original relative path. Private-repository credentials are transient and must not be persisted or logged. Repository tree truncation and unsupported blob formats must fail visibly rather than silently creating an incomplete project.
 - The built-in editor edits text files in place, tracks unsaved changes, and writes only when the user saves. Binary files and oversized text files are not opened as source.
 - The Tasks table and execution service remain in the codebase for compatibility; the primary navigation entry is now Projects.
+
+
+## Git synchronization scope
+
+- Initial repository import is performed by Clone.
+- Ongoing synchronization is Pull-only: fetch the selected remote branch and apply remote changes into the local project workspace.
+- Commit and Push workflows are intentionally not part of this application.
+- Pull must detect locally modified or deleted files before overwriting them. Preserve local edits and report conflicts rather than silently discarding user work.
+- Private repository credentials must be transient, scoped to the request, and never persisted in project metadata or logs.
