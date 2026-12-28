@@ -50,6 +50,13 @@ android {
 chaquopy {
     defaultConfig {
         version = "3.13"
+        // No build-host Python is required: this app bundles no pip packages,
+        // and Python sources remain readable for useful local tracebacks.
+        pyc {
+            src = false
+            pip = false
+            stdlib = false
+        }
     }
 }
 
