@@ -8,21 +8,23 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 
 - Flutter Material 3 interface with system/light/dark themes.
 - Local SQLite storage for account metadata and task history.
-- Google Sign-In integration requesting the Colab API scope, with multiple saved account identities and per-operation account selection.
-- Account switching no longer calls global Google `signOut()`. Previously authenticated account handles are reused while the app process is alive; after process restart, Google Sign-In restores the available lightweight identity and the native account chooser is used only when the user explicitly activates another saved account.
-- Session creation and listing use the currently selected Google identity. The app does not store OAuth access or refresh tokens.
+- Google Sign-In for adding accounts, plus Android Google Identity AuthorizationClient for silent per-saved-account Colab authorization and token renewal.
+- On app launch, the app checks every saved account by its stored Google email using an account-specific authorization request. It does not invoke the Google account chooser or require a sign-in action just to refresh sessions.
+- Session listing and runtime operations use the matching saved account. OAuth access tokens are managed by Google Play services and are never stored in SQLite, preferences, or logs.
 - Official Colab v1beta API client for listing runtimes, listing eligible runtime specs, creating runtimes (including long-running operation polling), retrieving runtimes, and deleting runtimes.
 - Local Python/Shell file selection, persistent task history, remote execution, and streamed output.
 - Interactive Jupyter stdin prompts for scripts and Drive authorization.
 - Idempotent Google Drive mount check on the selected runtime, configurable auto-mount before tasks, and a remote file browser for listing, folders, uploads, downloads, and deletion.
 - OAuth credentials remain managed by the Google Sign-In SDK; app tokens are not written to SQLite or logs.
-- Colab API requests that receive HTTP 401 invalidate only the rejected access token in the Google Sign-In SDK cache, silently request a replacement, and retry once before asking the user to reconnect. HTTP 403 remains a genuine missing-scope/permission condition.
+- Colab API requests that receive HTTP 401 clear only the rejected token from the Google Identity token cache, silently request a replacement for the same saved account, and retry once. HTTP 403 remains a genuine missing-scope/permission condition.
 
 ## Multi-account behavior
 
-Accounts are stored as non-secret metadata in SQLite. The Google Sign-In SDK owns authentication and authorization; the app caches returned account handles in memory so switching between accounts during the same app run does not sign out the other accounts. The Sessions screen includes an explicit account selector. A saved account is not treated as an active OAuth session until Google Sign-In has restored or authenticated that identity.
+Account email, display name, and Google subject ID are stored as non-secret metadata in SQLite. On Android, the native Google Identity AuthorizationClient receives the saved email as an explicit `Account(email, "com.google")` and requests the Colab scope. When the user previously granted that scope, Google returns a current access token without account selection or consent UI, including after the app process has restarted. Google Play services manages token expiry and renewal; the app never persists access or refresh tokens.
 
-Google Sign-In's lightweight restore behavior may restore only one identity after an Android process restart. If another saved account is selected after restart, the app invokes the native Google account chooser and verifies the selected account ID before sending Colab API requests. This is account selection, not a request to re-enter the Google password when the device already has that Google account signed in. OAuth tokens are never persisted by this app.
+If Google reports that a saved account needs new consent, startup does not launch a pending authorization intent. That account is shown as unavailable for session inspection rather than falsely claiming that no Colab runtime exists. Interactive authorization remains limited to an explicit account-add or user-requested authorization flow. Removing an account from the app removes only its local metadata and does not revoke Google-wide access.
+
+The native bridge also clears an individual rejected token from Google's cache after a Colab HTTP 401, allowing the next request to obtain a replacement for the same saved account.
 
 ## Requirements
 
