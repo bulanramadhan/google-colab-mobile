@@ -210,6 +210,9 @@ class _ProjectsPageState extends State<ProjectsPage> {
       try {
         await Directory(root).delete(recursive: true);
       } catch (_) {}
+      try {
+        await _repository.delete(id);
+      } catch (_) {}
       _message('Clone failed: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
