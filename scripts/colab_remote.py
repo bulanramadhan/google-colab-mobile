@@ -52,6 +52,11 @@ def credentials():
             TOKEN_FILE.rename(TOKEN_FILE.with_suffix(".invalid"))
     if creds and creds.expired and creds.refresh_token:
         creds.refresh(Request())
+        TOKEN_FILE.write_text(creds.to_json(), encoding="utf-8")
+        try:
+            TOKEN_FILE.chmod(0o600)
+        except OSError:
+            pass
     if not creds or not creds.valid:
         if not CLIENT_FILE.is_file():
             raise RuntimeError(
