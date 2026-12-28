@@ -408,7 +408,11 @@ class ProjectFilesService {
         if (remoteFiles.containsKey(relative)) continue;
         final targetPath = p.join(root.path, relative);
         final type = await FileSystemEntity.type(targetPath, followLinks: false);
-        if (type == FileSystemEntityType.notFound) continue;
+        if (type == FileSystemEntityType.notFound) {
+          completed++;
+          onProgress?.call(completed, total);
+          continue;
+        }
         if (await _hasUnsafeAncestor(root.path, relative) ||
             type == FileSystemEntityType.link ||
             type == FileSystemEntityType.directory) {
