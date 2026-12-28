@@ -23,7 +23,10 @@ class LocalPythonExecutionService {
     'com.bulanramadhan.googlecolabmanager/local_python',
   );
 
-  Future<LocalPythonExecutionResult> runFile(File file) async {
+  Future<LocalPythonExecutionResult> runFile(
+    File file, {
+    required String projectRoot,
+  }) async {
     final extension = p.extension(file.path).toLowerCase();
     if (extension != '.py' && extension != '.ipynb') {
       throw const FormatException(
@@ -36,7 +39,7 @@ class LocalPythonExecutionService {
 
     final response = await _channel.invokeMethod<String>(
       'executeFile',
-      {'path': file.absolute.path},
+      {'path': file.absolute.path, 'projectRoot': projectRoot},
     );
     if (response == null || response.isEmpty) {
       throw const FormatException('The local Python runtime returned an empty response.');
