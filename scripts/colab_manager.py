@@ -42,18 +42,25 @@ def ensure_session():
 
 def remote_exec(script):
     command = ["colab", "exec", "-s", SESSION_NAME, "-f", str(script), "--timeout", "0"]
-    result = run(command, check=False, capture=True)
-    output = result.stdout or ""
-    if output:
-        print(output, end="" if output.endswith("\\n") else "\\n", flush=True)
+    info("[RUN] " + shlex.join(command))
+    process = subprocess.Popen(
+        command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=1
+    )
+    lines = []
+    if process.stdout is not None:
+        for line in process.stdout:
+            print(line, end="", flush=True)
+            lines.append(line)
+    return_code = process.wait()
+    output = "".join(lines)
     marker = "COLAB_MANAGER_REMOTE_EXIT_CODE="
     remote_codes = [
         line[len(marker):].strip()
         for line in output.splitlines()
         if line.startswith(marker)
     ]
-    if result.returncode:
-        raise subprocess.CalledProcessError(result.returncode, command, output=output)
+    if return_code:
+        raise subprocess.CalledProcessError(return_code, command, output=output)
     if remote_codes:
         try:
             remote_code = int(remote_codes[-1])
