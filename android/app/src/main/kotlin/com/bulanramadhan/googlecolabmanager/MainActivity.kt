@@ -13,25 +13,22 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
-import java.io.EOFException
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 
 class MainActivity : FlutterActivity() {
     private val authorizationChannel = "com.bulanramadhan.googlecolabmanager/google_authorization"
     private val localPythonChannel = "com.bulanramadhan.googlecolabmanager/local_python"
     private val localPythonExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
-    private lateinit var localPythonMethodChannel: MethodChannel
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, authorizationChannel)
             .setMethodCallHandler(::handleAuthorizationCall)
-        localPythonMethodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, localPythonChannel)
-        localPythonMethodChannel.setMethodCallHandler(::handleLocalPythonCall)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, localPythonChannel)
+            .setMethodCallHandler(::handleLocalPythonCall)
     }
+
 
     private fun handleLocalPythonCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
@@ -44,7 +41,6 @@ class MainActivity : FlutterActivity() {
                 }
                 localPythonExecutor.execute {
                     try {
-                        LocalPythonInput.setRequester { prompt -> requestInputFromFlutter(prompt) }
                         if (!Python.isStarted()) {
                             Python.start(AndroidPlatform(applicationContext))
                         }
@@ -61,8 +57,6 @@ class MainActivity : FlutterActivity() {
                                 null
                             )
                         }
-                    } finally {
-                        LocalPythonInput.setRequester(null)
                     }
                 }
             }
@@ -70,47 +64,7 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /**
-     * Called by Python's input() replacement on the Python worker thread.
-     * Flutter displays the prompt and returns the user's response asynchronously.
-     */
-    private fun requestInputFromFlutter(prompt: String): String {
-        val latch = CountDownLatch(1)
-        var answer: String? = null
-        var failure: String? = null
-
-        mainHandler.post {
-            localPythonMethodChannel.invokeMethod(
-                "requestInput",
-                mapOf("prompt" to prompt),
-                object : MethodChannel.Result {
-                    override fun success(value: Any?) {
-                        answer = value as? String
-                        latch.countDown()
-                    }
-
-                    override fun error(code: String, message: String?, details: Any?) {
-                        failure = message ?: code
-                        latch.countDown()
-                    }
-
-                    override fun notImplemented() {
-                        failure = "The app does not have an input dialog handler."
-                        latch.countDown()
-                    }
-                }
-            )
-        }
-
-        if (!latch.await(10, TimeUnit.MINUTES)) {
-            throw RuntimeException("Timed out waiting for input from the app.")
-        }
-        failure?.let { throw RuntimeException(it) }
-        return answer ?: throw EOFException("Input was cancelled by the user.")
-    }
-
     override fun onDestroy() {
-        LocalPythonInput.setRequester(null)
         localPythonExecutor.shutdownNow()
         super.onDestroy()
     }
@@ -134,6 +88,7 @@ class MainActivity : FlutterActivity() {
                     .authorize(request)
                     .addOnSuccessListener { authorization ->
                         if (authorization.hasResolution()) {
+                            // Never launch an account picker or consent UI during startup.
                             result.success(mapOf("status" to "interaction_required"))
                         } else {
                             val token = authorization.accessToken
