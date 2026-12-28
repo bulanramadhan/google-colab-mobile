@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,7 +6,6 @@ import '../../core/models/connected_account.dart';
 import '../../core/repositories/account_repository.dart';
 import '../../core/services/colab_api_client.dart';
 import '../../core/services/google_identity_service.dart';
-import '../../core/services/jupyter_execution_service.dart';
 
 class _AccountRuntime {
   const _AccountRuntime(this.account, this.runtime);
@@ -153,83 +150,6 @@ class _SessionsPageState extends State<SessionsPage> {
     }
   }
 
-  Future<String?> _requestDriveInput(String prompt) async {
-    final controller = TextEditingController();
-    final value = await Navigator.of(context).push<String>(
-      MaterialPageRoute<String>(
-        builder: (routeContext) => Scaffold(
-          appBar: AppBar(
-            title: const Text('Google Drive authorization'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(routeContext).pop(controller.text),
-                child: const Text('Submit'),
-              ),
-            ],
-          ),
-          body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                SelectableText(prompt),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: controller,
-                  autofocus: true,
-                  decoration: const InputDecoration(
-                    hintText: 'Paste authorization code if requested',
-                    border: OutlineInputBorder(),
-                  ),
-                  onSubmitted: (text) => Navigator.of(routeContext).pop(text),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    controller.dispose();
-    return value;
-  }
-
-  Future<bool> _mountDrive(ConnectedAccount account, ColabRuntime runtime) async {
-    final api = ColabApiClient(
-      accessTokenProvider: () => _identity.accessTokenForColab(
-        accountId: account.id,
-        activateIfNeeded: false,
-      ),
-    );
-    final execution = JupyterExecutionService(colabApi: api);
-    Directory? temp;
-    try {
-      temp = await Directory.systemTemp.createTemp('colab-drive-mount-');
-      final script = File('${temp.path}/mount_drive.py');
-      await script.writeAsString("""
-from pathlib import Path
-_drive_root = Path('/content/drive/MyDrive')
-if not _drive_root.is_dir():
-    from google.colab import drive
-    drive.mount('/content/drive')
-if not _drive_root.is_dir():
-    raise RuntimeError('Google Drive mount was not confirmed')
-print('DRIVE_MOUNTED')
-""");
-      final result = await execution.runFile(
-        runtime: runtime,
-        localPath: script.path,
-        onOutput: (_) {},
-        onInputRequest: _requestDriveInput,
-      );
-      return result.success;
-    } finally {
-      if (temp != null) {
-        try { await temp.delete(recursive: true); } catch (_) {}
-      }
-      execution.close();
-      api.close();
-    }
-  }
-
   Future<String?> _requestSessionName(String suggested) async {
     final controller = TextEditingController(text: suggested);
     final value = await Navigator.of(context).push<String>(
@@ -361,18 +281,15 @@ print('DRIVE_MOUNTED')
       if (mounted) {
         setState(() => _sessionNames[runtime.name] = sessionName);
       }
-      var driveMounted = false;
-      try {
-        driveMounted = await _mountDrive(account, runtime);
-      } catch (_) {
-        // Runtime creation remains successful even if Drive authorization is deferred.
-      }
+      // Do not launch the Drive mount flow from the session-creation stack.
+      // Drive authorization may request user input and push another route while
+      // the creation flow is unwinding; keep creation completion independent.
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(driveMounted
-                ? 'Session created for ${account.email}; Google Drive is mounted.'
-                : 'Session created for ${account.email}; Drive mount is pending. Open Drive to retry.'),
+            content: Text(
+              'Session created for ${account.email}. Open Files to connect Google Drive when needed.',
+            ),
           ),
         );
       }
