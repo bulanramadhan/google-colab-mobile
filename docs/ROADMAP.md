@@ -66,13 +66,13 @@
 
 ## Task script sources
 
-- [x] Add scripts directly in the built-in editor as Python (.py) or Bash (.sh)
-- [x] Upload Python or Bash scripts from Android device storage
+- [x] Add Python (.py) and Jupyter Notebook (.ipynb) files to Projects
+- [x] Upload/import only supported Python and notebook files; Shell scripts are not executable
 - [x] Import scripts by browsing public GitHub repositories
 - [x] Support private GitHub repositories with a user-supplied Personal Access Token
 - [x] Store imported scripts in app-private storage and create normal runnable task records
 - [x] Keep GitHub credentials transient; do not persist the supplied token
-- [ ] Verify manual editor, Android upload, public GitHub import, and private GitHub import on device
+- [ ] Verify Android upload and public/private GitHub import on device
 
 ## Milestone 4 — Quality and release
 - [ ] Local persistence migration tests
@@ -138,3 +138,18 @@
 - [x] Add mocked GitHub Pull tests for remote updates/deletions, local edits, local deletions, and conflict preservation
 - [ ] Add unit tests for project persistence, path safety, clone behavior, and editor saves
 - [ ] Run Flutter analyze/tests and verify the Projects workflow on Android
+
+
+### Dual execution for Projects
+
+- [x] Bundle an on-device Python 3.13 interpreter with Chaquopy for Android ARM64
+- [x] Add native Flutter-to-Python execution bridge with background execution thread
+- [x] Execute project .py files locally with project-root working directory and local imports
+- [x] Execute .ipynb code cells locally in order while skipping Markdown cells
+- [x] Add a per-file execution choice for Run Locally or Run on Colab
+- [x] Keep the existing Colab Jupyter execution path available
+- [ ] Run Flutter analyze/tests and Android Gradle build with the embedded Python runtime
+- [ ] Verify local .py execution, project-relative file access, notebook cell order, and error output on a physical ARM64 device
+- [ ] Verify Colab execution still works from the Projects file chooser
+- [ ] Add optional, ABI-compatible dependency packaging and a managed local Python package catalog
+- [ ] Add interactive stdin, execution cancellation, and streaming output for local Python
