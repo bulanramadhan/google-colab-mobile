@@ -629,6 +629,30 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
         );
       } else {
         await widget.files.createProjectFile(widget.project.rootPath, relative);
+        if (p.extension(name).toLowerCase() == '.ipynb') {
+          final notebook = File(p.join(widget.project.rootPath, relative));
+          await notebook.writeAsString('''{
+  "cells": [
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": []
+    }
+  ],
+  "metadata": {
+    "kernelspec": {
+      "display_name": "Python 3",
+      "language": "python",
+      "name": "python3"
+    }
+  },
+  "nbformat": 4,
+  "nbformat_minor": 5
+}
+''');
+        }
       }
       await _refresh();
     } catch (error) {
