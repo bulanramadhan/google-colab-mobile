@@ -124,6 +124,7 @@ The former Tasks navigation entry is now Projects. Projects are stored locally i
 - Create, rename, open, and delete projects.
 - Each project has its own nested file and folder tree.
 - Create, rename, edit, and delete files and folders inside a project.
+- Import multiple files at once from Android device storage into the currently open project folder. Existing filenames are never overwritten; duplicate-name files are skipped and summarized.
 - Clone a GitHub repository into a project, including its tracked file tree and binary file contents. Public repositories can be cloned without a token; private repositories require a GitHub token supplied for that operation.
 - Open text files in the built-in monospace source editor and save changes directly to the project file.
 - Execute .py and .ipynb files either locally on Android using the embedded Chaquopy Python 3.13 runtime, or remotely on an active Colab runtime. Both modes execute directly from the project workspace and use its root as the working directory.
