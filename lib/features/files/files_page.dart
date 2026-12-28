@@ -441,12 +441,14 @@ print('DRIVE_MOUNTED')
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
               sliver: SliverList.list(children: [
+                Row(children: [
                   Expanded(child: Text('Device storage', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
                   if (_localPath != null) ...[
                     IconButton(tooltip: 'Create folder', onPressed: _createLocalFolder, icon: const Icon(Icons.create_new_folder_outlined)),
                     IconButton(tooltip: 'Paste copied file', onPressed: DriveFileClipboard.hasFile ? _pasteLocal : null, icon: const Icon(Icons.content_paste_rounded)),
                   ],
                   FilledButton.tonalIcon(onPressed: _chooseLocalFolder, icon: const Icon(Icons.folder_open_rounded), label: Text(_localPath == null ? 'Open' : 'Change')),
+                ]),
                 ]),
                 if (_localPath != null) ...[
                   Row(children: [
