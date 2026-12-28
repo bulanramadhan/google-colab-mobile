@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/services/local_python_execution_service.dart';
@@ -20,6 +21,9 @@ class LocalExecutionPage extends StatefulWidget {
 }
 
 class _LocalExecutionPageState extends State<LocalExecutionPage> {
+  static const MethodChannel _inputChannel = MethodChannel(
+    'com.bulanramadhan.googlecolabmanager/local_python',
+  );
   final _execution = LocalPythonExecutionService();
   bool _running = false;
   bool _hasRun = false;
@@ -29,9 +33,65 @@ class _LocalExecutionPageState extends State<LocalExecutionPage> {
   @override
   void initState() {
     super.initState();
+    _inputChannel.setMethodCallHandler(_handleNativeCall);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _run();
     });
+  }
+
+  Future<dynamic> _handleNativeCall(MethodCall call) async {
+    if (call.method == 'requestInput') {
+      final arguments = call.arguments;
+      final prompt = arguments is Map
+          ? arguments['prompt']?.toString() ?? ''
+          : '';
+      return _requestInput(prompt);
+    }
+    throw MissingPluginException('Unknown local Python callback: ${call.method}');
+  }
+
+  Future<String?> _requestInput(String prompt) async {
+    if (!mounted) return null;
+    final controller = TextEditingController();
+    try {
+      return await showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Python input required'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (prompt.isNotEmpty) SelectableText(prompt),
+              if (prompt.isNotEmpty) const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (value) => Navigator.pop(dialogContext, value),
+                decoration: const InputDecoration(
+                  labelText: 'Your response',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel execution'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, controller.text),
+              child: const Text('Submit'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      controller.dispose();
+    }
   }
 
   Future<void> _run() async {
@@ -50,6 +110,12 @@ class _LocalExecutionPageState extends State<LocalExecutionPage> {
     } finally {
       if (mounted) setState(() => _running = false);
     }
+  }
+
+  @override
+  void dispose() {
+    _inputChannel.setMethodCallHandler(null);
+    super.dispose();
   }
 
   @override
