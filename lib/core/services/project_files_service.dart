@@ -364,6 +364,13 @@ class ProjectFilesService {
 
         final exists = type == FileSystemEntityType.file;
         final localSha = exists ? _gitBlobSha(await File(targetPath).readAsBytes()) : null;
+        if (exists && localSha == remoteSha) {
+          // A previous conflict may already have been resolved by keeping the remote version.
+          nextManifest[relative] = remoteSha;
+          completed++;
+          onProgress?.call(completed, total);
+          continue;
+        }
         final localDirty = baseSha != null && (!exists || localSha != baseSha) ||
             exists && baseSha == null;
         final remoteChanged = baseSha == null || remoteSha != baseSha;
