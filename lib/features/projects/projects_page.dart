@@ -636,25 +636,104 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
     }
   }
 
+  bool _isRunnable(File file) {
+    final extension = p.extension(file.path).toLowerCase();
+    return extension == '.py' || extension == '.sh';
+  }
+
+  Future<void> _editEntry(File file) async {
+    try {
+      final length = await file.length();
+      if (length > 2 * 1024 * 1024) {
+        throw const FormatException('Files larger than 2 MB cannot be opened in the built-in text editor.');
+      }
+      await file.readAsString();
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProjectEditorPage(file: file)));
+      await _refresh();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Cannot open this file as text: $error')));
+    }
+  }
+
+  Future<void> _runEntry(File file) async {
+    if (!_isRunnable(file)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Only Python (.py) and shell (.sh) files can run on Colab.')),
+        );
+      }
+      return;
+    }
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => TasksPage(initialScriptFile: file),
+    ));
+  }
+
   Future<void> _openEntry(FileSystemEntity entity) async {
     if (entity is Directory) {
       setState(() => _directory = _relative(entity));
       await _refresh();
-      return;
-    }
-    if (entity is File) {
-      try {
-        final length = await entity.length();
-        if (length > 2 * 1024 * 1024) {
-          throw const FormatException('Files larger than 2 MB cannot be opened in the built-in text editor.');
-        }
-        await entity.readAsString();
-        if (!mounted) return;
-        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProjectEditorPage(file: entity)));
-        await _refresh();
-      } catch (error) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Cannot open this file as text: $error')));
+    } else if (entity is File) {
+      if (_isRunnable(entity)) {
+        await _runEntry(entity);
+      } else {
+        await _editEntry(entity);
       }
+    }
+  }
+
+  Future<void> _showEntryActions(FileSystemEntity entity) async {
+    final isFolder = entity is Directory;
+    final file = entity is File ? entity : null;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Icon(isFolder ? Icons.folder_rounded : Icons.insert_drive_file_outlined),
+              title: Text(p.basename(entity.path), maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text(isFolder ? 'Folder' : (file != null && _isRunnable(file) ? 'Runnable script' : 'File')),
+            ),
+            if (file != null && _isRunnable(file))
+              ListTile(
+                leading: const Icon(Icons.play_arrow_rounded),
+                title: const Text('Execute on Colab'),
+                onTap: () => Navigator.pop(sheetContext, 'run'),
+              ),
+            if (file != null)
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: const Text('Edit'),
+                onTap: () => Navigator.pop(sheetContext, 'edit'),
+              ),
+            ListTile(
+              leading: const Icon(Icons.drive_file_rename_outline),
+              title: const Text('Rename'),
+              onTap: () => Navigator.pop(sheetContext, 'rename'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: Colors.red),
+              title: const Text('Delete'),
+              onTap: () => Navigator.pop(sheetContext, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'run':
+        if (file != null) await _runEntry(file);
+      case 'edit':
+        if (file != null) await _editEntry(file);
+      case 'rename':
+        await _rename(entity);
+      case 'delete':
+        await _delete(entity);
     }
   }
 
@@ -791,17 +870,19 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
                         itemBuilder: (context, index) {
                           final entity = _entries[index];
                           final folder = entity is Directory;
+                          final runnable = entity is File && _isRunnable(entity);
                           return ListTile(
-                            leading: Icon(folder ? Icons.folder_rounded : Icons.insert_drive_file_outlined),
+                            leading: Icon(folder ? Icons.folder_rounded : runnable ? Icons.play_circle_outline_rounded : Icons.insert_drive_file_outlined),
                             title: Text(p.basename(entity.path), maxLines: 1, overflow: TextOverflow.ellipsis),
-                            subtitle: folder ? const Text('Folder') : Text(p.extension(entity.path).isEmpty ? 'File' : p.extension(entity.path).substring(1).toUpperCase()),
+                            subtitle: folder
+                                ? const Text('Folder')
+                                : Text(runnable ? '${p.extension(entity.path).substring(1).toUpperCase()} · Tap to execute' : (p.extension(entity.path).isEmpty ? 'File · Tap to edit' : '${p.extension(entity.path).substring(1).toUpperCase()} · Tap to edit')),
                             onTap: () => _openEntry(entity),
-                            trailing: PopupMenuButton<String>(
-                              onSelected: (value) => value == 'rename' ? _rename(entity) : _delete(entity),
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(value: 'rename', child: Text('Rename')),
-                                PopupMenuItem(value: 'delete', child: Text('Delete')),
-                              ],
+                            onLongPress: () => _showEntryActions(entity),
+                            trailing: IconButton(
+                              tooltip: 'More actions',
+                              icon: const Icon(Icons.more_vert),
+                              onPressed: () => _showEntryActions(entity),
                             ),
                           );
                         },
