@@ -130,7 +130,9 @@
 - [x] Add create, rename, and delete operations for project files and folders
 - [x] Add complete tracked-file GitHub repository import with binary blob support and progress reporting
 - [x] Add built-in monospace source editor with save and unsaved-change protection
-- [ ] Add syntax highlighting and language-aware editor features
+- [x] Add extension-aware syntax highlighting for Dart, Python, JavaScript/TypeScript, Java/Kotlin, Bash, JSON, YAML, SQL, HTML/XML, CSS, and Markdown
+- [x] Add editor find/replace, go-to-line, adjustable font size, automatic indentation, bracket pairing, and synchronized line-number gutter
+- [x] Add unit tests for editor language detection
 - [ ] Add project-level GitHub Pull workflow only (remote-to-local updates, with local-change/conflict protection); Commit and Push are out of scope
 - [ ] Optimize cloning for very large repositories and GitHub API rate limits
 - [ ] Add unit tests for project persistence, path safety, clone behavior, and editor saves
