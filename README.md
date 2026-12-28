@@ -29,7 +29,7 @@ The native bridge also clears an individual rejected token from Google's cache a
 ## Requirements
 
 - Flutter 3.32 or newer (Dart 3.8+).
-- Android SDK and Java 17.
+- Android 7.0 (API 24) or newer, required by Google Play services Auth 22.0.0; Android SDK and Java 17.
 - Google Cloud project with the Colab API enabled.
 - Android OAuth client registration and a Web application OAuth client ID.
 
