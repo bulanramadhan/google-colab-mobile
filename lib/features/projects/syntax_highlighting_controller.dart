@@ -64,7 +64,7 @@ class SyntaxHighlightingController extends TextEditingController {
     final pattern = RegExp(
       r'//[^\n]*|/\*[\s\S]*?\*/|#[^\n]*|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|\x60(?:\\.|[^\x60\\])*\x60|<\/?[A-Za-z][^>]*>|' +
           keywordPattern +
-          r'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*(?=\s*\()',
+          r'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*(?=\s*\()|(?:==|!=|<=|>=|=>|->|\+\+|--|&&|\|\||[+*/%=<>!&|^~-])',
       multiLine: true,
     );
 
