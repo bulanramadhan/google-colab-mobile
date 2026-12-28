@@ -125,13 +125,16 @@ class ProjectFilesService {
       description: 'GitHub branch lookup',
     );
     final commitSha = commitData['sha'] as String?;
-    if (commitSha == null || commitSha.isEmpty) {
-      throw const FormatException('GitHub did not return a commit SHA for this branch.');
+    final commitObject = commitData['commit'] as Map<String, dynamic>?;
+    final treeObject = commitObject?['tree'] as Map<String, dynamic>?;
+    final treeSha = treeObject?['sha'] as String?;
+    if (commitSha == null || commitSha.isEmpty || treeSha == null || treeSha.isEmpty) {
+      throw const FormatException('GitHub did not return commit and tree identifiers for this branch.');
     }
     final treeData = await _getJson(
       Uri.https(
         'api.github.com',
-        '/repos/' + parsed.owner + '/' + parsed.repository + '/git/trees/' + commitSha,
+        '/repos/' + parsed.owner + '/' + parsed.repository + '/git/trees/' + treeSha,
         {'recursive': '1'},
       ),
       headers,
