@@ -96,7 +96,7 @@ Task execution uses a Jupyter kernel created on the selected runtime. Python and
 - Commit and Push workflows are intentionally not part of this application.
 - A per-project `project_sync_files` table stores the Git blob SHA baseline for each tracked path, and `projects.last_synced_commit` stores the last fetched commit. Pull compares local Git blob hashes with that baseline before applying remote changes.
 - Pull stages downloaded blobs before modifying the working tree. Clean remote updates are applied, clean remote deletions are removed, local-only edits are preserved, and simultaneous local/remote changes or unsafe path collisions are reported as conflicts. Conflicted paths retain their previous baseline so a later Pull cannot silently overwrite them.
-- Projects created before sync baselines were introduced have no trustworthy per-file baseline; their existing files are conservatively preserved and reported as conflicts on the first Pull.
+- Projects created before sync baselines were introduced have no trustworthy per-file baseline; files that differ from the remote copy are conservatively preserved and reported as conflicts on the first Pull, while files already matching remote are adopted as the baseline.
 - Private repository credentials must be transient, scoped to the request, and never persisted in project metadata or logs.
 
 
