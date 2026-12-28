@@ -295,8 +295,8 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
               tooltip: 'Editor settings',
               onSelected: (value) {
                 setState(() {
-                  if (value == 'smaller') _fontSize = (_fontSize - 1).clamp(10, 24);
-                  if (value == 'larger') _fontSize = (_fontSize + 1).clamp(10, 24);
+                  if (value == 'smaller') _fontSize = (_fontSize - 1).clamp(10, 24).toDouble();
+                  if (value == 'larger') _fontSize = (_fontSize + 1).clamp(10, 24).toDouble();
                   if (value == 'gutter') _showLineNumbers = !_showLineNumbers;
                 });
               },
