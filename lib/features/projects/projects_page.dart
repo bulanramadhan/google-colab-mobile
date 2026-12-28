@@ -683,7 +683,11 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
 
   Future<void> _runEntry(File file, {String? selectedMode}) async {
     if (!_isRunnable(file)) {
-      _message('Only Python (.py) and Jupyter Notebook (.ipynb) files are executable.');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Only Python (.py) and Jupyter Notebook (.ipynb) files are executable.'),
+        ),
+      );
       return;
     }
     final mode = selectedMode ?? await showModalBottomSheet<String>(
