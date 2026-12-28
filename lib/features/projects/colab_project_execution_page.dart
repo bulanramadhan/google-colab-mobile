@@ -9,6 +9,7 @@ import '../../core/repositories/account_repository.dart';
 import '../../core/services/colab_api_client.dart';
 import '../../core/services/google_identity_service.dart';
 import '../../core/services/jupyter_execution_service.dart';
+import 'python_input_dialog.dart';
 
 class _ProjectColabRuntime {
   const _ProjectColabRuntime({required this.account, required this.runtime});
@@ -110,36 +111,13 @@ class _ColabProjectExecutionPageState extends State<ColabProjectExecutionPage> {
     return null;
   }
 
-  Future<String?> _requestInput(String prompt) async {
-    final controller = TextEditingController();
-    try {
-      return await showDialog<String>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Colab input required'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SelectableText(prompt),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                autofocus: true,
-                onSubmitted: (value) => Navigator.pop(dialogContext, value),
-                decoration: const InputDecoration(labelText: 'Input'),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: const Text('Submit')),
-          ],
-        ),
-      );
-    } finally {
-      controller.dispose();
-    }
+  Future<String?> _requestInput(String prompt) {
+    if (!mounted) return Future.value(null);
+    return showPythonInputDialog(
+      context,
+      title: 'Colab input required',
+      prompt: prompt,
+    );
   }
 
   Future<void> _run() async {
