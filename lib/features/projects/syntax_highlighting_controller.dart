@@ -29,6 +29,7 @@ class SyntaxHighlightingController extends TextEditingController {
 
   String get language {
     final name = (fileName ?? '').toLowerCase();
+    if (name == 'dockerfile' || name == 'makefile' || name == '.env') return 'bash';
     final extension = name.contains('.') ? name.split('.').last : '';
     const map = {
       'dart': 'dart', 'py': 'python', 'pyw': 'python',
