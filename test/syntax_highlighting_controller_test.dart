@@ -16,6 +16,12 @@ void main() {
     expect(controller.language, 'yaml');
     controller.fileName = 'README.md';
     expect(controller.language, 'markdown');
+    controller.fileName = 'lib.rs';
+    expect(controller.language, 'rust');
+    controller.fileName = 'main.cpp';
+    expect(controller.language, 'cpp');
+    controller.fileName = 'go.mod';
+    expect(controller.language, 'go');
   });
 
   test('falls back to plain text for unknown file extensions', () {
