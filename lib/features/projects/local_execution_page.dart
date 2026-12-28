@@ -6,9 +6,14 @@ import 'package:path/path.dart' as p;
 import '../../core/services/local_python_execution_service.dart';
 
 class LocalExecutionPage extends StatefulWidget {
-  const LocalExecutionPage({super.key, required this.file});
+  const LocalExecutionPage({
+    super.key,
+    required this.file,
+    required this.projectRoot,
+  });
 
   final File file;
+  final String projectRoot;
 
   @override
   State<LocalExecutionPage> createState() => _LocalExecutionPageState();
@@ -38,7 +43,7 @@ class _LocalExecutionPageState extends State<LocalExecutionPage> {
       _error = null;
     });
     try {
-      final result = await _execution.runFile(widget.file);
+      final result = await _execution.runFile(widget.file, projectRoot: widget.projectRoot);
       if (mounted) setState(() => _result = result);
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
