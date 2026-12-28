@@ -66,12 +66,9 @@ class _SessionsPageState extends State<SessionsPage> {
       _accountErrors.clear();
 
       for (final account in accounts) {
-        if (!_identity.hasCachedAccount(account.id)) {
-          _accountErrors[account.id] =
-              'Sesi tidak dapat diperiksa karena akses Google untuk akun ini belum tersedia. Tidak ada pemilihan akun otomatis.';
-          continue;
-        }
         try {
+          // The Android AuthorizationClient restores/renews access for this
+          // exact saved email. No in-memory GoogleSignInAccount is required.
           final runtimes = await _api.listRuntimes(accountId: account.id);
           all.addAll(runtimes.map((runtime) => _AccountRuntime(account, runtime)));
         } catch (error) {
@@ -180,7 +177,6 @@ class _SessionsPageState extends State<SessionsPage> {
 
     setState(() { _creating = true; _error = null; });
     try {
-      await _identity.activateAccount(account.id);
       await _identity.authorizeColab(accountId: account.id);
       await _refresh();
       final specs = await _api.listRuntimeSpecs(accountId: account.id);
