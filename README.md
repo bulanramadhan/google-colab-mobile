@@ -44,35 +44,52 @@ Configured Google Cloud project: `fourth-fact-515800-c7`.
 
 The Web client ID can be overridden for another Google Cloud project using `GOOGLE_SERVER_CLIENT_ID`. For Android Google Sign-In, the Android OAuth client must match both package name `com.bulanramadhan.googlecolabmanager` and the SHA-1 printed during the build. If account selection returns `GoogleSignInExceptionCode.canceled` immediately after choosing an account, verify this Android client registration and confirm the Web client ID belongs to the same Google Cloud project. The plugin may report configuration errors as cancellation. Do not register the Web client ID as an Android client or vice versa.
 
-## Build from Termux using Google Colab
+## Direct Python execution from Termux
 
-Termux is only the launcher. The Flutter/Java/Android SDK setup and APK build must run inside a Google Colab Linux runtime.
+Termux is the Python client only. It authenticates once with Google OAuth, then talks directly to the Colab REST API and the selected runtime's Jupyter WebSocket. It does **not** open a Colab notebook and does not use the Colab CLI, `colab exec`, shell wrappers, or GitHub Actions.
 
-From Termux, after pulling the latest branch, run:
-
-```bash
-python3 scripts/open_colab.py
-```
-
-The launcher opens `notebooks/colab_android_build.ipynb` in Google Colab. In the notebook, connect to a runtime and run the cells from top to bottom. The first cell mounts Google Drive; approve the Drive authorization prompt. The following cells clone/update this branch, provision the toolchain, and build the debug APK. The APK and checksum are backed up to `MyDrive/colab-projects/google-colab-mobile/builds/`.
-
-To print the notebook URL without opening a browser:
+### 1. Install the Python client dependencies in Termux
 
 ```bash
-python3 scripts/open_colab.py --print-url
+pkg update
+pkg install python
+python -m pip install --upgrade pip
+python -m pip install -r requirements-colab-remote.txt
 ```
 
-Do not run `setup_colab_android.py` or `build_android.py` directly in Termux. They are Colab/Linux runtime scripts. The setup script provisions Flutter 3.32.8, Java 17, Android command-line tools, Android platform 35, build-tools 35.0.0, and NDK 27.0.12077973. It is safe to rerun and reuses tools already present. No Colab Manager CLI/wrapper or GitHub Actions is required.
+### 2. Create a Desktop OAuth client once
 
-For an alternative OAuth project, set the public Web client ID explicitly:
+In the configured Google Cloud project (`fourth-fact-515800-c7`):
 
-```python
-import os
-os.environ['GOOGLE_SERVER_CLIENT_ID'] = 'YOUR_WEB_CLIENT_ID'
-!python3 scripts/build_android.py debug
+1. Keep the Colab API enabled and the OAuth consent screen configured for the Google account you will use.
+2. Create an OAuth Client ID with application type **Desktop app**. This is separate from the Android and Web clients used by the Flutter app.
+3. Download its JSON file and place it in Termux at:
+   `~/.config/google-colab-manager/client_secret.json`
+
+You may use another path by setting `GCM_OAUTH_CLIENT_FILE`. Do not commit this JSON file. The Python client requests only the Colab scope `https://www.googleapis.com/auth/colaboratory`.
+
+### 3. Authenticate once
+
+```bash
+python3 scripts/colab_remote.py login
 ```
 
-A signed release build additionally requires a private upload keystore and `android/key.properties`. Copy `android/key.properties.example` to that local file and fill in the keystore path and passwords. Both the properties file and keystore are ignored by Git; never commit signing credentials. Register the release signing SHA-1 in Google Cloud before testing release sign-in.
+A browser opens for Google consent and redirects back to the local Termux callback. The refresh token is stored in `~/.config/google-colab-manager/token.json` with owner-only permissions. Do not share or commit it. If the OAuth consent screen remains in Testing mode, Google may expire refresh tokens after seven days; publish the consent configuration or repeat login when Google requires it.
+
+### 4. Run remote tasks from Termux
+
+Select/create a runtime in the Colab app first, then:
+
+```bash
+python3 scripts/colab_remote.py status
+python3 scripts/colab_remote.py run scripts/setup_colab_android.py
+python3 scripts/colab_remote.py mount-drive
+python3 scripts/colab_remote.py build debug
+```
+
+Run any local Python file remotely with `run path/to/task.py`, or execute a short statement with `exec "print('hello from Colab')"`. Use `--runtime RESOURCE_NAME` before the subcommand to target a particular runtime. Runtime execution and APK building happen on Colab's Linux VM; Termux does not install Flutter, Java, or the Android SDK locally.
+
+The build command clones/updates this branch in `/content/google-colab-mobile`, provisions the runtime toolchain, and runs the existing Python build pipeline. Google Drive must be mounted before the build so APKs and signing artifacts can be backed up. The first Drive mount may ask for authorization inside the runtime; this step is distinct from the one-time OAuth login.
 
 ## Build locally
 
