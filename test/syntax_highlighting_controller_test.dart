@@ -22,6 +22,10 @@ void main() {
     expect(controller.language, 'cpp');
     controller.fileName = 'go.mod';
     expect(controller.language, 'go');
+    controller.fileName = 'Dockerfile';
+    expect(controller.language, 'bash');
+    controller.fileName = '.env';
+    expect(controller.language, 'bash');
   });
 
   test('falls back to plain text for unknown file extensions', () {
