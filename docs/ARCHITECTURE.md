@@ -56,3 +56,16 @@ Task execution uses a Jupyter kernel created on the selected runtime. Python and
 - Explicit account selection for every remote operation.
 - Confirm destructive actions such as stopping a runtime or deleting an account.
 - Do not persist Colab runtime proxy tokens longer than needed; they expire and must be refreshed.
+
+
+## Multi-account sessions and Drive manager
+
+- The Accounts screen is management-only: add, authorize, inspect, and remove connected accounts. It does not select a globally active account.
+- Sessions queries Colab runtimes independently for each connected Google identity and labels every runtime with its owner. Account selection is presented only in the New Session flow.
+- Colab API requests accept an account-scoped token provider. Runtime list, create, poll, and delete requests must use the same account identity.
+- Drive sources are discovered by enumerating runtimes for every connected account. Each runtime exposes its own `/content/drive/MyDrive` mount.
+- Adding an account requests Colab authorization and checks/mounts Drive on that account's existing runtimes. Newly created runtimes also attempt an automatic Drive mount.
+- The app must not silently create a Colab runtime just to mount Drive; creating compute may consume account quota. If no runtime exists, Drive mounting is deferred until the user creates one.
+- The Files screen combines account/runtime Drive sources with a user-selected Android device folder. File copy uses an in-memory clipboard so a file can be pasted between open Drive sources and the selected device folder. OAuth and runtime proxy tokens are never stored in that clipboard.
+- Google Sign-In account objects are process-scoped SDK handles. After an app restart the SDK may restore only one identity; other saved account metadata remains visible, but that account's cloud data cannot be queried until its identity is reactivated through the supported Google account chooser. Do not persist OAuth tokens to bypass this SDK lifecycle.
+- Current file clipboard transfers are file-based and memory-backed; large files are limited by the Colab Contents upload limit. Directory copy across locations and background/streaming transfers remain future work.
