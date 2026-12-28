@@ -253,6 +253,7 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
       return '  $line';
     }).join('\n');
     final delta = transformed.length - block.length;
+    if (delta == 0) return;
     _controller.value = _controller.value.copyWith(
       text: source.replaceRange(start, end, transformed),
       selection: TextSelection(
@@ -478,6 +479,44 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
                           ],
                         ),
                       ),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              tooltip: 'Comment / uncomment',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: _toggleComment,
+                              icon: const Icon(Icons.comment_outlined),
+                            ),
+                            IconButton(
+                              tooltip: 'Outdent selection',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => _indentSelection(outdent: true),
+                              icon: const Icon(Icons.format_indent_decrease),
+                            ),
+                            IconButton(
+                              tooltip: 'Indent selection',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => _indentSelection(outdent: false),
+                              icon: const Icon(Icons.format_indent_increase),
+                            ),
+                            IconButton(
+                              tooltip: 'Duplicate line',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: _duplicateLine,
+                              icon: const Icon(Icons.content_copy_rounded),
+                            ),
+                            IconButton(
+                              tooltip: 'Delete line',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: _deleteLine,
+                              icon: const Icon(Icons.delete_outline_rounded),
+                            ),
+                          ],
+                        ),
+                      ),
                       Expanded(
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -535,6 +574,26 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
                                   contentPadding: EdgeInsets.fromLTRB(12, 12, 16, 24),
                                 ),
                                 ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        color: Theme.of(context).colorScheme.surfaceContainer,
+                        child: Row(
+                          children: [
+                            Text(
+                              'Ln ${_cursorPosition.line}, Col ${_cursorPosition.column}',
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(fontFamily: 'monospace'),
+                            ),
+                            const Spacer(),
+                            Text(
+                              _dirty ? 'Modified' : 'Saved',
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                color: _dirty ? Theme.of(context).colorScheme.tertiary : Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
                             ),
                           ],
