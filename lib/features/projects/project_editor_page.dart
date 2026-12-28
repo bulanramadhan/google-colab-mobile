@@ -540,9 +540,10 @@ class _ProjectEditorPageState extends State<ProjectEditorPage> {
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, result) async {
-        if (!didPop && await _confirmLeave()) {
-          if (!mounted) return;
-          Navigator.of(context).pop();
+        if (didPop) return;
+        final navigator = Navigator.of(context);
+        if (await _confirmLeave() && mounted) {
+          navigator.pop();
         }
       },
       child: Scaffold(
