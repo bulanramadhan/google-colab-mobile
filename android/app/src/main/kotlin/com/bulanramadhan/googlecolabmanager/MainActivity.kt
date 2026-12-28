@@ -3,7 +3,7 @@ package com.bulanramadhan.googlecolabmanager
 import android.accounts.Account
 import android.os.Handler
 import android.os.Looper
-import com.chaquo.python.AndroidPlatform
+import com.chaquo.python.android.AndroidPlatform
 import com.chaquo.python.Python
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
