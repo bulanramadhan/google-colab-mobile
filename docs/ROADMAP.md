@@ -61,6 +61,16 @@
 - [x] Idempotent Drive mount flow and interactive Jupyter stdin prompt handling
 - [x] Configurable auto-mount check before every remote task
 
+## Task script sources
+
+- [x] Add scripts directly in the built-in editor as Python (.py) or Bash (.sh)
+- [x] Upload Python or Bash scripts from Android device storage
+- [x] Import scripts by browsing public GitHub repositories
+- [x] Support private GitHub repositories with a user-supplied Personal Access Token
+- [x] Store imported scripts in app-private storage and create normal runnable task records
+- [x] Keep GitHub credentials transient; do not persist the supplied token
+- [ ] Verify manual editor, Android upload, public GitHub import, and private GitHub import on device
+
 ## Milestone 4 — Quality and release
 - [ ] Local persistence migration tests
 - [x] API and remote Drive service unit tests with mocked HTTP
