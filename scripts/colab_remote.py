@@ -155,7 +155,7 @@ def execute(source: str, runtime_name: str | None = None):
                        "msg_type": "execute_request", "version": "5.3"},
             "parent_header": {}, "metadata": {},
             "content": {"code": source, "silent": False, "store_history": False,
-                        "user_expressions": {}, "allow_stdin": False, "stop_on_error": True},
+                        "user_expressions": {}, "allow_stdin": True, "stop_on_error": True},
             "channel": "shell", "buffers": [],
         }
         ws.send(json.dumps(message))
@@ -187,6 +187,21 @@ def execute(source: str, runtime_name: str | None = None):
                     say(text)
             elif kind == "error":
                 say("\n[REMOTE ERROR] " + "\n".join(content.get("traceback", [])))
+            elif kind == "input_request":
+                prompt = content.get("prompt", "")
+                if prompt:
+                    say(prompt)
+                try:
+                    answer = input()
+                except EOFError:
+                    answer = ""
+                reply = {
+                    "header": {"msg_id": uuid.uuid4().hex, "username": "termux",
+                               "session": session, "msg_type": "input_reply", "version": "5.3"},
+                    "parent_header": packet.get("header", {}), "metadata": {},
+                    "content": {"value": answer}, "channel": "stdin", "buffers": [],
+                }
+                ws.send(json.dumps(reply))
             elif kind == "status" and content.get("execution_state") == "idle":
                 idle = True
                 break
