@@ -423,8 +423,7 @@ class ProjectFilesService {
           continue;
         }
         if (await _hasUnsafeAncestor(root.path, relative) ||
-            type == FileSystemEntityType.link ||
-            type == FileSystemEntityType.directory) {
+            (type != FileSystemEntityType.notFound && type != FileSystemEntityType.file)) {
           conflicts.add(relative);
           nextManifest[relative] = entry.value;
           completed++;
@@ -449,8 +448,7 @@ class ProjectFilesService {
         final type = await FileSystemEntity.type(targetPath, followLinks: false);
         final baseSha = baseFiles[relative];
         if (await _hasUnsafeAncestor(root.path, relative) ||
-            type == FileSystemEntityType.link ||
-            type == FileSystemEntityType.directory) {
+            (type != FileSystemEntityType.notFound && type != FileSystemEntityType.file)) {
           conflicts.add(relative);
           if (baseSha != null) nextManifest[relative] = baseSha;
           updated.remove(relative);
