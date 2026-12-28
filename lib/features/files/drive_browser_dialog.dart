@@ -20,10 +20,14 @@ class DriveBrowserDialog extends StatefulWidget {
     super.key,
     required this.runtime,
     required this.colabApi,
+    this.rootPath = 'content/drive/MyDrive',
+    this.title = 'Google Drive',
   });
 
   final ColabRuntime runtime;
   final ColabApiClient colabApi;
+  final String rootPath;
+  final String title;
 
   @override
   State<DriveBrowserDialog> createState() => _DriveBrowserDialogState();
@@ -31,8 +35,8 @@ class DriveBrowserDialog extends StatefulWidget {
 
 class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
   late final ColabFilesService _files;
-  static const _root = 'content/drive/MyDrive';
-  String _path = _root;
+  String get _root => widget.rootPath;
+  late String _path;
   List<ColabFileEntry> _entries = const [];
   bool _loading = true;
   bool _uploading = false;
@@ -42,6 +46,7 @@ class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
   void initState() {
     super.initState();
     _files = ColabFilesService(colabApi: widget.colabApi);
+    _path = _root;
     _load();
   }
 
@@ -293,7 +298,7 @@ class _DriveBrowserDialogState extends State<DriveBrowserDialog> {
             onPressed: () => Navigator.pop(context),
             icon: const Icon(Icons.close_rounded),
           ),
-          title: const Text('Google Drive'),
+          title: Text(widget.title),
           actions: [
             IconButton(
               tooltip: DriveFileClipboard.hasFile ? 'Paste copied file' : 'Clipboard is empty',
