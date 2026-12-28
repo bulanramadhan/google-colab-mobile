@@ -83,6 +83,23 @@ class _FilesPageState extends State<FilesPage> {
     }
   }
 
+  Future<void> _openColabLocal(_DriveSource source) async {
+    final api = _apiFor(source.account.id);
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (context) => DriveBrowserDialog(
+          runtime: source.runtime,
+          colabApi: api,
+          rootPath: 'content',
+          title: 'Colab Local · ${source.account.email}',
+        ),
+      );
+    } finally {
+      api.close();
+    }
+  }
+
   Future<String?> _requestDriveInput(String prompt) async {
     final controller = TextEditingController();
     final value = await showDialog<String>(
@@ -392,6 +409,38 @@ print('DRIVE_MOUNTED')
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
               sliver: SliverList.list(children: [
                 Row(children: [
+                  Expanded(child: Text('Colab Local', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+                  Text('${_sources.length} runtimes', style: Theme.of(context).textTheme.labelMedium),
+                ]),
+                const SizedBox(height: 8),
+                const Text('Browse each runtime’s local /content storage. This is separate from Google Drive and is usually temporary.'),
+              ]),
+            ),
+            if (_loading)
+              const SliverToBoxAdapter(child: LinearProgressIndicator()),
+            if (!_loading && _sources.isEmpty)
+              const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8), child: Text('No active Colab runtimes available. Create a session to access Colab Local.'))),
+            if (!_loading && _sources.isNotEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    for (final source in _sources)
+                      Card(
+                        child: ListTile(
+                          leading: const CircleAvatar(child: Icon(Icons.terminal_rounded)),
+                          title: Text(source.runtime.id),
+                          subtitle: Text('${source.account.email} · /content'),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () => _openColabLocal(source),
+                        ),
+                      ),
+                  ]),
+                ),
+              ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+              sliver: SliverList.list(children: [
                   Expanded(child: Text('Device storage', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
                   if (_localPath != null) ...[
                     IconButton(tooltip: 'Create folder', onPressed: _createLocalFolder, icon: const Icon(Icons.create_new_folder_outlined)),
