@@ -69,3 +69,20 @@
 - [x] Optional local release keystore configuration and ignored template
 - [ ] Configure a user-owned keystore and build signed APK
 - [ ] Release notes and merge release-ready branch into main
+
+
+## Multi-account and unified file manager update
+
+- [x] Remove global account selection controls from Accounts; keep account management only
+- [x] Query and display Colab runtimes grouped by connected Google account
+- [x] Choose the Google account only in the New Session flow
+- [x] Route runtime list/create/poll/stop calls through account-scoped OAuth token providers
+- [x] Attempt Drive mount for existing runtimes after adding an account
+- [x] Attempt Drive mount automatically after creating a new runtime
+- [x] Discover Drive sources across accounts and runtimes
+- [x] Add device-folder browsing, file copy, paste, and delete
+- [x] Add in-memory file copy/paste between Drive browser instances and the device folder
+- [ ] Verify multi-account session listing and automatic Drive mount on a physical Android device
+- [ ] Verify Android Storage Access Framework folder browsing across device manufacturers
+- [ ] Add recursive folder copy and background/streaming transfers for large files
+- [ ] Resolve Google Sign-In process-restart limitation for multiple saved identities using supported SDK behavior
