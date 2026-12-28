@@ -42,29 +42,49 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _refresh() async {
+    if (mounted) setState(() => _loading = true);
     try {
-      // Restore the Google SDK identity before checking Colab authorization.
-      // The SDK securely manages its own account session; SQLite stores only
-      // the non-secret account profile and must never contain OAuth tokens.
+      // Restore the Google SDK identity first, then check every saved account
+      // independently. A persisted account profile is not itself proof of
+      // connectivity, and the currently selected account must not hide other
+      // restored Colab access.
       await _identity.initialize();
       final accounts = await _accounts.listAccounts();
       final projects = await _projects.listProjects();
-      final token = _identity.currentUser == null
-          ? null
-          : await _identity.accessTokenForColab();
       var sessions = 0;
-      if (token != null) {
-        sessions = (await _api.listRuntimes()).length;
+      var connected = false;
+      String? connectionMessage;
+
+      for (final account in accounts) {
+        try {
+          final token = await _identity.accessTokenForColab(
+            accountId: account.id,
+            activateIfNeeded: false,
+          );
+          if (token == null) continue;
+          final runtimes = await _api.listRuntimes(accountId: account.id);
+          connected = true;
+          sessions += runtimes.length;
+        } catch (error) {
+          connectionMessage ??= error.toString();
+        }
+      }
+
+      if (!connected && connectionMessage == null) {
+        connectionMessage = accounts.isEmpty
+            ? 'Add a Google account to connect to Colab.'
+            : 'No saved Google account currently has a valid Colab authorization.';
+      } else if (connected) {
+        connectionMessage =
+            'Connected to the official Colab API. Runtime data is live.';
       }
       if (mounted) {
         setState(() {
           _accountCount = accounts.length;
           _sessionCount = sessions;
           _projectCount = projects.length;
-          _connected = token != null;
-          _connectionMessage = token == null
-              ? 'Connect a Google account and grant Colab permission to manage runtimes.'
-              : 'Connected to the official Colab API. Runtime data is live.';
+          _connected = connected;
+          _connectionMessage = connectionMessage;
           _loading = false;
         });
       }
