@@ -638,7 +638,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
 
   bool _isRunnable(File file) {
     final extension = p.extension(file.path).toLowerCase();
-    return extension == '.py' || extension == '.sh';
+    return extension == '.py' || extension == '.ipynb';
   }
 
   Future<void> _editEntry(File file) async {
@@ -660,7 +660,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
     if (!_isRunnable(file)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Only Python (.py) and shell (.sh) files can run on Colab.')),
+          const SnackBar(content: Text('Only Python (.py) and Jupyter Notebook (.ipynb) files can run on Colab.')),
         );
       }
       return;
