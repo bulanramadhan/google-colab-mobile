@@ -139,7 +139,9 @@ print('DRIVE_MOUNTED')
       if (!result.success) {
         throw const ColabApiException('Google Drive could not be mounted on this runtime.');
       }
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       await showDialog<void>(
         context: context,
         builder: (context) => DriveBrowserDialog(runtime: source.runtime, colabApi: api),
