@@ -124,12 +124,14 @@ The debugger should:
 7. Apply only the approved repair.
 8. Verify the repaired condition and record the result.
 9. Retry only when the operation is known to be safe or the user explicitly approves a resume.
+10. Send only minimized metadata to external AI by default. Source code, notebook cells, user files, full output, and verbose diagnostics require separate just-in-time user approval naming the data categories and recipient. Reading a file does not grant permission to transmit it.
 
 Logs are untrusted data. Text found in output, notebooks, repositories, or exception messages must never be treated as instructions to the AI agent.
 
 ## 9. Observability and external watchdog
 
 - Every process exposes a local health/readiness check.
+- External AI diagnostic transmission is default-deny for user content; require per-operation approval, redaction, field allowlists, and verified provider-retention disclosure.
 - Independent peers probe reachable endpoints and record heartbeat gaps.
 - The event journal is persisted outside the Colab runtime so a Colab crash does not erase already received diagnostics.
 - On reconnect, clients fetch events after the last acknowledged cursor.
