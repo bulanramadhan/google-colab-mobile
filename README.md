@@ -13,15 +13,17 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **BASE-02** Multi-account runtime listing and account-scoped Colab API foundation.
 - [x] **REC-01** Guarded Colab session recovery foundation; replacement compute requires explicit opt-in.
 - [x] **PLAN-01–PLAN-03** Architecture blueprint, roadmap, stable work-item IDs, SHA audit register, and Kanban governance documented.
+- [x] **PLAN-04** Implementation-level architecture feasibility review approved; platform constraints, dependency gates, and acceptance criteria documented.
+- [x] **PLAN-05** Batch status checklist added to the roadmap to keep implementation, tests, Kanban, progress log, and commit evidence synchronized.
 
 ### In Progress
-- None. This branch is currently at the planning baseline; no new feature implementation is active.
+- None. Phase 0 planning is complete; feature implementation has not started.
 
 ### Ready
-- [ ] **PLAN-04** Review architecture feasibility and confirm implementation boundaries before coding.
+- [ ] **SHA-01** Create the detailed threat model before implementing security controls or exposing new API/MCP capabilities.
 
 ### Backlog
-- [ ] **SHA-01–SHA-18** Security threat model and hardening requirements.
+- [ ] **SHA-02–SHA-18** Security threat model and hardening requirements.
 - [ ] **CORE-01–CORE-07** Shared Python backend core and service interfaces.
 - [ ] **API-01–API-04** Versioned REST/WebSocket API and health endpoints.
 - [ ] **ACC-01–ACC-05** Multi-account policy and safe failover.
@@ -38,8 +40,8 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [ ] **WD-08 / MCP-08** AI cannot wake a Colab-hosted MCP endpoint after Colab stops unless an independent authorized device/control path is reachable. No VPS is planned; initial support targets local/LAN and explicitly reachable peers. Universal internet P2P reachability is not assumed.
 
 ### Current execution pointer
-- **Current phase:** Planning baseline completed; feature implementation not started.
-- **Next item:** PLAN-04, followed by SHA-01 threat modeling.
+- **Current phase:** Phase 0 — Architecture and project governance — complete (PLAN-01..PLAN-05).
+- **Next item:** SHA-01 threat model; no feature implementation begins before the security foundation is completed.
 - **Active implementation:** None.
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
