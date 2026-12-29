@@ -45,15 +45,15 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 ## Phase 2 — Shared Python backend core
 
-**Current status:** CORE-01 and CORE-02 are merged to `develop`. CORE-03 SQLite repositories, CORE-04 local storage abstraction, and CORE-05 versioned API contracts are merged; CORE-06 framework-independence verification is in progress. No FastAPI host, authentication, or remote storage adapter is claimed implemented.
+**Current status:** CORE-01 and CORE-02 are merged to `develop`. CORE-03 SQLite repositories, CORE-04 local storage abstraction, and CORE-05 versioned API contracts are merged; CORE-06 framework-independence verification is complete; CORE-07 platform runtime adapter contracts and capability discovery are in progress. No FastAPI host, authentication, or remote storage adapter is claimed implemented.
 
 - [x] **CORE-01** Create importable backend package and stable service interfaces. Package metadata, immutable contracts, typed errors, service Protocols, editable install, 5 unit tests, and syntax compilation verified in an isolated Python 3.13.5 workspace. Android/Chaquopy compatibility remains open.
 - [ ] **CORE-02** Configuration, dependency injection, typed errors, and lifecycle management. **In Progress** — secret-free validated settings, explicit lazy service container with cycle detection, ordered startup/shutdown with rollback, and 9 additional tests pass; editable installation, combined 14-test suite, and compileall pass in an isolated Python 3.13.5 workspace. Static analysis and platform checks remain pending.
 - [ ] **CORE-03** SQLite repositories and schema migration framework. **In Progress** — versioned schema, parameterized account/project/execution repositories, transaction rollback, foreign-key ownership constraints, and 9 storage tests authored; 23 combined tests pass, editable install and compileall pass in isolated Python 3.13.5 workspace.
 - [ ] **CORE-04** File/storage abstraction for Android, desktop, Colab Local, and Google Drive. **In Progress** — common StorageProvider contract and bounded local filesystem adapter implemented; 6 file tests, combined 29-test suite, editable install, and compileall pass in isolated Python 3.13.5 workspace. Google Drive and platform-specific providers remain follow-up adapters.
 - [x] **CORE-05** Versioned Pydantic API contracts and compatibility policy. Strict v1 request models, forward-tolerant response models, generic envelopes, stable error contract, and optional Pydantic API extra; 9 API tests, combined 38-test suite, editable install with `[api]`, and compileall pass in isolated Python 3.13.5 workspace.
-- [ ] **CORE-06** Unit tests proving core services run without Flutter or FastAPI. **In Progress** — fresh subprocess blocks Flutter/FastAPI/Pydantic imports while exercising settings, SQLite repositories, local file storage, DI, and lifecycle; combined 39-test suite passes in isolated Python 3.13.5 workspace.
-- [ ] **CORE-07** Platform runtime adapter interface and capability discovery.
+- [x] **CORE-06** Unit tests proving core services run without Flutter or FastAPI. Fresh subprocess blocks Flutter/FastAPI/Pydantic imports while exercising settings, SQLite repositories, local file storage, DI, and lifecycle; combined 39-test suite passes in isolated Python 3.13.5 workspace.
+- [ ] **CORE-07** Platform runtime adapter interface and capability discovery. **In Progress** — explicit RuntimeAdapter Protocol, platform registry, and capability requirement resolver authored; tests pending. No concrete Android/Desktop/Colab runtime adapter is claimed implemented.
 
 ## Phase 3 — API and platform runtime
 
@@ -178,6 +178,8 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
 
 ## Progress log
+
+| 2026-12-29 | CORE-06 | Fresh-process import guard blocks Flutter/FastAPI/Pydantic while exercising settings, SQLite repositories, local storage, DI, and lifecycle. Combined 39-test suite, editable `[api]` install, and compileall pass in isolated Python 3.13.5 workspace. | `feature/core-isolation-tests` |
 
 | 2026-12-29 | CORE-06 | Added fresh-process isolation test with import guard for Flutter/FastAPI/Pydantic; exercised settings, SQLite account/project repositories, local file storage, DI, and lifecycle in a clean interpreter. Combined 39 tests, editable `[api]` install, and compileall pass in isolated Python 3.13.5 workspace. | `feature/core-isolation-tests` |
 
