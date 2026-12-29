@@ -41,9 +41,9 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [ ] **WD-08 / MCP-08** The Google-managed Colab MCP endpoint remains available when a Colab runtime stops and can list/create/reuse runtimes. The app-specific adapter/watchdog still needs an authorized active peer; if all peers and AI clients are offline, no wakeup is possible. No VPS or hidden relay is planned; arbitrary NAT/P2P reachability is not assumed.
 
 ### Current execution pointer
-- **Current phase:** Phase 0 — Architecture and project governance — plan audit PASS; all 30 findings closed at design level.
-- **Next item:** Await the owner's instruction for the first implementation batch. No feature implementation has started; actual OAuth, keystore, toolchain, and runtime checks remain mandatory per-feature verification gates.
-- **Active implementation:** None.
+- **Current phase:** Phase 0 baseline reconciliation — aligning historical audit/roadmap metadata with the canonical `develop` integration baseline.
+- **Next item:** Complete and merge this documentation-only baseline reconciliation; then begin Phase 1 / SEC-01 on a fresh feature branch from the latest `develop`.
+- **Active work:** `docs/develop-baseline-audit` (documentation only; no feature implementation).
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
 
