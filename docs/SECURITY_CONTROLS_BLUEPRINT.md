@@ -1,6 +1,6 @@
 # Security Controls Blueprint — SEC-03 through SEC-12
 
-Status: **Control contracts specified; implementation and verification not started**  
+Status: **Control contracts specified; SEC-03/SEC-08/SEC-10 have partial implementation evidence; all remaining control work stays open**  
 Canonical baseline: `develop`  
 Task branch: `docs/security-controls-blueprint`  
 Prerequisites: SEC-01 threat model and owner risk review on `develop`; SEC-02 authentication architecture is specified in this baseline
@@ -56,6 +56,14 @@ The shared core exposes one policy decision point, conceptually:
 - Resource IDs are resolved server-side; client-supplied owner/account IDs are never trusted without lookup.
 - Batch operations authorize every item independently and fail closed on any unauthorized item unless an explicitly documented partial-result contract applies.
 - Denials return safe public errors; detailed policy diagnostics go only to restricted security logs.
+
+### Implementation evidence — partial
+
+- `AuthorizationPolicy` now enforces required scopes and account ownership.
+- `LocalAccountService`, `LocalProjectService`, and `LocalExecutionService` enforce authorization inside service methods, not only at the API boundary.
+- Execution submission requires an idempotency key, persists it with a request fingerprint, returns the original record for an identical retry, and rejects reuse with a different request.
+- Tests cover missing scopes, cross-account reads, project/account mismatch, foreign execution access, cancellation state, and idempotency conflicts.
+- Not implemented: full role templates, explicit approval records, session-strength checks, AI/MCP tool allowlists, policy versioning, and per-item batch authorization.
 
 ### Required tests
 
@@ -126,6 +134,12 @@ Credential replay, expired/revoked key, scope escalation, cross-client credentia
 ## SEC-08 — Secret and personal-data redaction
 
 Create a central redaction library shared by application logs, traces, API errors, event journal, MCP responses, and diagnostic bundles.
+
+### Implementation evidence — partial
+
+- `EventRedactor` removes credential-shaped event fields, bearer strings, and common credential assignment strings before the SQLite event journal persists or streams them.
+- Event payloads have bounded nesting, string lengths, item counts, and a maximum serialized size.
+- Not integrated yet: application logs, traces, API error details, MCP responses, crash reports, or diagnostic bundles. User-content minimization and keyed HMAC fingerprints remain open.
 
 ### Mandatory secret classes
 
@@ -211,6 +225,12 @@ Build a test suite with deterministic local fakes and synthetic credentials. Liv
 - No test may print secrets in assertion output or CI logs.
 - A failing security test blocks the affected feature's merge.
 
+### Implementation evidence — partial
+
+- SQLite schema migration v2 adds a monotonic event cursor and indexed event journal.
+- The event journal is append/read through its repository API and is used by the authenticated WebSocket replay path.
+- Not implemented: database-level tamper resistance/hash chaining, complete security-event coverage, audit-write fail-closed gates for high-risk mutations, retention/backup policy, and independent audit export.
+
 ## Cross-item implementation sequence
 
 1. SEC-03 authorization policy contracts and tests before API/MCP mutations.
@@ -238,4 +258,4 @@ This is a gate to **begin feature development**, not a claim that all SEC-01..SE
 
 ## Explicit non-claims
 
-No application source code was changed by this blueprint. No automated test, build, device test, OAuth flow, live Google Console check, penetration test, or external security review was performed. All SEC-03..SEC-12 remain open until code and evidence satisfy their acceptance criteria.
+Application code now contains partial SEC-03 authorization/idempotency, SEC-08 event redaction, and SEC-10 event-journal primitives, each with isolated unit-test evidence recorded in the relevant feature PRs. These do not satisfy the complete control contracts. SEC-04/05/06/07/09/11/12 remain open or partially specified. No Android/device build, live OAuth flow, live Google Console verification, penetration test, or external security review was performed.
