@@ -76,7 +76,11 @@ def ensure_flutter(env: dict[str, str]) -> None:
         with tempfile.TemporaryDirectory(prefix="gcm-flutter-") as temp:
             archive = Path(temp) / "flutter.tar.xz"
             download(FLUTTER_URL, archive)
-            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            digest_state = hashlib.sha256()
+            with archive.open("rb") as archive_stream:
+                for chunk in iter(lambda: archive_stream.read(1024 * 1024), b""):
+                    digest_state.update(chunk)
+            digest = digest_state.hexdigest()
             if digest != FLUTTER_SHA256:
                 raise RuntimeError(
                     "SHA-256 Flutter archive tidak cocok; ekstraksi dibatalkan. "
