@@ -29,7 +29,7 @@ Finding status:
 |---|---|---:|---|
 | SHA-01 | Maintain a threat model and explicit trust boundaries for devices, backend, Colab, Drive, MCP, and AI clients. | High | Open |
 | SHA-02 | Keep Google OAuth credentials separate from backend session credentials and MCP credentials. | Critical | Open |
-| SHA-03 | Use supported OAuth flows (including PKCE where applicable); never collect Google passwords or embed client secrets in distributed clients. | Critical | Open |
+| SHA-03 | Use supported OAuth flows; require Authorization Code + PKCE S256 for browser public clients; never collect Google passwords or embed client secrets in distributed clients. | Critical | Open |
 | SHA-04 | Store credentials only in platform secure stores; do not persist access/refresh tokens in ordinary SQLite, preferences, source, or logs. | Critical | Open |
 | SHA-05 | Enforce server-side least-privilege authorization by actor, account, project, task, and operation. | Critical | Open |
 | SHA-06 | Bind local APIs to loopback by default; require authenticated HTTPS/WSS for remote connections. | High | Open |
@@ -53,7 +53,7 @@ Finding status:
 - Google identity tokens are not passed to AI clients or MCP tools.
 - MCP authentication is independent and revocable.
 - Account failover is for legitimate availability and authentication recovery only; it must not circumvent quotas, rate limits, suspensions, or enforcement.
-- Remote execution is inherently powerful. Execution permission must be explicit, scoped, logged, and revocable.
+- Remote execution is inherently powerful. Local Android execution is not sandboxed and runs with app permissions; Colab notebook code can access runtime-visible data and mounted Drive. Execution permission must be explicit, scoped, logged, and revocable. Do not claim isolation without OS-enforced evidence.
 - AI diagnosis can run automatically in read-only mode. Mutating repair actions require policy approval; destructive/high-impact actions require explicit user confirmation.
 - Logs and diagnostics are bounded, redacted, and treated as untrusted evidence.
 - If all devices and communication paths are offline, immediate notification is impossible without an independent always-on service. This design does not hide that limitation.
