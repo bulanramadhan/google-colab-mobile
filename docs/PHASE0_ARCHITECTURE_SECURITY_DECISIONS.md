@@ -274,7 +274,7 @@ Use distinct prefixes for different registries:
 - `SEC-AUD-NN`: security audit findings (if later needed).
 - `CORE/API/PLAT/...`: implementation roadmap work items.
 
-Do not treat SHA register requirements as Phase 1 roadmap work-item IDs. The README must show the complete Phase 1 work-item IDs using their existing roadmap namespace, and link the separate SHA register by its actual SHA-01..SHA-18 scope. Do not renumber or repurpose existing identifiers.
+Do not treat SHA register requirements as Phase 1 roadmap work-item IDs. The README must show the complete Phase 1 work-item IDs using their existing roadmap namespace, and link the separate SHA register by its current SHA-01..SHA-27 scope (the original register contained SHA-01..SHA-18). Do not renumber or repurpose existing identifiers.
 
 Phase 0 gate scope is the proposed multi-platform backend, peer watchdog, AI debugging, recovery, and MCP plan. Existing Android/Colab functionality is a pre-existing baseline and is not re-certified by this document-only audit. No expansion, refactor, or new feature work on either baseline or planned components is authorized until the Phase 0 gate passes; this audit does not retroactively claim that existing baseline code is secure.
 
@@ -303,7 +303,7 @@ All documentation must label these entrypoints as retired/non-supported, includi
 
 ## 20. Review status and limitations
 
-These decisions remediate design gaps on paper only. They have not been implemented, tested against a running app, or validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-10 and PLAN-AUD-13..PLAN-AUD-17, PLAN-AUD-19, and PLAN-AUD-20 are **Remediated — Pending Review**; PLAN-AUD-11, PLAN-AUD-12, PLAN-AUD-18, and PLAN-AUD-21..PLAN-AUD-27 remain open pending explicit residual-risk and design resolution. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
+These decisions remediate design gaps on paper only. The two signing-guard scripts and retired wrapper entrypoints received narrowly scoped security hardening, but the architecture decisions have not been implemented or tested against a running app and have not been validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-10, PLAN-AUD-13..PLAN-AUD-20, and PLAN-AUD-27 are **Remediated — Pending Review**; PLAN-AUD-11, PLAN-AUD-12, PLAN-AUD-21..PLAN-AUD-26, and PLAN-AUD-28 remain open pending explicit residual-risk and design resolution. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
 
 
 
