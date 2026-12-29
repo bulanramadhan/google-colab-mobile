@@ -36,7 +36,7 @@ class LocalRuntimeService:
             )
         if any(not runtime.runtime_id.strip() or not runtime.state.strip() for runtime in runtimes):
             raise BackendError(ErrorCode.INTERNAL, "Runtime provider returned invalid runtime metadata.")
-        self._repository.save_many(runtimes)
+        self._repository.replace_for_account(account_id, runtimes)
         return runtimes
 
     def get_runtime(

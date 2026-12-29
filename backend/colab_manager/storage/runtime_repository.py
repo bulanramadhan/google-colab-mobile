@@ -14,8 +14,14 @@ class RuntimeRepository:
     def __init__(self, database: SqliteDatabase) -> None:
         self._database = database
 
-    def save_many(self, runtimes: Sequence[RuntimeSummary]) -> None:
+    def replace_for_account(
+        self, account_id: str, runtimes: Sequence[RuntimeSummary]
+    ) -> None:
+        """Atomically replace one account snapshot and remove stale runtime rows."""
+        if any(runtime.account_id != account_id for runtime in runtimes):
+            raise ValueError("Runtime snapshot contains a different account owner.")
         with self._database.transaction() as connection:
+            connection.execute("DELETE FROM runtimes WHERE account_id = ?", (account_id,))
             for runtime in runtimes:
                 connection.execute(
                     """

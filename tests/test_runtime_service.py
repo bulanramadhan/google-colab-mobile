@@ -48,6 +48,17 @@ class RuntimeServiceTests(unittest.TestCase):
         self.assertEqual(self.repository.list_for_account("account-1"), result)
         self.assertEqual(self.repository.list_for_account("account-2"), ())
 
+    def test_refresh_removes_runtimes_that_disappeared_upstream(self):
+        self.repository.replace_for_account(
+            "account-1",
+            (RuntimeSummary("stale", "account-1", "idle", "Old"),),
+        )
+        self.service.list_runtimes(self.owner, "account-1")
+        self.assertEqual(
+            tuple(item.runtime_id for item in self.repository.list_for_account("account-1")),
+            ("runtime-1",),
+        )
+
     def test_get_refreshes_account_then_returns_matching_runtime(self):
         result = self.service.get_runtime(self.owner, "account-1", "runtime-1")
         self.assertEqual(result.runtime_id, "runtime-1")
