@@ -141,7 +141,7 @@ class GoogleColabRuntimeProvider:
             raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime specification is invalid.")
         state = item.get("state") or item.get("runtimeState")
         connection_info = item.get("connectionInfo")
-        if not isinstance(state, str) or not state:
+        if not isinstance(state, str) or state.strip().lower() in {"", "unknown"}:
             # The documented Colab Runtime resource has no state field. A listed
             # runtime with connection info is assigned and can refresh its proxy
             # credentials through get_runtime.

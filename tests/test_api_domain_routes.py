@@ -281,7 +281,7 @@ class ApiDomainRouteTests(unittest.TestCase):
             json={
                 "account_id": "account-2",
                 "runtime_spec": {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"},
-                "request_id": "runtime-create-intent-1",
+                "request_id": "00000000-0000-4000-8000-000000000002",
             },
             headers=self.auth(),
         )
