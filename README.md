@@ -48,8 +48,8 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 
 ### Current execution pointer
 - **Current phase:** Phase 2 — Shared Python backend core.
-- **Next item:** Complete CORE-04 local storage validation, then proceed to CORE-05 API contracts and compatibility policy.
-- **Active work:** `feature/core-file-storage` (storage provider contract and local filesystem adapter).
+- **Next item:** Complete CORE-05 contract validation, then proceed to CORE-06 framework-independent service tests.
+- **Active work:** `feature/core-api-contracts` (Pydantic v1 request/response contracts and compatibility policy).
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
 
