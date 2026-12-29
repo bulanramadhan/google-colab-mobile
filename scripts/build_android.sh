@@ -9,6 +9,7 @@ GOOGLE_SERVER_CLIENT_ID="${GOOGLE_SERVER_CLIENT_ID:-447491041204-7rjftjddm6ej2t5
 EXPECTED_ANDROID_SHA1="D4:61:2F:51:53:85:01:80:93:93:2D:AB:2F:CE:F5:95:FB:F3:59:6B"
 NORMALIZED_EXPECTED_SHA1="$(tr -d ':' <<< "$EXPECTED_ANDROID_SHA1" | tr '[:lower:]' '[:upper:]')"
 NORMALIZED_KEY_SHA1=""
+EXPECTED_GRADLE_WRAPPER_JAR_SHA256="2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046"
 
 case "$MODE" in
   debug|release) ;;
@@ -94,6 +95,18 @@ if [[ ! -f android/gradle/wrapper/gradle-wrapper.jar || ! -f android/gradlew ]];
   chmod +x android/gradlew
   rm -rf "$TMP_DIR"
   trap - EXIT
+fi
+
+GRADLE_WRAPPER_JAR="android/gradle/wrapper/gradle-wrapper.jar"
+if [[ ! -f "$GRADLE_WRAPPER_JAR" ]]; then
+  echo "[ERROR] Gradle wrapper JAR tidak ditemukan: $GRADLE_WRAPPER_JAR" >&2
+  exit 1
+fi
+ACTUAL_GRADLE_WRAPPER_JAR_SHA256="$(sha256sum "$GRADLE_WRAPPER_JAR" | awk '{print $1}')"
+if [[ "$ACTUAL_GRADLE_WRAPPER_JAR_SHA256" != "$EXPECTED_GRADLE_WRAPPER_JAR_SHA256" ]]; then
+  echo "[ERROR] Gradle wrapper JAR SHA-256 mismatch; refusing to execute it." >&2
+  echo "[ERROR] Expected=$EXPECTED_GRADLE_WRAPPER_JAR_SHA256 Actual=$ACTUAL_GRADLE_WRAPPER_JAR_SHA256" >&2
+  exit 1
 fi
 
 echo "[INFO] Flutter version:"
