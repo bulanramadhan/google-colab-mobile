@@ -193,7 +193,7 @@ def main() -> int:
     expected_sha1 = EXPECTED_ANDROID_SHA1.replace(":", "").upper()
     if not apk_match or apk_match.group(1).upper() != expected_sha1:
         raise RuntimeError(
-            "SHA-1 sertifikat APK tidak cocok dengan signing identity Google OAuth yang sudah terdaftar.\\n"
+            "SHA-1 sertifikat APK tidak cocok dengan signing identity Google OAuth yang sudah terdaftar.\n"
             + apk_info
         )
     if MODE == "debug":
