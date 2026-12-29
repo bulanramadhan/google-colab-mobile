@@ -21,6 +21,7 @@ class CoreRuntimeTests(unittest.TestCase):
         settings = BackendSettings.from_mapping({})
         self.assertFalse(settings.api_enabled)
         self.assertEqual(settings.api_host, "127.0.0.1")
+        self.assertEqual(settings.data_dir, Path.home() / ".google-colab-manager")
         self.assertFalse(settings.allow_remote_api)
 
     def test_settings_parse_explicit_values(self) -> None:
@@ -44,6 +45,15 @@ class CoreRuntimeTests(unittest.TestCase):
                 "GCM_API_HOST": "0.0.0.0",
             })
         self.assertEqual(raised.exception.code, ErrorCode.PERMISSION_DENIED)
+
+    def test_remote_binding_requires_explicit_opt_in(self) -> None:
+        settings = BackendSettings.from_mapping({
+            "GCM_API_ENABLED": "true",
+            "GCM_API_HOST": "0.0.0.0",
+            "GCM_ALLOW_REMOTE_API": "true",
+        })
+        self.assertTrue(settings.allow_remote_api)
+        self.assertEqual(settings.api_host, "0.0.0.0")
 
     def test_settings_reject_invalid_boolean_and_port(self) -> None:
         with self.assertRaises(BackendError):
