@@ -189,7 +189,7 @@ def main() -> int:
         env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         check=True,
     ).stdout
-    apk_match = re.search(r"certificate SHA-1 digest:\\s*([0-9A-Fa-f]+)", apk_info)
+    apk_match = re.search(r"certificate SHA-1 digest:\s*([0-9A-Fa-f]+)", apk_info)
     expected_sha1 = EXPECTED_ANDROID_SHA1.replace(":", "").upper()
     if not apk_match or apk_match.group(1).upper() != expected_sha1:
         raise RuntimeError(
@@ -210,9 +210,9 @@ def main() -> int:
     shutil.copy2(built_apk, output)
     checksum = sha256(output)
     (Path(str(output) + ".sha256")).write_text(
-        f"{checksum}  {output.name}\\n", encoding="utf-8"
+        f"{checksum}  {output.name}\n", encoding="utf-8"
     )
-    info("\\n[SUCCESS] APK created:")
+    info("\n[SUCCESS] APK created:")
     info(str(output))
     info(f"{checksum}  {output.name}")
 
