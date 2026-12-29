@@ -60,7 +60,7 @@ class QrPeerDescription {
         expectedLocalPeerId == expectedRemotePeerId) {
       throw ArgumentError('Expected peer IDs are invalid.');
     }
-    if (raw.length > maxEncodedLength + 9 || !raw.startsWith('gcm-p2p:')) {
+    if (raw.length > maxEncodedLength + 8 || !raw.startsWith('gcm-p2p:')) {
       throw const FormatException('Invalid or oversized QR pairing payload.');
     }
 
