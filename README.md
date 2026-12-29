@@ -17,8 +17,10 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **PLAN-05** Batch status checklist added to the roadmap to keep implementation, tests, Kanban, progress log, and commit evidence synchronized.
 - [x] **PLAN-AUD-01..PLAN-AUD-30** Phase 0 plan-level architecture/security audit passed; all 30 design findings closed.
 - [x] **AUDIT-HARDENING** Retired legacy Colab wrappers, enforced existing Android signing identity for debug/release APKs, and pinned/verified build-toolchain archives; no application features added.
+- [x] **CORE-01** Shared Python package skeleton, typed errors, immutable contracts, and service protocols merged to `develop`; isolated install and 5 tests passed.
 
 ### In Progress
+- **CORE-02** Validated secret-free settings, explicit dependency container, and ordered lifecycle manager are being implemented on `feature/core-config-lifecycle`; 9 additional tests pass; editable installation and the combined 14-test suite also pass in an isolated Python 3.13.5 workspace.
 - **SEC-01** Threat model and 18-case security test plan owner-reviewed. Android local execution and Colab runtime/Drive exposure accepted as explicit risks; NAT/CGNAT traversal is a mandatory connectivity requirement. Implementation and executable verification remain open.
 - **SEC-02** Cross-platform authentication architecture and 15 negative-test scenarios documented; OAuth implementation and live verification remain open.
 
@@ -42,9 +44,9 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [ ] **WD-08 / MCP-08** The Google-managed Colab MCP endpoint remains available when a Colab runtime stops and can list/create/reuse runtimes. App peer connectivity must use layered IPv6/direct paths, ICE/STUN hole punching, and authenticated relay fallback for NAT/CGNAT; no self-hosted VPS is required. If all peers and relay routes are unavailable, no wakeup is possible.
 
 ### Current execution pointer
-- **Current phase:** Phase 1 — Security foundation.
-- **Next item:** Complete SEC-01 review and test-plan mapping, then proceed to SEC-02 authentication design/implementation.
-- **Active work:** `docs/sec-01-threat-model` (threat-model documentation; no source-code security controls changed).
+- **Current phase:** Phase 2 — Shared Python backend core.
+- **Next item:** Complete CORE-02 validation, then proceed to CORE-03 SQLite repositories and schema migrations.
+- **Active work:** `feature/core-config-lifecycle` (configuration, dependency injection, and lifecycle).
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
 
