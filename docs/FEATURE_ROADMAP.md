@@ -48,7 +48,7 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 **Current status:** CORE-01 package foundation is merged to `develop`. CORE-02 settings, dependency injection, and lifecycle orchestration are in progress. No FastAPI host, persistence, authentication, or platform runtime adapter is claimed implemented.
 
 - [x] **CORE-01** Create importable backend package and stable service interfaces. Package metadata, immutable contracts, typed errors, service Protocols, editable install, 5 unit tests, and syntax compilation verified in an isolated Python 3.13.5 workspace. Android/Chaquopy compatibility remains open.
-- [ ] **CORE-02** Configuration, dependency injection, typed errors, and lifecycle management. **In Progress** — secret-free validated settings, explicit lazy service container with cycle detection, ordered startup/shutdown with rollback, and 9 additional tests authored; isolated suite passes, editable install/static checks pending.
+- [ ] **CORE-02** Configuration, dependency injection, typed errors, and lifecycle management. **In Progress** — secret-free validated settings, explicit lazy service container with cycle detection, ordered startup/shutdown with rollback, and 9 additional tests pass; editable installation, combined 14-test suite, and compileall pass in an isolated Python 3.13.5 workspace. Static analysis and platform checks remain pending.
 - [ ] **CORE-03** SQLite repositories and schema migration framework.
 - [ ] **CORE-04** File/storage abstraction for Android, desktop, Colab Local, and Google Drive.
 - [ ] **CORE-05** Versioned Pydantic API contracts and compatibility policy.
