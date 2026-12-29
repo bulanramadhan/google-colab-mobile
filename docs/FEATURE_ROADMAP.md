@@ -28,16 +28,16 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 - [ ] **SEC-01** Threat model: assets, trust boundaries, attacker model, abuse cases, and data-flow diagrams.
 - [ ] **SEC-02** Authentication architecture: Google OAuth per platform, mandatory Authorization Code + PKCE S256 for the browser public-client flow, and no duplicate token persistence.
-- [ ] **SEC-03** Authorization: server-side RBAC/capabilities scoped by account, project, task, and operation.
-- [ ] **SEC-04** Secret storage adapters for Android Keystore, Windows Credential Manager, macOS Keychain, and Linux Secret Service.
-- [ ] **SEC-05** MCP credential lifecycle: separate credentials, scoped permissions, expiry, rotation, and revocation.
-- [ ] **SEC-06** Local API hardening: loopback-only defaults, origin/CSRF controls where relevant, request limits, and safe CORS.
-- [ ] **SEC-07** Remote transport hardening: HTTPS/WSS, peer identity, replay protection, and secure pairing.
-- [ ] **SEC-08** Secret redaction in logs, traces, exceptions, event payloads, and diagnostic bundles.
-- [ ] **SEC-09** File and execution sandbox policy: path traversal defenses, size limits, working-directory boundaries, and explicit code-execution consent.
-- [ ] **SEC-10** Audit trail: append-only security events and actor/action/resource attribution.
-- [ ] **SEC-11** Dependency and supply-chain controls: lockfiles, hashes where practical, vulnerability review, provenance, and enforcement of SHA-19/SHA-26 signing-identity preservation.
-- [ ] **SEC-12** Security test suite: auth bypass, cross-account access, token leakage, replay, path traversal, privilege escalation, and unsafe MCP actions.
+- [ ] **SEC-03** Authorization: server-side RBAC/capabilities scoped by account, project, task, and operation. Contract specified in [Security Controls Blueprint](SECURITY_CONTROLS_BLUEPRINT.md); implementation/tests open.
+- [ ] **SEC-04** Secret storage adapters for Android Keystore, Windows Credential Manager, macOS Keychain, and Linux Secret Service. Contract specified; implementation/tests open.
+- [ ] **SEC-05** MCP credential lifecycle: separate credentials, scoped permissions, expiry, rotation, and revocation. Contract specified; implementation/tests open.
+- [ ] **SEC-06** Local API hardening: loopback-only defaults, origin/CSRF controls where relevant, request limits, and safe CORS. Contract specified; implementation/tests open.
+- [ ] **SEC-07** Remote transport hardening: HTTPS/WSS, peer identity, replay protection, and secure pairing. Contract specified; implementation/tests open.
+- [ ] **SEC-08** Secret redaction in logs, traces, exceptions, event payloads, and diagnostic bundles. Contract specified; implementation/tests open.
+- [ ] **SEC-09** File and execution sandbox policy: path traversal defenses, size limits, working-directory boundaries, and explicit code-execution consent. Contract specified; implementation/tests open.
+- [ ] **SEC-10** Audit trail: append-only security events and actor/action/resource attribution. Contract specified; implementation/tests open.
+- [ ] **SEC-11** Dependency and supply-chain controls: lockfiles, hashes where practical, vulnerability review, provenance, and enforcement of SHA-19/SHA-26 signing-identity preservation. Contract specified; implementation/tests open.
+- [ ] **SEC-12** Security test suite: auth bypass, cross-account access, token leakage, replay, path traversal, privilege escalation, and unsafe MCP actions. Test matrix specified; executable tests open.
 
 ## Phase 2 — Shared Python backend core
 
@@ -172,6 +172,9 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
 
 ## Progress log
+
+| 2026-12-29 | SEC-03..SEC-12 | Specified authorization, platform secret storage, app MCP credentials, local/remote transport, redaction, file/execution isolation, append-only audit, supply-chain, and security-test contracts. This is planning evidence only; all implementation and executable verification remain open. | `c9cd105` |
+
 
 | 2026-12-29 | BASELINE-METADATA | Reconciled remaining architecture blueprint and security register headers: historical authoring branch retained as provenance; `develop` identified as canonical integration baseline. Documentation-only. | `123d865`, `9941063` |
 
