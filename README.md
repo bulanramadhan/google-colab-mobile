@@ -17,13 +17,13 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **PLAN-05** Batch status checklist added to the roadmap to keep implementation, tests, Kanban, progress log, and commit evidence synchronized.
 
 ### In Progress
-- **PLAN-AUDIT-01..PLAN-AUDIT-20** Second-pass audit identified additional unresolved risks; remediation work is documentation-only. Feature implementation remains prohibited.
+- None. Phase 0 plan audit is closed; no feature implementation has started.
 
 ### Ready
-- None. Security work and feature implementation are held until the Phase 0 plan audit passes.
+- **Phase 1 / SEC-01–SEC-12** Security foundation implementation is eligible to start after the owner's next instruction; not started in this audit batch.
 
 ### Backlog
-- [ ] **SEC-01–SEC-12** Security foundation implementation backlog (not started; held behind the plan-audit gate). The separate [SHA security control register](docs/SECURITY_SHA_REGISTER.md) contains SHA-01–SHA-29.
+- [ ] **SEC-01–SEC-12** Security foundation implementation backlog (not started; plan audit passed). The separate [SHA security control register](docs/SECURITY_SHA_REGISTER.md) contains SHA-01–SHA-29.
 - [ ] **CORE-01–CORE-07** Shared Python backend core and service interfaces.
 - [ ] **API-01–API-04** Versioned REST/WebSocket API and health endpoints.
 - [ ] **ACC-01–ACC-05** Multi-account policy and safe failover.
@@ -31,7 +31,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [ ] **OBS-01–OBS-05** Real-time event stream, logs, tracing, metrics, and durable journal.
 - [ ] **DBG-01–DBG-08** Colab preflight, error diagnosis, repair, and verification.
 - [ ] **WD-01–WD-08** Independent watchdog, peer monitoring, incident journal, and recovery.
-- [ ] **MCP-01–MCP-08** Authenticated MCP server and AI client integration.
+- [ ] **MCP-01–MCP-08** Google-managed Colab MCP integration and app-specific policy adapter.
 - [ ] **CLI-01–CLI-07** Standalone user CLI.
 - [ ] **PLAT-01–PLAT-08** Android, Windows, Linux, macOS, Desktop, and Web runtime adapters.
 - [ ] **QA-01–QA-07** Cross-platform quality, security audit, and release.
@@ -40,8 +40,8 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [ ] **WD-08 / MCP-08** The Google-managed Colab MCP endpoint remains available when a Colab runtime stops and can list/create/reuse runtimes. The app-specific adapter/watchdog still needs an authorized active peer; if all peers and AI clients are offline, no wakeup is possible. No VPS or hidden relay is planned; arbitrary NAT/P2P reachability is not assumed.
 
 ### Current execution pointer
-- **Current phase:** Phase 0 — Architecture and project governance — audit in progress; all 30 findings have remediation decisions, pending final second-pass closure.
-- **Next item:** Complete the final plan-level second-pass review. No feature implementation has started; SHA/security controls remain an implementation backlog after audit clearance.
+- **Current phase:** Phase 0 — Architecture and project governance — plan audit PASS; all 30 findings closed at design level.
+- **Next item:** Await the owner's instruction for the first implementation batch. No feature implementation has started; actual OAuth, keystore, toolchain, and runtime checks remain mandatory per-feature verification gates.
 - **Active implementation:** None.
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
