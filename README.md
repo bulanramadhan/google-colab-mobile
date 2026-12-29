@@ -4,6 +4,45 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 
 > **Development status:** Core implementation is committed on `feature/android-app-foundation`. Google Cloud OAuth setup has been configured by the project owner. Flutter analysis, automated tests, real-account verification, Android build, and device verification are still pending; this is not yet a release APK.
 
+## Project Kanban — `mcp-server-colab`
+
+> Board diperbarui bersama `docs/FEATURE_ROADMAP.md`. ID adalah referensi tetap; status hanya berubah setelah bukti implementasi/tes dicatat. **Belum ada implementasi fitur baru dari roadmap ini.**
+
+### <badge color="success">Done</badge> — Fondasi yang sudah ada
+- [x] **BASE-01** Flutter Android foundation, Google account integration, SQLite, Projects workspace, dan Colab/Jupyter execution baseline.
+- [x] **BASE-02** Multi-account runtime listing dan account-scoped Colab API foundation.
+- [x] **REC-01** Guarded Colab session recovery foundation: refresh existing runtime connection; replacement compute requires explicit opt-in.
+- [x] **PLAN-01–PLAN-03** Architecture baseline, feature roadmap, and status/ID convention documented.
+
+### <badge color="info">Ready</badge> — Siap dikerjakan setelah rancangan ditinjau
+- [ ] **SHA-01–SHA-18** Threat model and security hardening baseline.
+- [ ] **CORE-01–CORE-07** Shared Python backend core and service interfaces.
+- [ ] **API-01–API-04** Versioned REST/WebSocket API and health endpoints.
+- [ ] **OBS-01–OBS-05** Event contracts, live logs, tracing, metrics, and durable journal.
+- [ ] **CLI-01–CLI-07** Standalone user CLI.
+
+### <badge color="secondary">Backlog</badge> — Tahap berikutnya
+- [ ] **ACC-01–ACC-05** Multi-account policy and safe failover.
+- [ ] **COLAB-01–COLAB-05** Shared Colab adapter and runtime capabilities.
+- [ ] **DBG-01–DBG-08** Colab preflight, error diagnosis, repair, and verification.
+- [ ] **WD-01–WD-08** Independent watchdog, peer monitoring, incident journal, and recovery.
+- [ ] **MCP-01–MCP-08** Authenticated MCP server and AI client integration.
+- [ ] **PLAT-01–PLAT-08** Android, Windows, Linux, macOS, Desktop, and Web runtime adapters.
+- [ ] **QA-01–QA-07** Cross-platform quality, security audit, and release.
+
+### <badge color="warning">Blocked / Constraint</badge>
+- [ ] **WD-08 / MCP-08** AI cannot wake a Colab-hosted MCP endpoint after Colab stops unless an independent authorized device/control path is reachable. No VPS is planned; local/LAN and explicitly reachable peer paths are the supported initial scope. Universal internet P2P reachability is not assumed.
+
+### Current execution pointer
+- **Current phase:** Planning baseline completed; implementation not started from this roadmap.
+- **Next work item:** PLAN-04 — review architecture feasibility, then SHA-01 — threat model.
+- **Active implementation:** None.
+- **Last progress update:** 2026-12-29.
+- **Rule:** Before ending a coding batch, update this board, `docs/FEATURE_ROADMAP.md`, and the progress log with commit SHA and verification evidence.
+
+
+See also: [Architecture Blueprint](docs/ARCHITECTURE_BLUEPRINT.md) · [Feature Roadmap](docs/FEATURE_ROADMAP.md) · [Security SHA Register](docs/SECURITY_SHA_REGISTER.md).
+
 ## Features in this branch
 
 - Flutter Material 3 interface with system/light/dark themes.
