@@ -97,13 +97,12 @@ Legacy Termux Colab Manager wrapper entrypoints are retired historical artifacts
 
 ## Build locally
 
-The commands below are historical Flutter validation commands, not a verified replacement for the retired Colab wrapper workflow. Run them only in an environment with the required Flutter/Android toolchain and after confirming the existing signing/OAuth configuration. They do not authorize creating a new keystore or OAuth client.
+The commands below are non-signing Flutter validation commands only, not a verified APK build workflow. Do not use a direct `flutter run` or `flutter build` command for distributable APKs because it may select a different local debug/release signing identity. Use only the guarded build script after its signing checks are verified. These commands do not authorize creating a new keystore or OAuth client.
 
 ```bash
 flutter pub get
 flutter analyze
 flutter test
-flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=447491041204-7rjftjddm6ej2t5apcuat5neh8n93ooa.apps.googleusercontent.com
 ```
 
 Android platform scaffold is checked in. If Flutter reports missing wrapper/platform metadata, regenerate the Android platform files using the Flutter SDK and review the diff before committing.
