@@ -98,6 +98,31 @@ class GoogleColabRuntimeProviderTests(unittest.TestCase):
         self.assertEqual(json.loads(calls[0].data), {"runtimeSpec": {"variant": "CPU"}})
         self.assertEqual(calls[1].get_method(), "GET")
 
+    def test_runtime_connection_credentials_are_ephemeral_and_url_is_validated(self) -> None:
+        from datetime import datetime, timedelta, timezone
+        from colab_manager.core.contracts import ColabRuntimeConnection
+
+        payload = {
+            "name": "users/u1/runtimes/r1",
+            "connectionInfo": {
+                "url": "https://runtime.googleusercontent.com/base",
+                "token": "short-lived-secret",
+                "expireTime": (datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat(),
+            },
+        }
+        provider = GoogleColabRuntimeProvider(
+            lambda _account: "oauth-token",
+            opener=lambda *_a, **_k: response(payload),
+        )
+        connection = provider.get_runtime_connection("account", "users/u1/runtimes/r1")
+        self.assertIsInstance(connection, ColabRuntimeConnection)
+        self.assertEqual(connection.url, "https://runtime.googleusercontent.com/base")
+        self.assertNotIn("short-lived-secret", repr(connection))
+
+        payload["connectionInfo"]["url"] = "https://attacker.example/runtime"
+        with self.assertRaises(BackendError):
+            provider.get_runtime_connection("account", "users/u1/runtimes/r1")
+
     def test_missing_token_fails_closed(self) -> None:
         provider = GoogleColabRuntimeProvider(lambda _account: None, opener=lambda *_a, **_k: self.fail())
         with self.assertRaises(BackendError) as raised:

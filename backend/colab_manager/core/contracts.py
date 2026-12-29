@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 
 
@@ -76,3 +76,13 @@ class ExecutionClaim:
     execution: ExecutionSummary
     worker_id: str
     claim_token: str
+
+
+@dataclass(frozen=True, slots=True)
+class ColabRuntimeConnection:
+    """Ephemeral runtime proxy credentials; never persist or include in logs."""
+
+    runtime_name: str
+    url: str
+    token: str = field(repr=False)
+    expires_at: str

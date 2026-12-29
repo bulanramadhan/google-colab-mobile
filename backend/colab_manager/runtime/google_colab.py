@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import time
+from datetime import datetime, timezone
+from urllib.parse import urlsplit
 from typing import Callable
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
-from colab_manager.core.contracts import RuntimeSummary
+from colab_manager.core.contracts import ColabRuntimeConnection, RuntimeSummary
 from colab_manager.core.errors import BackendError, ErrorCode
 
 
@@ -149,6 +151,45 @@ class GoogleColabRuntimeProvider:
     def get_runtime(self, account_id: str, runtime_name: str) -> RuntimeSummary:
         payload = self._request_json(account_id, "GET", runtime_name)
         return self._to_summary(account_id, payload)
+
+    def get_runtime_connection(
+        self, account_id: str, runtime_name: str
+    ) -> ColabRuntimeConnection:
+        """Fetch fresh proxy credentials; callers must keep them in memory only."""
+        payload = self._request_json(account_id, "GET", runtime_name)
+        info = payload.get("connectionInfo")
+        if not isinstance(info, dict):
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime connection information is unavailable.")
+        url = info.get("url")
+        token = info.get("token")
+        expires_at = info.get("expireTime")
+        if not all(isinstance(value, str) and value.strip() for value in (url, token, expires_at)):
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime connection information is incomplete.")
+        parsed = urlsplit(url)
+        host = (parsed.hostname or "").lower()
+        allowed_host = host == "google.com" or host.endswith(".google.com") or host == "googleusercontent.com" or host.endswith(".googleusercontent.com")
+        if (
+            parsed.scheme != "https"
+            or not allowed_host
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.query
+            or parsed.fragment
+            or (parsed.port not in (None, 443))
+        ):
+            raise BackendError(ErrorCode.PERMISSION_DENIED, "Colab returned an untrusted runtime proxy URL.")
+        try:
+            expiry = datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+            if expiry.tzinfo is None or expiry <= datetime.now(timezone.utc):
+                raise ValueError("expired")
+        except ValueError as exc:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime proxy credentials are expired or invalid.") from exc
+        return ColabRuntimeConnection(
+            runtime_name=runtime_name,
+            url=url.rstrip("/"),
+            token=token,
+            expires_at=expiry.astimezone(timezone.utc).isoformat(),
+        )
 
     def create_runtime(
         self,

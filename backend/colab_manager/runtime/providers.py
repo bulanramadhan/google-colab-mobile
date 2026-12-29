@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol, Sequence
 
-from colab_manager.core.contracts import RuntimeSummary
+from colab_manager.core.contracts import ColabRuntimeConnection, RuntimeSummary
 
 
 class RuntimeInventoryProvider(Protocol):
