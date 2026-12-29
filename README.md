@@ -16,6 +16,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **PLAN-04** Implementation-level architecture feasibility review approved; platform constraints, dependency gates, and acceptance criteria documented.
 - [x] **PLAN-05** Batch status checklist added to the roadmap to keep implementation, tests, Kanban, progress log, and commit evidence synchronized.
 - [x] **PLAN-AUD-01..PLAN-AUD-30** Phase 0 plan-level architecture/security audit passed; all 30 design findings closed.
+- [x] **AUDIT-HARDENING** Retired legacy Colab wrappers, enforced existing Android signing identity for debug/release APKs, and pinned/verified build-toolchain archives; no application features added.
 
 ### In Progress
 - None. Phase 0 plan audit is closed; no feature implementation has started.
