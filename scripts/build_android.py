@@ -174,44 +174,47 @@ def main() -> int:
     if not version_match:
         raise RuntimeError("Field version tidak ditemukan di pubspec.yaml.")
     version = version_match.group(1)
-    output_dir = ROOT / "dist"
-    output_dir.mkdir(exist_ok=True)
-    output = output_dir / f"GoogleColabManager-{version}-{MODE}.apk"
     built_apk = ROOT / f"build/app/outputs/flutter-apk/app-{MODE}.apk"
     if not built_apk.is_file():
         raise RuntimeError(f"APK hasil build tidak ditemukan: {built_apk}")
-    shutil.copy2(built_apk, output)
 
-    checksum = sha256(output)
-    (Path(str(output) + ".sha256")).write_text(
-        f"{checksum}  {output.name}\n", encoding="utf-8"
-    )
-    info("\n[SUCCESS] APK created:")
-    info(str(output))
-    info(f"{checksum}  {output.name}")
-
+    # Verify the final signer before copying the APK into dist/ or Drive.
+    sdk_root = Path(env.get("ANDROID_SDK_ROOT", env.get("ANDROID_HOME", "/content/android-sdk")))
+    build_tools = sdk_root / "build-tools"
+    signers = sorted(build_tools.glob("*/apksigner"), key=lambda p: p.parent.name)
+    if not signers:
+        raise RuntimeError("apksigner tidak ditemukan; sertifikat APK tidak dapat diverifikasi.")
+    apk_info = subprocess.run(
+        [str(signers[-1]), "verify", "--print-certs", str(built_apk)],
+        env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        check=True,
+    ).stdout
+    apk_match = re.search(r"certificate SHA-1 digest:\\s*([0-9A-Fa-f]+)", apk_info)
+    expected_sha1 = EXPECTED_ANDROID_SHA1.replace(":", "").upper()
+    if not apk_match or apk_match.group(1).upper() != expected_sha1:
+        raise RuntimeError(
+            "SHA-1 sertifikat APK tidak cocok dengan signing identity Google OAuth yang sudah terdaftar.\\n"
+            + apk_info
+        )
     if MODE == "debug":
         key_sha1 = key_fingerprint(key_certificate, "SHA1")
         key_sha256 = key_fingerprint(key_certificate, "SHA256")
-        sdk_root = Path(env.get("ANDROID_SDK_ROOT", env.get("ANDROID_HOME", "/content/android-sdk")))
-        build_tools = sdk_root / "build-tools"
-        signers = sorted(build_tools.glob("*/apksigner"), key=lambda p: p.parent.name)
-        if not signers:
-            raise RuntimeError("apksigner tidak ditemukan; sertifikat APK tidak dapat diverifikasi.")
-        apk_info = subprocess.run(
-            [str(signers[-1]), "verify", "--print-certs", str(output)],
-            env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            check=True,
-        ).stdout
-        apk_match = re.search(r"certificate SHA-1 digest:\s*([0-9A-Fa-f]+)", apk_info)
         normalized_key = key_sha1.replace(":", "").upper()
-        if (
-            not apk_match
-            or apk_match.group(1).upper() != normalized_key
-            or apk_match.group(1).upper() != EXPECTED_ANDROID_SHA1.replace(":", "").upper()
-        ):
-            raise RuntimeError("SHA-1 sertifikat APK tidak cocok dengan keystore.\n" + apk_info)
-        info("[SUCCESS] Verifikasi sertifikat APK: cocok dengan keystore.")
+        if apk_match.group(1).upper() != normalized_key:
+            raise RuntimeError("Sertifikat APK tidak cocok dengan keystore debug yang digunakan.")
+    info("[SUCCESS] APK signer matches the existing registered Android OAuth SHA-1.")
+
+    output_dir = ROOT / "dist"
+    output_dir.mkdir(exist_ok=True)
+    output = output_dir / f"GoogleColabManager-{version}-{MODE}.apk"
+    shutil.copy2(built_apk, output)
+    checksum = sha256(output)
+    (Path(str(output) + ".sha256")).write_text(
+        f"{checksum}  {output.name}\\n", encoding="utf-8"
+    )
+    info("\\n[SUCCESS] APK created:")
+    info(str(output))
+    info(f"{checksum}  {output.name}")
 
     if not DRIVE_ROOT.is_dir():
         raise RuntimeError("Google Drive tidak ter-mount; APK hanya tersedia di dist/ runtime.")
