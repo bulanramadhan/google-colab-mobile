@@ -8,16 +8,27 @@ import uuid
 from contextlib import asynccontextmanager
 from typing import Callable, Iterable
 
-from fastapi import FastAPI, Header, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from colab_manager.api.v1.contracts import API_VERSION
+from colab_manager.api.v1.contracts import (
+    API_VERSION,
+    AccountResponse,
+    ApiErrorResponse,
+    ApiResponse,
+    ExecutionCreateRequest,
+    ExecutionResponse,
+    ProjectResponse,
+)
 from colab_manager.core.config import BackendSettings
 from colab_manager.core.lifecycle import BackendLifecycle
+from colab_manager.core.errors import BackendError, ErrorCode
+from colab_manager.services.protocols import AccountService, ExecutionService, ProjectService
 from colab_manager.observability.events import EventJournal
-from colab_manager.security.principal import TokenVerifier
+from colab_manager.security.principal import Principal, TokenVerifier
 from colab_manager.security.tickets import ConnectionTicketStore
 
 
@@ -125,6 +136,9 @@ def create_app(
     token_verifier: TokenVerifier | None = None,
     event_journal: EventJournal | None = None,
     ticket_store: ConnectionTicketStore | None = None,
+    account_service: AccountService | None = None,
+    project_service: ProjectService | None = None,
+    execution_service: ExecutionService | None = None,
     max_request_bytes: int = 1024 * 1024,
 ) -> FastAPI:
     """Create the local API app; network serving remains the host's responsibility."""
@@ -181,6 +195,52 @@ def create_app(
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
 
+
+
+    def require_principal(authorization: str | None = Header(default=None)) -> Principal:
+        if token_verifier is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Authentication provider is not configured.")
+        scheme, separator, access_token = (authorization or "").partition(" ")
+        if not separator or scheme.lower() != "bearer" or not access_token.strip():
+            raise BackendError(ErrorCode.UNAUTHENTICATED, "Bearer authentication is required.")
+        try:
+            return token_verifier.verify(access_token.strip())
+        except Exception as exc:
+            raise BackendError(ErrorCode.UNAUTHENTICATED, "Authentication failed.") from exc
+
+    @app.exception_handler(BackendError)
+    async def backend_error_handler(request: Request, exc: BackendError):
+        status_codes = {
+            ErrorCode.INVALID_ARGUMENT: 400,
+            ErrorCode.NOT_FOUND: 404,
+            ErrorCode.CONFLICT: 409,
+            ErrorCode.UNAUTHENTICATED: 401,
+            ErrorCode.PERMISSION_DENIED: 403,
+            ErrorCode.UNAVAILABLE: 503,
+            ErrorCode.DEADLINE_EXCEEDED: 504,
+            ErrorCode.INTERNAL: 500,
+        }
+        request_id = getattr(request.state, "request_id", str(uuid.uuid4()))
+        body = ApiErrorResponse(
+            request_id=request_id,
+            code=exc.code,
+            message=exc.message,
+            retryable=exc.retryable,
+        )
+        return JSONResponse(
+            status_code=status_codes.get(exc.code, 500),
+            content=body.model_dump(mode="json"),
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def request_validation_error_handler(request: Request, exc: RequestValidationError):
+        request_id = getattr(request.state, "request_id", str(uuid.uuid4()))
+        body = ApiErrorResponse(
+            request_id=request_id,
+            code=ErrorCode.INVALID_ARGUMENT,
+            message="Request parameters or body are invalid.",
+        )
+        return JSONResponse(status_code=400, content=body.model_dump(mode="json"))
 
     @app.post("/api/v1/events/ticket")
     async def create_event_ticket(authorization: str | None = Header(default=None)):
@@ -259,6 +319,114 @@ def create_app(
                         idle_cycles = 0
         except WebSocketDisconnect:
             return
+
+
+    @app.get("/api/v1/accounts", response_model=ApiResponse[list[AccountResponse]])
+    def list_accounts(
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if account_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Account service is not configured.")
+        accounts = account_service.list_accounts(principal)
+        return ApiResponse[list[AccountResponse]](
+            request_id=request.state.request_id,
+            data=[AccountResponse.from_domain(account) for account in accounts],
+        )
+
+    @app.get("/api/v1/accounts/{account_id}", response_model=ApiResponse[AccountResponse])
+    def get_account(
+        account_id: str,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if account_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Account service is not configured.")
+        account = account_service.get_account(principal, account_id)
+        return ApiResponse[AccountResponse](
+            request_id=request.state.request_id,
+            data=AccountResponse.from_domain(account),
+        )
+
+    @app.get("/api/v1/projects", response_model=ApiResponse[list[ProjectResponse]])
+    def list_projects(
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        principal: Principal = Depends(require_principal),
+    ):
+        if project_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Project service is not configured.")
+        projects = project_service.list_projects(principal, account_id)
+        return ApiResponse[list[ProjectResponse]](
+            request_id=request.state.request_id,
+            data=[ProjectResponse.from_domain(project) for project in projects],
+        )
+
+    @app.get("/api/v1/projects/{project_id}", response_model=ApiResponse[ProjectResponse])
+    def get_project(
+        project_id: str,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if project_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Project service is not configured.")
+        project = project_service.get_project(principal, project_id)
+        return ApiResponse[ProjectResponse](
+            request_id=request.state.request_id,
+            data=ProjectResponse.from_domain(project),
+        )
+
+    @app.post(
+        "/api/v1/executions",
+        status_code=202,
+        response_model=ApiResponse[ExecutionResponse],
+    )
+    def submit_execution(
+        payload: ExecutionCreateRequest,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if execution_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Execution service is not configured.")
+        execution = execution_service.submit(principal, payload.to_domain())
+        return ApiResponse[ExecutionResponse](
+            request_id=request.state.request_id,
+            data=ExecutionResponse.from_domain(execution),
+        )
+
+    @app.get(
+        "/api/v1/executions/{execution_id}",
+        response_model=ApiResponse[ExecutionResponse],
+    )
+    def get_execution(
+        execution_id: str,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if execution_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Execution service is not configured.")
+        execution = execution_service.get_execution(principal, execution_id)
+        return ApiResponse[ExecutionResponse](
+            request_id=request.state.request_id,
+            data=ExecutionResponse.from_domain(execution),
+        )
+
+    @app.post(
+        "/api/v1/executions/{execution_id}/cancel",
+        response_model=ApiResponse[ExecutionResponse],
+    )
+    def cancel_execution(
+        execution_id: str,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if execution_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Execution service is not configured.")
+        execution = execution_service.cancel(principal, execution_id)
+        return ApiResponse[ExecutionResponse](
+            request_id=request.state.request_id,
+            data=ExecutionResponse.from_domain(execution),
+        )
 
     @app.get("/api/v1/health/live")
     async def live() -> dict[str, str]:
