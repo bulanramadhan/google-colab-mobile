@@ -26,8 +26,9 @@ DRIVE_ROOT = Path("/content/drive/MyDrive")
 DRIVE_PROJECT = DRIVE_ROOT / "colab-projects/google-colab-mobile"
 ANDROID_USER_HOME = Path(os.environ.get("ANDROID_USER_HOME", str(Path.home() / ".android")))
 LOCAL_DEBUG_KEYSTORE = ANDROID_USER_HOME / "debug.keystore"
-DRIVE_KEYSTORE_DIR = DRIVE_PROJECT / "keystore"
+DRIVE_KEYSTORE_DIR = DRIVE_ROOT / "colab-projects/google-colab-manager/keys"
 DRIVE_DEBUG_KEYSTORE = DRIVE_KEYSTORE_DIR / "debug.keystore"
+EXPECTED_ANDROID_SHA1 = "D4:61:2F:51:53:85:01:80:93:93:2D:AB:2F:CE:F5:95:FB:F3:59:6B"
 
 
 def info(message: str) -> None:
@@ -63,40 +64,15 @@ def bootstrap_environment(env: dict[str, str]) -> dict[str, str]:
 def ensure_debug_keystore(env: dict[str, str]) -> str:
     if not DRIVE_ROOT.is_dir():
         raise RuntimeError(
-            "Google Drive belum ter-mount; keystore harus disimpan permanen di Drive."
+            "Google Drive belum ter-mount; signing identity lama wajib tersedia di Drive."
         )
-
-    DRIVE_KEYSTORE_DIR.mkdir(parents=True, exist_ok=True)
-    ANDROID_USER_HOME.mkdir(parents=True, exist_ok=True)
-    marker = DRIVE_KEYSTORE_DIR / ".googlecolabmanager-debug-keystore-v1"
-
-    if DRIVE_DEBUG_KEYSTORE.is_file():
-        info("[INFO] Keystore sudah ada; memakai keystore yang sama tanpa membuat yang baru.")
-    elif marker.is_file():
+    if not DRIVE_DEBUG_KEYSTORE.is_file():
         raise RuntimeError(
-            "Marker keystore ditemukan tetapi debug.keystore hilang. "
-            "Build dihentikan agar signing identity tidak berubah."
+            "Keystore debug yang sudah terdaftar tidak ditemukan pada lokasi kanonis: "
+            f"{DRIVE_DEBUG_KEYSTORE}. Build dihentikan; keystore baru tidak akan dibuat."
         )
-    else:
-        info("[INFO] Belum ada keystore; membuat keystore pertama kali...")
-        temporary = DRIVE_KEYSTORE_DIR / "debug.keystore.new"
-        temporary.unlink(missing_ok=True)
-        run(
-            [
-                "keytool", "-genkeypair", "-v",
-                "-keystore", str(temporary),
-                "-storepass", "android",
-                "-alias", "androiddebugkey",
-                "-keypass", "android",
-                "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000",
-                "-dname",
-                "CN=GoogleColabManager, OU=Android, O=bulanramadhan, "
-                "L=Unknown, ST=Unknown, C=ID",
-            ],
-            env=env,
-        )
-        temporary.replace(DRIVE_DEBUG_KEYSTORE)
 
+    ANDROID_USER_HOME.mkdir(parents=True, exist_ok=True)
     shutil.copy2(DRIVE_DEBUG_KEYSTORE, LOCAL_DEBUG_KEYSTORE)
     LOCAL_DEBUG_KEYSTORE.chmod(0o600)
     certificate = subprocess.run(
@@ -107,14 +83,15 @@ def ensure_debug_keystore(env: dict[str, str]) -> str:
         env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         check=True,
     ).stdout
-    if "SHA1:" not in certificate:
-        raise RuntimeError("Keystore yang tersimpan tidak dapat diverifikasi.\n" + certificate)
-
-    if not marker.exists():
-        marker.write_text("GoogleColabManager debug keystore v1\n", encoding="utf-8")
-    info("[INFO] Keystore utama berhasil diverifikasi sebelum build.")
+    actual_sha1 = key_fingerprint(certificate, "SHA1")
+    if actual_sha1.replace(":", "").upper() != EXPECTED_ANDROID_SHA1.replace(":", "").upper():
+        raise RuntimeError(
+            "SHA-1 keystore tidak cocok dengan signing identity Google OAuth yang sudah terdaftar. "
+            "Build dihentikan; jangan membuat/mendaftarkan identitas pengganti. "
+            f"Expected={EXPECTED_ANDROID_SHA1}; actual={actual_sha1}"
+        )
+    info("[SUCCESS] Existing canonical keystore matches the registered Android OAuth SHA-1.")
     return certificate
-
 
 def ensure_gradle_wrapper(env: dict[str, str]) -> None:
     wrapper = ROOT / "android/gradle/wrapper/gradle-wrapper.jar"
@@ -228,7 +205,7 @@ def main() -> int:
         ).stdout
         apk_match = re.search(r"certificate SHA-1 digest:\s*([0-9A-Fa-f]+)", apk_info)
         normalized_key = key_sha1.replace(":", "").upper()
-        if not apk_match or apk_match.group(1).upper() != normalized_key:
+        if (not apk_match or apk_match.group(1).upper() != normalized_key\n                or apk_match.group(1).upper() != EXPECTED_ANDROID_SHA1.replace(":", "").upper()):
             raise RuntimeError("SHA-1 sertifikat APK tidak cocok dengan keystore.\n" + apk_info)
         info("[SUCCESS] Verifikasi sertifikat APK: cocok dengan keystore.")
 
@@ -267,7 +244,7 @@ def main() -> int:
         key_sha1 = key_fingerprint(key_certificate, "SHA1")
         key_sha256 = key_fingerprint(key_certificate, "SHA256")
         print("\n" + "=" * 60)
-        print(" GOOGLE CLOUD CONSOLE - ANDROID OAUTH CERTIFICATE")
+        print(" EXISTING ANDROID OAUTH SIGNING IDENTITY VERIFIED")
         print("=" * 60)
         print("Package name : com.bulanramadhan.googlecolabmanager")
         print(f"SHA-1        : {key_sha1}")
@@ -277,7 +254,7 @@ def main() -> int:
         print("Store pass   : android (debug key only)")
         print("Key pass     : android (debug key only)")
         print("=" * 60)
-        info("[INFO] Masukkan Package name dan SHA-1 di Android OAuth Client.")
+        info("[INFO] Existing Google Cloud Android OAuth registration is preserved; do not add or replace its SHA-1.")
         info("[INFO] Jangan gunakan debug keystore ini untuk rilis produksi.")
     return 0
 
