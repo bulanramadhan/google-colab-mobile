@@ -12,7 +12,7 @@ from colab_manager.core.contracts import (
 )
 from colab_manager.storage.database import DatabaseNotInitializedError, SqliteDatabase
 from colab_manager.storage.migrations import current_schema_version
-from colab_manager.storage.repositories import AccountRepository, ExecutionRepository, ProjectRepository
+from colab_manager.storage.repositories import AccountRepository, AccountLinkRepository, ExecutionRepository, ProjectRepository
 
 
 class StorageRepositoryTests(unittest.TestCase):
@@ -46,11 +46,11 @@ class StorageRepositoryTests(unittest.TestCase):
     def test_migrations_apply_once_and_set_foreign_keys(self) -> None:
         self._seed()
         with self.database.connection() as connection:
-            self.assertEqual(current_schema_version(connection), 7)
+            self.assertEqual(current_schema_version(connection), 8)
             self.assertEqual(connection.execute("PRAGMA foreign_keys").fetchone()[0], 1)
         self.database.initialize()
         with self.database.connection() as connection:
-            self.assertEqual(connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0], 7)
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0], 8)
 
     def test_account_and_project_round_trip(self) -> None:
         self._seed()
@@ -88,6 +88,37 @@ class StorageRepositoryTests(unittest.TestCase):
         self.assertEqual(unknown.state, ExecutionState.UNKNOWN)
         self.assertIsNone(self.executions.claim_next("worker-b"))
 
+    def test_account_links_support_multi_account_identity_and_idempotent_unlink(self):
+        self._seed()
+        self.accounts.save(AccountSummary("account-2", "second@example.test"))
+        links = AccountLinkRepository(self.database)
+        self.assertTrue(links.link("actor-1", "account-1"))
+        self.assertTrue(links.link("actor-1", "account-2"))
+        self.assertFalse(links.link("actor-1", "account-2"))
+        self.assertEqual(links.list_account_ids("actor-1"), ("account-1", "account-2"))
+        self.assertTrue(links.is_linked("actor-1", "account-1"))
+        self.assertTrue(links.unlink("actor-1", "account-1"))
+        self.assertFalse(links.unlink("actor-1", "account-1"))
+        self.assertEqual(links.list_account_ids("actor-1"), ("account-2",))
+
+    def test_account_link_atomically_persists_metadata_and_prevents_second_owner(self):
+        self.database.initialize()
+        links = AccountLinkRepository(self.database)
+        first = AccountSummary("google-subject", "first@example.test", "First")
+        self.assertTrue(links.link_account("actor-1", first))
+        self.assertEqual(self.accounts.get("google-subject"), first)
+        changed = AccountSummary("google-subject", "attacker@example.test", "Attacker")
+        with self.assertRaises(sqlite3.IntegrityError):
+            links.link_account("actor-2", changed)
+        self.assertEqual(self.accounts.get("google-subject"), first)
+        self.assertEqual(links.list_account_ids("actor-1"), ("google-subject",))
+        self.assertEqual(links.list_account_ids("actor-2"), ())
+
+    def test_account_link_requires_existing_account(self):
+        self.database.initialize()
+        with self.assertRaises(sqlite3.IntegrityError):
+            AccountLinkRepository(self.database).link("actor-1", "missing-account")
+
     def test_foreign_keys_reject_unowned_account_or_project(self) -> None:
         self.database.initialize()
         with self.assertRaises(sqlite3.IntegrityError):
@@ -108,7 +139,7 @@ class StorageRepositoryTests(unittest.TestCase):
     def test_schema_contains_no_credential_columns(self) -> None:
         self._seed()
         with self.database.connection() as connection:
-            for table in ("accounts", "projects", "executions", "runtimes"):
+            for table in ("accounts", "projects", "executions", "runtimes", "account_links"):
                 columns = {row["name"].lower() for row in connection.execute(f"PRAGMA table_info({table})")}
                 self.assertFalse(any(marker in col for col in columns for marker in ("token", "secret", "password", "credential")))
 

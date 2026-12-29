@@ -9,11 +9,20 @@ import json
 import re
 import threading
 import time
+from dataclasses import dataclass
 from typing import Callable, Mapping
 from urllib.request import Request, urlopen
 
 from colab_manager.core.errors import BackendError, ErrorCode
 from colab_manager.security.principal import Principal
+
+
+@dataclass(frozen=True, slots=True)
+class GoogleIdentity:
+    subject: str
+    email: str | None
+    display_name: str | None
+    email_verified: bool
 
 
 _CERTS_URL = "https://www.googleapis.com/oauth2/v3/certs"
@@ -70,12 +79,21 @@ class GoogleOidcTokenVerifier:
         self._lock = threading.RLock()
 
     def verify(self, access_token: str) -> Principal:
-        # TokenVerifier is shared by the API host; the bearer value is a Google
-        # OIDC ID token here, not a Colab API access token.
-        if not isinstance(access_token, str) or len(access_token) > 16 * 1024:
+        identity = self.verify_identity(access_token)
+        principal = self._resolver(identity.subject)
+        if principal is None or principal.actor_id != identity.subject:
+            raise BackendError(
+                ErrorCode.PERMISSION_DENIED,
+                "The Google identity is not linked to an authorized application account.",
+            )
+        return principal
+
+    def verify_identity(self, id_token: str) -> "GoogleIdentity":
+        """Verify a Google ID token without requiring the subject to be linked yet."""
+        if not isinstance(id_token, str) or len(id_token) > 16 * 1024:
             raise BackendError(ErrorCode.UNAUTHENTICATED, "Google identity token is invalid.")
         try:
-            header_part, payload_part, signature_part = access_token.split(".")
+            header_part, payload_part, signature_part = id_token.split(".")
             header = json.loads(_decode_segment(header_part))
             claims = json.loads(_decode_segment(payload_part))
             signature = _decode_segment(signature_part)
@@ -93,18 +111,20 @@ class GoogleOidcTokenVerifier:
             subject = claims.get("sub")
             if not isinstance(subject, str) or not subject:
                 raise ValueError("JWT subject is missing")
+            email = claims.get("email")
+            display_name = claims.get("name")
+            if email is not None and not isinstance(email, str):
+                raise ValueError("JWT email claim is invalid")
+            if display_name is not None and not isinstance(display_name, str):
+                raise ValueError("JWT name claim is invalid")
+            email_verified = claims.get("email_verified", False)
+            if not isinstance(email_verified, bool):
+                raise ValueError("JWT email_verified claim is invalid")
         except BackendError:
             raise
         except Exception as exc:
             raise BackendError(ErrorCode.UNAUTHENTICATED, "Google identity token is invalid.") from exc
-
-        principal = self._resolver(subject)
-        if principal is None or principal.actor_id != subject:
-            raise BackendError(
-                ErrorCode.PERMISSION_DENIED,
-                "The Google identity is not linked to an authorized application account.",
-            )
-        return principal
+        return GoogleIdentity(subject, email, display_name, email_verified)
 
     def _validate_claims(self, claims: Mapping[str, object]) -> None:
         now = self._clock()

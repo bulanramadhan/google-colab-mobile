@@ -203,3 +203,77 @@ class ExecutionRepository:
                 (execution_id,),
             ).fetchone()
         return self._from_row(row)
+
+
+class AccountLinkRepository:
+    """Maps one authenticated application identity to multiple Google accounts."""
+
+    def __init__(self, database: SqliteDatabase) -> None:
+        self._database = database
+
+    @staticmethod
+    def _validate(actor_id: str, account_id: str) -> None:
+        if (
+            not isinstance(actor_id, str) or not actor_id.strip() or len(actor_id) > 128
+            or not isinstance(account_id, str) or not account_id.strip() or len(account_id) > 128
+        ):
+            raise ValueError("actor_id and account_id must be non-empty and at most 128 characters")
+
+    def link(self, actor_id: str, account_id: str) -> bool:
+        self._validate(actor_id, account_id)
+        with self._database.transaction() as connection:
+            changed = connection.execute(
+                "INSERT OR IGNORE INTO account_links(actor_id,account_id) VALUES (?,?)",
+                (actor_id, account_id),
+            ).rowcount
+        return changed == 1
+
+    def link_account(self, actor_id: str, account: AccountSummary) -> bool:
+        self._validate(actor_id, account.account_id)
+        with self._database.transaction() as connection:
+            owner = connection.execute(
+                "SELECT actor_id FROM account_links WHERE account_id=?",
+                (account.account_id,),
+            ).fetchone()
+            if owner is not None and owner["actor_id"] != actor_id:
+                raise sqlite3.IntegrityError("Google account is already linked to another actor")
+            connection.execute(
+                """INSERT INTO accounts(account_id,email,display_name) VALUES (?,?,?)
+                ON CONFLICT(account_id) DO UPDATE SET
+                email=excluded.email, display_name=excluded.display_name,
+                updated_at=CURRENT_TIMESTAMP""",
+                (account.account_id, account.email, account.display_name),
+            )
+            changed = connection.execute(
+                "INSERT OR IGNORE INTO account_links(actor_id,account_id) VALUES (?,?)",
+                (actor_id, account.account_id),
+            ).rowcount
+        return changed == 1
+
+    def unlink(self, actor_id: str, account_id: str) -> bool:
+        self._validate(actor_id, account_id)
+        with self._database.transaction() as connection:
+            changed = connection.execute(
+                "DELETE FROM account_links WHERE actor_id=? AND account_id=?",
+                (actor_id, account_id),
+            ).rowcount
+        return changed == 1
+
+    def is_linked(self, actor_id: str, account_id: str) -> bool:
+        self._validate(actor_id, account_id)
+        with self._database.connection() as connection:
+            row = connection.execute(
+                "SELECT 1 FROM account_links WHERE actor_id=? AND account_id=?",
+                (actor_id, account_id),
+            ).fetchone()
+        return row is not None
+
+    def list_account_ids(self, actor_id: str) -> Sequence[str]:
+        if not isinstance(actor_id, str) or not actor_id.strip() or len(actor_id) > 128:
+            raise ValueError("actor_id must be non-empty and at most 128 characters")
+        with self._database.connection() as connection:
+            rows = connection.execute(
+                "SELECT account_id FROM account_links WHERE actor_id=? ORDER BY linked_at,account_id",
+                (actor_id,),
+            ).fetchall()
+        return tuple(row["account_id"] for row in rows)

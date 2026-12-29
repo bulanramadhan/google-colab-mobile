@@ -70,6 +70,17 @@ MIGRATIONS = (
         "ALTER TABLE executions ADD COLUMN claimed_at TEXT",
         "CREATE INDEX idx_executions_claimed ON executions(state, claimed_at)",
     )),
+    Migration(8, (
+        """CREATE TABLE account_links (
+            actor_id TEXT NOT NULL,
+            account_id TEXT NOT NULL,
+            linked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (actor_id, account_id),
+            FOREIGN KEY (account_id) REFERENCES accounts(account_id) ON DELETE RESTRICT
+        )""",
+        "CREATE INDEX idx_account_links_actor ON account_links(actor_id, linked_at)",
+        "CREATE UNIQUE INDEX idx_account_links_account_unique ON account_links(account_id)",
+    )),
 )
 
 

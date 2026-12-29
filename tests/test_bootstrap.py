@@ -34,6 +34,7 @@ class BackendBootstrapTests(unittest.TestCase):
                 settings,
                 principal_resolver=lambda subject: Principal(subject, frozenset({"account-1"}), frozenset({"accounts:read"})),
                 colab_access_token_for_account=lambda _account: None,
+                remove_colab_access_token_for_account=lambda _account: None,
                 project_storage_factory=lambda project: LocalFileStorage(Path(directory) / "projects" / project.project_id),
                 local_execution_adapter=FakeLocalExecutor(),
             )

@@ -15,6 +15,7 @@ from colab_manager.core.lifecycle import BackendLifecycle, LifecycleComponent
 from colab_manager.observability.events import SqliteEventJournal
 from colab_manager.runtime.google_colab import GoogleColabRuntimeProvider
 from colab_manager.security.google_oidc_factory import build_google_oidc_verifier
+from colab_manager.services.account_links import AccountLinkService, DatabasePrincipalResolver
 from colab_manager.security.principal import Principal
 from colab_manager.services.colab_execution import ColabExecutionAdapter
 from colab_manager.services.drive import ColabDriveService
@@ -33,6 +34,7 @@ from colab_manager.storage.database import SqliteDatabase
 from colab_manager.storage.files import StorageProvider
 from colab_manager.storage.repositories import (
     AccountRepository,
+    AccountLinkRepository,
     ExecutionRepository,
     ProjectRepository,
 )
@@ -40,7 +42,9 @@ from colab_manager.storage.runtime_repository import RuntimeRepository
 
 
 AccessTokenProvider = Callable[[str], str | None]
+CredentialRemover = Callable[[str], None]
 PrincipalResolver = Callable[[str], Principal | None]
+ScopeResolver = Callable[[str], Iterable[str]]
 
 
 @dataclass(slots=True)
@@ -73,8 +77,10 @@ class BackendRuntime:
 def create_backend_runtime(
     settings: BackendSettings,
     *,
-    principal_resolver: PrincipalResolver,
+    principal_resolver: PrincipalResolver | None = None,
+    scope_resolver: ScopeResolver | None = None,
     colab_access_token_for_account: AccessTokenProvider,
+    remove_colab_access_token_for_account: CredentialRemover,
     project_storage_factory: ProjectStorageFactory,
     local_execution_adapter: ExecutionAdapter,
     allowed_origins: Iterable[str] = (),
@@ -95,9 +101,15 @@ def create_backend_runtime(
         projects = ProjectRepository(database)
         executions = ExecutionRepository(database)
         runtime_repository = RuntimeRepository(database)
+        account_links = AccountLinkRepository(database)
         events = SqliteEventJournal(database)
 
+        if principal_resolver is None:
+            if scope_resolver is None:
+                raise ValueError("A principal_resolver or scope_resolver must be provided.")
+            principal_resolver = DatabasePrincipalResolver(account_links, scope_resolver)
         token_verifier = build_google_oidc_verifier(settings, principal_resolver)
+        account_link_service = AccountLinkService(account_links, token_verifier, remove_colab_access_token_for_account)
         colab_provider = GoogleColabRuntimeProvider(colab_access_token_for_account)
 
         account_service = LocalAccountService(accounts)
@@ -149,6 +161,7 @@ def create_backend_runtime(
             runtime_service=runtime_service,
             runtime_lifecycle_service=runtime_lifecycle_service,
             drive_service=drive_service,
+            account_link_service=account_link_service,
             max_request_bytes=max_request_bytes,
         )
         return BackendRuntime(

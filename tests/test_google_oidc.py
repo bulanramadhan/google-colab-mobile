@@ -56,6 +56,13 @@ class GoogleOidcVerifierTests(unittest.TestCase):
         self.assertEqual(verifier.verify(TOKEN), principal)
         self.assertEqual(calls, ["google-subject-123"])
 
+    def test_verify_identity_can_validate_an_unlinked_subject(self):
+        verifier = make_verifier(lambda _subject: None)
+        identity = verifier.verify_identity(TOKEN)
+        self.assertEqual(identity.subject, "google-subject-123")
+        self.assertIsNone(identity.email)
+        self.assertFalse(identity.email_verified)
+
     def test_rejects_tampered_signature_without_resolving(self) -> None:
         calls = []
         verifier = make_verifier(lambda subject: calls.append(subject))

@@ -112,6 +112,10 @@ class RuntimeResponse(ResponseModel):
         )
 
 
+class AccountLinkRequest(RequestModel):
+    identity_token: str = Field(min_length=1, max_length=16384)
+
+
 class RuntimeSpecRequest(RequestModel):
     variant: Literal["VARIANT_CPU", "VARIANT_GPU", "VARIANT_TPU"]
     accelerator: str = Field(min_length=1, max_length=64)

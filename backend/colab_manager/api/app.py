@@ -26,11 +26,12 @@ from colab_manager.api.v1.contracts import (
     RuntimeCreateRequest,
     StorageEntryResponse,
     DirectoryCreateRequest,
+    AccountLinkRequest,
 )
 from colab_manager.core.config import BackendSettings
 from colab_manager.core.lifecycle import BackendLifecycle
 from colab_manager.core.errors import BackendError, ErrorCode
-from colab_manager.services.protocols import AccountService, ExecutionService, ProjectService, RuntimeService, RuntimeLifecycleService, DriveService
+from colab_manager.services.protocols import AccountService, ExecutionService, ProjectService, RuntimeService, RuntimeLifecycleService, DriveService, AccountLinkService
 from colab_manager.observability.events import EventJournal
 from colab_manager.security.principal import Principal, TokenVerifier
 from colab_manager.security.tickets import ConnectionTicketStore
@@ -146,6 +147,7 @@ def create_app(
     runtime_service: RuntimeService | None = None,
     runtime_lifecycle_service: RuntimeLifecycleService | None = None,
     drive_service: DriveService | None = None,
+    account_link_service: AccountLinkService | None = None,
     max_request_bytes: int = 1024 * 1024,
 ) -> FastAPI:
     """Create the local API app; network serving remains the host's responsibility."""
@@ -446,6 +448,31 @@ def create_app(
             raise BackendError(ErrorCode.UNAVAILABLE, "Runtime lifecycle service is not configured.")
         runtime_lifecycle_service.delete_runtime(principal, account_id, runtime_id)
         return {"request_id": request.state.request_id, "deleted": True}
+
+    @app.post("/api/v1/accounts/link", response_model=ApiResponse[AccountResponse])
+    def link_account(
+        payload: AccountLinkRequest,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if account_link_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Account linking service is not configured.")
+        account = account_link_service.link_account(principal, payload.identity_token)
+        return ApiResponse[AccountResponse](
+            request_id=request.state.request_id,
+            data=AccountResponse.from_domain(account),
+        )
+
+    @app.delete("/api/v1/accounts/{account_id}")
+    def unlink_account(
+        account_id: str,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if account_link_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Account linking service is not configured.")
+        account_link_service.unlink_account(principal, account_id)
+        return {"request_id": request.state.request_id, "unlinked": True}
 
     @app.get("/api/v1/runtimes/{runtime_id}/files")
     def list_runtime_files(

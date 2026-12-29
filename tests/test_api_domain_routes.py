@@ -49,6 +49,23 @@ class FakeRuntimeProvider:
         return (RuntimeSummary("runtime-2", account_id, "busy", "Secondary"),)
 
 
+class FakeAccountLinkService:
+    def __init__(self):
+        self.linked = []
+        self.unlinked = []
+
+    def link_account(self, principal, identity_token):
+        if "accounts:manage" not in principal.scopes:
+            raise BackendError(ErrorCode.PERMISSION_DENIED, "Account management denied.")
+        self.linked.append((principal.actor_id, identity_token))
+        return AccountSummary("secondary-account", "secondary@example.test", "Secondary")
+
+    def unlink_account(self, principal, account_id):
+        if "accounts:manage" not in principal.scopes or account_id not in principal.account_ids:
+            raise BackendError(ErrorCode.PERMISSION_DENIED, "Account management denied.")
+        self.unlinked.append((principal.actor_id, account_id))
+
+
 class FakeRuntimeLifecycleService:
     def __init__(self):
         self.created = []
@@ -104,6 +121,7 @@ class ApiDomainRouteTests(unittest.TestCase):
         scopes = frozenset(
             {
                 "accounts:read",
+                "accounts:manage",
                 "projects:read",
                 "executions:create",
                 "executions:read",
@@ -111,6 +129,9 @@ class ApiDomainRouteTests(unittest.TestCase):
                 "runtimes:read",
                 "runtimes:create",
                 "runtimes:delete",
+                "files:read",
+                "files:write",
+                "files:delete",
                 "files:read",
                 "files:write",
                 "files:delete",
@@ -126,6 +147,7 @@ class ApiDomainRouteTests(unittest.TestCase):
         )
         self.runtime_lifecycle = FakeRuntimeLifecycleService()
         self.drive = FakeDriveService()
+        self.account_links = FakeAccountLinkService()
         self.app = create_app(
             settings,
             token_verifier=self.verifier,
@@ -135,6 +157,7 @@ class ApiDomainRouteTests(unittest.TestCase):
             runtime_service=LocalRuntimeService(RuntimeRepository(self.database), FakeRuntimeProvider()),
             runtime_lifecycle_service=self.runtime_lifecycle,
             drive_service=self.drive,
+            account_link_service=self.account_links,
         )
         self.client = TestClient(self.app)
 
@@ -255,6 +278,23 @@ class ApiDomainRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["deleted"])
         self.assertEqual(self.runtime_lifecycle.deleted, [("user-1", "account-1", "runtime-1")])
+
+    def test_secondary_account_linking_verifies_token_without_echoing_it(self):
+        response = self.client.post(
+            "/api/v1/accounts/link",
+            json={"identity_token": "secondary-google-id-token"},
+            headers=self.auth(),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["data"]["account_id"], "secondary-account")
+        self.assertNotIn("secondary-google-id-token", response.text)
+        self.assertEqual(self.account_links.linked, [("user-1", "secondary-google-id-token")])
+
+    def test_account_unlink_requires_owned_account(self):
+        response = self.client.delete("/api/v1/accounts/account-1", headers=self.auth())
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["unlinked"])
+        self.assertEqual(self.account_links.unlinked, [("user-1", "account-1")])
 
     def test_runtime_file_list_and_download_are_authenticated(self):
         listed = self.client.get(
