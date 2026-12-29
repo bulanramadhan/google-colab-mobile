@@ -10,7 +10,7 @@ requires-python = ">=3.10"
 dependencies = []
 
 [project.optional-dependencies]
-api = ["pydantic>=2.7,<3"]
+api = ["pydantic>=2.7,<3", "fastapi>=0.115,<1"]
 
 [tool.setuptools]
 package-dir = {"" = "backend"}
