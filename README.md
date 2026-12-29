@@ -19,7 +19,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **AUDIT-HARDENING** Retired legacy Colab wrappers, enforced existing Android signing identity for debug/release APKs, and pinned/verified build-toolchain archives; no application features added.
 
 ### In Progress
-- **SEC-01** Threat model draft documented; owner review and abuse-case verification planning remain open. No application code controls have been implemented in this batch.
+- **SEC-01** Threat model and 18-case security test plan drafted; owner review and executable verification remain open. No application code controls have been implemented in this batch.
 
 ### Ready
 - **SEC-02–SEC-12** Remaining security foundation work; dependencies and acceptance criteria are documented in the roadmap.
