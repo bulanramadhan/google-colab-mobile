@@ -57,7 +57,7 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 ## Phase 3 — API and platform runtime
 
-- [ ] **API-01** FastAPI REST API under `/api/v1`. **In Progress** — local app factory and version/health routes implemented; domain endpoints await authenticated service wiring.
+- [ ] **API-01** FastAPI REST API under `/api/v1`. **In Progress** — local app factory, health/version routes, authenticated account/project/execution endpoints, service-level authorization, safe error envelopes, and idempotent execution submission implemented. Runtime APIs and real OAuth verifier remain open.
 - [ ] **API-02** Authenticated WebSocket event stream with reconnect cursors. **In Progress** — durable SQLite event journal, central credential redaction, short-lived single-use connection tickets, scope/account filtering, and cursor-based WebSocket replay implemented; verification pending.
 - [ ] **API-03** Health/readiness endpoints and graceful shutdown. **In Progress** — live/ready/version routes and lifecycle integration implemented.
 - [ ] **API-04** Local API binds to loopback by default and rejects unauthorized origins/clients. **In Progress** — loopback-only host gate, TrustedHost, exact CORS allowlist, body-size limit, request ID, and security headers implemented.
@@ -178,6 +178,8 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
 
 ## Progress log
+
+| 2026-12-29 | API-01 domain routes | Added authenticated account/project/execution endpoints that delegate to service-level SEC-03 authorization, plus safe error envelopes and idempotent execution submission/cancellation. 10 API domain tests and combined 89-test suite pass; editable `[api,test]` install and compileall pass in isolated Python 3.13.5 workspace. Real OAuth verifier and runtime execution remain open. | `feature/api-domain-routes` |
 
 | 2026-12-29 | SEC-03 partial | Added deny-by-default scope/account policy, authorized account/project/execution services, and schema migrations for idempotency key plus request fingerprint. 9 service tests and combined 79-test suite pass; editable `[api,test]` install and compileall pass in isolated Python 3.13.5 workspace. | `feature/core-authorized-services` |
 
