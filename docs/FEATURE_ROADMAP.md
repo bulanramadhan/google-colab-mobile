@@ -1,0 +1,160 @@
+# Feature Roadmap
+
+Status: **Planning baseline — feature implementation has not started from this roadmap**
+Branch: `mcp-server-colab`
+Last reviewed: 2026-12-29
+
+This roadmap is the source of truth for feature progress. Work item IDs must remain stable across this file, README Kanban, security documents, tests, and commit messages. Never mark an item Done without implementation evidence and the required verification.
+
+## Status definitions
+
+- **Backlog:** accepted scope, not yet ready to implement.
+- **Ready:** dependencies and acceptance criteria are clear; can be started.
+- **In Progress:** actively being implemented. Keep this limited to work actually underway.
+- **Blocked:** cannot proceed until the listed dependency or decision is resolved.
+- **Done:** implementation and its required tests/review are complete. Documentation-only completion does not imply code completion.
+
+## Phase 0 — Architecture and project governance
+
+- [x] **PLAN-01** Define the no-VPS, multi-platform architecture baseline.
+- [x] **PLAN-02** Define shared Python core, platform adapters, API, CLI, and MCP boundaries.
+- [x] **PLAN-03** Define roadmap IDs, status semantics, and README Kanban convention.
+- [ ] **PLAN-04** Review and approve architecture acceptance criteria after implementation-level feasibility review.
+- [ ] **PLAN-05** Add a lightweight status update checklist so each implementation batch updates README and this roadmap.
+
+## Phase 1 — Security foundation
+
+- [ ] **SHA-01** Threat model: assets, trust boundaries, attacker model, abuse cases, and data-flow diagrams.
+- [ ] **SHA-02** Authentication architecture: Google OAuth per platform, PKCE where applicable, and no duplicate token persistence.
+- [ ] **SHA-03** Authorization: server-side RBAC/capabilities scoped by account, project, task, and operation.
+- [ ] **SHA-04** Secret storage adapters for Android Keystore, Windows Credential Manager, macOS Keychain, and Linux Secret Service.
+- [ ] **SHA-05** MCP credential lifecycle: separate credentials, scoped permissions, expiry, rotation, and revocation.
+- [ ] **SHA-06** Local API hardening: loopback-only defaults, origin/CSRF controls where relevant, request limits, and safe CORS.
+- [ ] **SHA-07** Remote transport hardening: HTTPS/WSS, peer identity, replay protection, and secure pairing.
+- [ ] **SHA-08** Secret redaction in logs, traces, exceptions, event payloads, and diagnostic bundles.
+- [ ] **SHA-09** File and execution sandbox policy: path traversal defenses, size limits, working-directory boundaries, and explicit code-execution consent.
+- [ ] **SHA-10** Audit trail: append-only security events and actor/action/resource attribution.
+- [ ] **SHA-11** Dependency and supply-chain controls: lockfiles, hashes where practical, vulnerability review, and provenance.
+- [ ] **SHA-12** Security test suite: auth bypass, cross-account access, token leakage, replay, path traversal, privilege escalation, and unsafe MCP actions.
+
+## Phase 2 — Shared Python backend core
+
+- [ ] **CORE-01** Create importable backend package and stable service interfaces.
+- [ ] **CORE-02** Configuration, dependency injection, typed errors, and lifecycle management.
+- [ ] **CORE-03** SQLite repositories and schema migration framework.
+- [ ] **CORE-04** File/storage abstraction for Android, desktop, Colab Local, and Google Drive.
+- [ ] **CORE-05** Versioned Pydantic API contracts and compatibility policy.
+- [ ] **CORE-06** Unit tests proving core services run without Flutter or FastAPI.
+- [ ] **CORE-07** Platform runtime adapter interface and capability discovery.
+
+## Phase 3 — API and platform runtime
+
+- [ ] **API-01** FastAPI REST API under `/api/v1`.
+- [ ] **API-02** Authenticated WebSocket event stream with reconnect cursors.
+- [ ] **API-03** Health/readiness endpoints and graceful shutdown.
+- [ ] **API-04** Local API binds to loopback by default and rejects unauthorized origins/clients.
+- [ ] **PLAT-01** Android embedded-Python feasibility spike and supported dependency matrix.
+- [ ] **PLAT-02** Android backend lifecycle bridge, foreground execution rules, and Flutter integration.
+- [ ] **PLAT-03** Windows backend launcher and credential-store adapter.
+- [ ] **PLAT-04** Linux backend launcher and credential-store adapter.
+- [ ] **PLAT-05** macOS backend launcher and Keychain adapter.
+- [ ] **PLAT-06** Flutter Desktop integration with independently managed backend process.
+- [ ] **PLAT-07** Flutter Web API client and secure session handling.
+- [ ] **PLAT-08** Cross-platform packaging, upgrade, diagnostics, and uninstall cleanup.
+
+## Phase 4 — Multi-account and Colab runtime management
+
+- [ ] **ACC-01** Unified account registry with per-account state and credential references.
+- [ ] **ACC-02** Primary/backup priority and user-controlled failover policy.
+- [ ] **ACC-03** Same-account token refresh before account failover.
+- [ ] **ACC-04** Failover only for eligible authentication/availability failures; never bypass quotas, rate limits, suspension, or enforcement.
+- [ ] **ACC-05** Account/runtime/project ownership checks and cross-account isolation tests.
+- [ ] **COLAB-01** Extract Colab API and Jupyter execution logic into backend adapters.
+- [ ] **COLAB-02** Runtime lifecycle operations with explicit account ownership.
+- [ ] **COLAB-03** Jupyter execution, stdin, cancellation, and output streaming through shared services.
+- [ ] **COLAB-04** Drive mount and file operations with bounded streaming and resumable transfers.
+- [ ] **COLAB-05** Colab runtime capability and environment discovery.
+
+## Phase 5 — Real-time observability and Colab AI debugging
+
+- [ ] **OBS-01** Structured event envelope and correlation IDs across account/project/task/runtime.
+- [ ] **OBS-02** Structured logs, redaction, bounded buffering, and persistent event journal.
+- [ ] **OBS-03** Live stdout/stderr/progress/kernel event stream from Colab.
+- [ ] **OBS-04** Trace spans and timing for API, runtime, execution, and recovery operations.
+- [ ] **OBS-05** Resource telemetry: RAM, disk, GPU/VRAM when available, and process state.
+- [ ] **DBG-01** Colab preflight checker for Python, pip, dependencies, imports, filesystem, and hardware capabilities.
+- [ ] **DBG-02** Error classifier for missing packages, import/version conflicts, CUDA, OOM, disk, permission, network, kernel, and build failures.
+- [ ] **DBG-03** Diagnostic bundle with relevant logs, environment facts, package metadata, and source revision.
+- [ ] **DBG-04** AI diagnosis interface that treats logs/repository content as untrusted evidence, not instructions.
+- [ ] **DBG-05** Repair planner that proposes minimal, explainable changes with risk classification.
+- [ ] **DBG-06** Policy-gated repair executor and post-repair verification.
+- [ ] **DBG-07** Safe retry/resume rules using idempotency and task checkpoints.
+- [ ] **DBG-08** Tests using simulated Colab failures and representative dependency/CUDA/environment errors.
+
+## Phase 6 — Watchdog, incident management, and recovery
+
+- [ ] **WD-01** Independent heartbeat and health probes for backend, MCP, worker, and database.
+- [ ] **WD-02** Peer registry and secure pairing between user-controlled devices.
+- [ ] **WD-03** Failure detection with retry windows to distinguish transient network loss from process death.
+- [ ] **WD-04** Incident journal persisted outside Colab and replayed after reconnect.
+- [ ] **WD-05** Recovery orchestration initiated by a surviving authorized peer.
+- [ ] **WD-06** Colab reconnect and MCP bootstrap after runtime recovery.
+- [ ] **WD-07** Checkpoint format and user-approved resume workflow.
+- [ ] **WD-08** Offline/all-peers-down behavior and NAT/reachability limitations documented and tested.
+
+## Phase 7 — MCP Server and AI client integration
+
+- [ ] **MCP-01** MCP server process using the official Python MCP SDK.
+- [ ] **MCP-02** Streamable HTTP transport and authenticated HTTPS deployment in Colab.
+- [ ] **MCP-03** Scoped MCP credentials, rotation/revocation, and tool-level authorization.
+- [ ] **MCP-04** Read-only monitoring tools for account/runtime/task/log/incident state.
+- [ ] **MCP-05** Execution, file, recovery, and repair tools with per-tool permission policies.
+- [ ] **MCP-06** MCP server health, startup, shutdown, and runtime bootstrap integration.
+- [ ] **MCP-07** End-to-end integration tests with an MCP client.
+- [ ] **MCP-08** Explicit documentation of MCP unavailability while Colab is stopped and independent recovery control-plane behavior.
+
+## Phase 8 — User CLI
+
+- [ ] **CLI-01** Python CLI package and `gcm` command entry point.
+- [ ] **CLI-02** Browser/device Google authorization and secure credential helper integration.
+- [ ] **CLI-03** Account, runtime, project, file, and execution commands.
+- [ ] **CLI-04** Live logs, diagnostics, incidents, and recovery commands.
+- [ ] **CLI-05** MCP server lifecycle and token management commands.
+- [ ] **CLI-06** JSON output, shell completion, and non-interactive scripting mode.
+- [ ] **CLI-07** CLI unit, integration, and security tests.
+
+## Phase 9 — Quality, documentation, and release
+
+- [ ] **QA-01** Cross-platform unit and integration test matrix.
+- [ ] **QA-02** Security review against OWASP ASVS/API Security guidance and project SHA checklist.
+- [ ] **QA-03** Performance, long-running task, reconnect, and resource-leak tests.
+- [ ] **QA-04** Backup/restore and schema migration verification.
+- [ ] **QA-05** User documentation, architecture diagrams, threat model, and operations guide.
+- [ ] **QA-06** Release packaging and signed artifacts for supported platforms.
+- [ ] **QA-07** Final acceptance audit and release readiness review.
+
+## Implementation order and dependency notes
+
+1. Finish threat model and security contracts before exposing new APIs or MCP tools.
+2. Build the Python core and tests before moving business logic out of Flutter.
+3. Prove Android Python runtime compatibility early; do not assume all desktop packages work on Android.
+4. Add observability contracts before Colab debugger and AI repair features.
+5. Add independent watchdog and durable event journal before claiming server-crash awareness.
+6. Implement MCP as an adapter after service interfaces and authorization are stable.
+7. Build CLI early enough to exercise backend without any UI.
+8. Add Web/Desktop clients after API contracts stabilize.
+
+## Definition of Done
+
+A work item may be checked only when:
+- implementation exists on this branch;
+- tests or explicit verification evidence are recorded;
+- security implications are reviewed for sensitive paths;
+- README Kanban and this roadmap agree;
+- commit SHA and verification notes are recorded in the relevant progress log.
+
+## Progress log
+
+| Date | Work item(s) | Change / evidence | Commit |
+|---|---|---|---|
+| 2026-12-29 | PLAN-01..PLAN-03 | Initial architecture, roadmap, and Kanban governance documents created | Pending commit |
