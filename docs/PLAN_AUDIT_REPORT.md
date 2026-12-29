@@ -1,7 +1,8 @@
 # Phase 0 Plan Audit Report
 
 Status: **AUDIT PASSED — plan-level design review; 0 open findings; implementation gate cleared**
-Branch: `mcp-server-colab`
+Historical audit execution branch: `mcp-server-colab`
+Canonical integration baseline after repository governance migration: `develop` (HEAD at reconciliation: `600d2832da52efb421bed429da0233e391689311`).
 Audit date: 2026-12-29
 Scope: PLAN-01 through PLAN-05, supporting architecture/security documents, and existing repository entrypoints/build-policy consistency checks.
 Change type: Documentation/governance plus narrowly scoped security hardening of retired launchers and existing signing guards. No application feature was added.
