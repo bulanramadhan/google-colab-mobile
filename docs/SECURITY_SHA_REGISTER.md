@@ -1,7 +1,8 @@
 # Security Architecture and SHA Audit Register
 
 Status: **Security requirements defined — implementation not started; Phase 0 plan audit PASS**
-Branch: `mcp-server-colab`
+Historical document authoring branch: `mcp-server-colab`
+Canonical integration baseline: `develop`
 Last reviewed: 2026-12-29
 
 The 29 SHA entries are implementation security controls and regression-test requirements. They are not the 30 PLAN-AUD findings. Closing the plan audit does not mean these controls have been implemented or verified; each remains Open until its code, tests, and evidence satisfy Definition of Done.

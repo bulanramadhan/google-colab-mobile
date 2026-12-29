@@ -1,7 +1,8 @@
 # Architecture Blueprint
 
 Status: **Feasibility review and Phase 0 plan audit PASSED; implementation not started**
-Branch: `mcp-server-colab`
+Historical document authoring branch: `mcp-server-colab`
+Canonical integration baseline: `develop`
 Last reviewed: 2026-12-29
 
 ## 1. Goals

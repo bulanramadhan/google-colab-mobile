@@ -173,6 +173,9 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 
 ## Progress log
 
+| 2026-12-29 | BASELINE-METADATA | Reconciled remaining architecture blueprint and security register headers: historical authoring branch retained as provenance; `develop` identified as canonical integration baseline. Documentation-only. | `123d865`, `9941063` |
+
+
 | 2026-12-29 | BASELINE-DOCS | Reconciled roadmap branch metadata and batch checklist; clarified historical audit execution branch versus canonical `develop`; corrected branching-strategy migration wording. Documentation-only; no feature code or runtime tests changed. | `d15c98e`, `61d35d0`, `6d5a805` |
 
 
