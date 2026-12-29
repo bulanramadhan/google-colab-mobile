@@ -139,24 +139,46 @@ def create_backend_runtime(
             if execution is None:
                 return
             try:
-                encoded = json.dumps(output, ensure_ascii=False, default=str)
-                if len(encoded.encode("utf-8")) > 64 * 1024:
-                    output_payload = {
-                        "type": output.get("type") if isinstance(output, dict) else "output",
-                        "truncated": True,
-                        "preview": encoded[:60000],
-                    }
+                if isinstance(output, dict) and isinstance(output.get("text"), str):
+                    text_value = output["text"]
+                    chunks = [
+                        text_value[index:index + 1800]
+                        for index in range(0, len(text_value), 3000)
+                    ] or [""]
+                    for index, chunk in enumerate(chunks):
+                        output_payload = {**output, "text": chunk}
+                        events.append(EventInput(
+                            event_type="execution.output",
+                            severity=EventSeverity.INFO,
+                            source_id="colab-jupyter",
+                            account_id=execution.account_id,
+                            trace_id=execution_id,
+                            payload={
+                                "execution_id": execution_id,
+                                "output": output_payload,
+                                "chunk_index": index,
+                                "chunk_count": len(chunks),
+                            },
+                        ))
                 else:
-                    output_payload = output
-                events.append(EventInput(
-                    event_type="execution.output",
-                    severity=EventSeverity.INFO,
-                    source_id="colab-jupyter",
-                    account_id=execution.account_id,
-                    trace_id=execution_id,
-                    payload={"execution_id": execution_id, "output": output_payload},
-                ))
+                    encoded = json.dumps(output, ensure_ascii=False, default=str)
+                    output_payload = (
+                        output if len(encoded.encode("utf-8")) <= 8 * 1024 else {
+                            "type": output.get("type") if isinstance(output, dict) else "output",
+                            "truncated": True,
+                            "preview": encoded[:3000],
+                        }
+                    )
+                    events.append(EventInput(
+                        event_type="execution.output",
+                        severity=EventSeverity.INFO,
+                        source_id="colab-jupyter",
+                        account_id=execution.account_id,
+                        trace_id=execution_id,
+                        payload={"execution_id": execution_id, "output": output_payload},
+                    ))
             except Exception:
+                # Output journaling is best-effort and must not change kernel execution.
                 return
 
         colab_execution_adapter = ColabExecutionAdapter(

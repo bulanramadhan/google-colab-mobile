@@ -24,7 +24,7 @@ class ExecutionInputBroker:
     """One bounded stdin prompt per execution; input values are never journaled."""
 
     MAX_INPUT_BYTES = 64 * 1024
-    MAX_PROMPT_CHARS = 4096
+    MAX_PROMPT_CHARS = 1800
 
     def __init__(
         self,
