@@ -23,7 +23,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - None. Security work and feature implementation are held until the Phase 0 plan audit passes.
 
 ### Backlog
-- [ ] **SEC-01–SEC-12** Security foundation implementation backlog (not started; held behind the plan-audit gate). The separate [SHA security control register](docs/SECURITY_SHA_REGISTER.md) contains SHA-01–SHA-22.
+- [ ] **SEC-01–SEC-12** Security foundation implementation backlog (not started; held behind the plan-audit gate). The separate [SHA security control register](docs/SECURITY_SHA_REGISTER.md) contains SHA-01–SHA-25.
 - [ ] **CORE-01–CORE-07** Shared Python backend core and service interfaces.
 - [ ] **API-01–API-04** Versioned REST/WebSocket API and health endpoints.
 - [ ] **ACC-01–ACC-05** Multi-account policy and safe failover.
@@ -41,7 +41,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 
 ### Current execution pointer
 - **Current phase:** Phase 0 — Architecture and project governance — audit in progress (PLAN-01..PLAN-05 are authored but not audit-cleared).
-- **Next item:** Close PLAN-AUD-01..PLAN-AUD-23, reconcile every repository document, and pass the final adversarial review. SHA/security work and all feature implementation remain on hold.
+- **Next item:** Close PLAN-AUD-01..PLAN-AUD-26, reconcile every repository document, and pass the final adversarial review. SHA/security work and all feature implementation remain on hold.
 - **Active implementation:** None.
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
