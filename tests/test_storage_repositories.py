@@ -39,11 +39,11 @@ class StorageRepositoryTests(unittest.TestCase):
     def test_migrations_apply_once_and_set_foreign_keys(self) -> None:
         self.database.initialize()
         with self.database.connection() as connection:
-            self.assertEqual(current_schema_version(connection), 4)
+            self.assertEqual(current_schema_version(connection), 5)
             self.assertEqual(connection.execute("PRAGMA foreign_keys").fetchone()[0], 1)
         self.database.initialize()
         with self.database.connection() as connection:
-            self.assertEqual(connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0], 4)
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0], 5)
 
     def test_account_and_project_round_trip(self) -> None:
         self.database.initialize()
@@ -110,7 +110,7 @@ class StorageRepositoryTests(unittest.TestCase):
     def test_schema_contains_no_credential_columns(self) -> None:
         self.database.initialize()
         with self.database.connection() as connection:
-            for table in ("accounts", "projects", "executions"):
+            for table in ("accounts", "projects", "executions", "runtimes"):
                 columns = {
                     row["name"].lower()
                     for row in connection.execute(f"PRAGMA table_info({table})").fetchall()

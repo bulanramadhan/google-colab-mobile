@@ -88,6 +88,23 @@ MIGRATIONS = (
             "ALTER TABLE executions ADD COLUMN request_fingerprint TEXT NOT NULL DEFAULT ''",
         ),
     ),
+    Migration(
+        version=5,
+        statements=(
+            """
+            CREATE TABLE runtimes (
+                runtime_id TEXT NOT NULL,
+                account_id TEXT NOT NULL,
+                state TEXT NOT NULL,
+                display_name TEXT,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (account_id, runtime_id),
+                FOREIGN KEY (account_id) REFERENCES accounts(account_id) ON DELETE RESTRICT
+            )
+            """,
+            "CREATE INDEX idx_runtimes_account_state ON runtimes(account_id, state)",
+        ),
+    ),
 )
 
 

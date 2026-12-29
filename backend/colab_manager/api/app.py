@@ -22,11 +22,12 @@ from colab_manager.api.v1.contracts import (
     ExecutionCreateRequest,
     ExecutionResponse,
     ProjectResponse,
+    RuntimeResponse,
 )
 from colab_manager.core.config import BackendSettings
 from colab_manager.core.lifecycle import BackendLifecycle
 from colab_manager.core.errors import BackendError, ErrorCode
-from colab_manager.services.protocols import AccountService, ExecutionService, ProjectService
+from colab_manager.services.protocols import AccountService, ExecutionService, ProjectService, RuntimeService
 from colab_manager.observability.events import EventJournal
 from colab_manager.security.principal import Principal, TokenVerifier
 from colab_manager.security.tickets import ConnectionTicketStore
@@ -139,6 +140,7 @@ def create_app(
     account_service: AccountService | None = None,
     project_service: ProjectService | None = None,
     execution_service: ExecutionService | None = None,
+    runtime_service: RuntimeService | None = None,
     max_request_bytes: int = 1024 * 1024,
 ) -> FastAPI:
     """Create the local API app; network serving remains the host's responsibility."""
@@ -374,6 +376,35 @@ def create_app(
         return ApiResponse[ProjectResponse](
             request_id=request.state.request_id,
             data=ProjectResponse.from_domain(project),
+        )
+
+    @app.get("/api/v1/runtimes", response_model=ApiResponse[list[RuntimeResponse]])
+    def list_runtimes(
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        principal: Principal = Depends(require_principal),
+    ):
+        if runtime_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Runtime service is not configured.")
+        runtimes = runtime_service.list_runtimes(principal, account_id)
+        return ApiResponse[list[RuntimeResponse]](
+            request_id=request.state.request_id,
+            data=[RuntimeResponse.from_domain(runtime) for runtime in runtimes],
+        )
+
+    @app.get("/api/v1/runtimes/{runtime_id}", response_model=ApiResponse[RuntimeResponse])
+    def get_runtime(
+        runtime_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        principal: Principal = Depends(require_principal),
+    ):
+        if runtime_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Runtime service is not configured.")
+        runtime = runtime_service.get_runtime(principal, account_id, runtime_id)
+        return ApiResponse[RuntimeResponse](
+            request_id=request.state.request_id,
+            data=RuntimeResponse.from_domain(runtime),
         )
 
     @app.post(
