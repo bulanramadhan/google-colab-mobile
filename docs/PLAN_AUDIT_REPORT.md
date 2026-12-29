@@ -1,6 +1,6 @@
 # Phase 0 Plan Audit Report
 
-Status: **REMEDIATION DRAFT COMPLETE — independent review pending; implementation gate closed**
+Status: **AUDIT FAILED — additional findings open; implementation gate closed**
 Branch: `mcp-server-colab`
 Audit date: 2026-12-29
 Scope: PLAN-01 through PLAN-05 and their supporting project documents.
@@ -79,4 +79,4 @@ The fingerprint above is a certificate identifier, not an OAuth secret. Treat it
 
 Added [Phase 0 Architecture Security Decisions](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md), defining the proposed closure evidence and decisions for PLAN-AUD-01..10. README OAuth guidance was corrected to use the existing Google Cloud project/client identities and fixed signing SHA-1; it no longer says to trust a SHA-1 printed by a build.
 
-Current disposition after second-pass review: **10 original findings Remediated — Pending Review; 8 additional findings Open; 0 findings Closed**. The design has not been independently reviewed or verified against live Google Cloud Console settings, runtime behavior, or application code. The implementation gate remains closed.
+Current disposition after second-pass review: **10 original findings Remediated — Pending Review; 8 additional findings Open; 0 findings Closed**. No audit pass is declared. The remediation documents remain drafts pending adversarial review. The design has not been independently reviewed or verified against live Google Cloud Console settings, runtime behavior, or application code. The implementation gate remains closed.
