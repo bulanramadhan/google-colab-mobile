@@ -153,13 +153,6 @@ A work item may be checked only when:
 - README Kanban and this roadmap agree;
 - commit SHA and verification notes are recorded in the relevant progress log.
 
-## Progress log
-
-| Date | Work item(s) | Change / evidence | Commit |
-|---|---|---|---|
-| 2026-12-29 | PLAN-01..PLAN-03 | Architecture blueprint, feature roadmap, SHA audit register, and five-column README Kanban published; planning only, no new feature code | `654cf29`, `4fd38b0`, `e0bb1f8`, `c4a07f9` |
-
-
 ## Batch status update checklist (PLAN-05)
 
 Use this checklist at the end of every coding, documentation, or audit batch. The repository is the source of truth; do not rely on chat history as the only progress record.
@@ -176,9 +169,10 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] Verify the final commit exists on this branch and that README/roadmap agree after the write.
 - [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
 
-### Progress log
+## Progress log
 
 | Date | Work item(s) | Change / evidence | Commit |
 |---|---|---|---|
-| 2026-12-29 | PLAN-04 | Reviewed Android/desktop/web/CLI/Colab feasibility, dependency sequencing, operational constraints, and approved design acceptance gates; no implementation claim | Pending |
-| 2026-12-29 | PLAN-05 | Added repeatable batch checklist for branch verification, tests, security review, Kanban/roadmap synchronization, and honest reporting | Pending |
+| 2026-12-29 | PLAN-01..PLAN-03 | Architecture blueprint, feature roadmap, SHA audit register, and five-column README Kanban published; planning only, no new feature code | `654cf29`, `4fd38b0`, `e0bb1f8`, `c4a07f9` |
+| 2026-12-29 | PLAN-04 | Approved implementation-level feasibility review, platform constraints, sequencing, and design acceptance gates; no implementation claim | `cd230ba2bd28805b4500d4d9ff9cf8c1e3a29eb1` |
+| 2026-12-29 | PLAN-05 | Added batch status checklist; synchronized README Kanban and current execution pointer | `dcf1fe67fc019d9360ee074e14b6ac396e144d1c`, `07ab3e63b62a1aad512120808e846417e2e604fd` |
