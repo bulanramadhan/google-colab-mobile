@@ -46,6 +46,9 @@ Finding status:
 | SHA-17 | Define retention, encryption, access, and deletion rules for logs, checkpoints, and backups. | Medium | Open |
 | SHA-18 | Add regression tests for auth bypass, privilege escalation, cross-account access, secret leakage, path traversal, replay, and unsafe tool execution. | High | Open |
 | SHA-19 | Preserve the existing Android signing identity: use the canonical keystore only, never auto-generate a replacement, and verify the actual keystore and final APK against the already registered SHA-1 fingerprint. | Critical | Open |
+| SHA-20 | Prevent SSRF and unsafe privileged backend egress: allowlist destinations, revalidate redirects/DNS, and block private, link-local, loopback, and metadata targets. | High | Open |
+| SHA-21 | Bind high-impact approvals to one exact normalized operation/argument digest, actor, resource, expiry, and single-use state; reject replay and TOCTOU changes. | High | Open |
+| SHA-22 | Protect local SQLite, project files, temporary staging data, and exports at rest with platform-appropriate controls and documented limitations. | Medium | Open |
 
 ## Security design decisions
 
