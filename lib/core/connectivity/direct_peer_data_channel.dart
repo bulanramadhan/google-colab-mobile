@@ -183,6 +183,7 @@ class DirectPeerDataChannel {
         await peer.setRemoteDescription(RTCSessionDescription(sdp, 'answer'));
         _remoteDescriptionSet = true;
         await _flushPendingCandidates();
+        break;
       case PeerSignalType.candidate:
         final candidate = signal.candidate;
         if (candidate == null || candidate.isEmpty) return;
@@ -201,6 +202,7 @@ class DirectPeerDataChannel {
           signal.sdpMid,
           signal.sdpMLineIndex,
         ));
+        break;
     }
   }
 
