@@ -49,6 +49,9 @@ Finding status:
 | SHA-20 | Prevent SSRF and unsafe privileged backend egress: allowlist destinations, revalidate redirects/DNS, and block private, link-local, loopback, and metadata targets. | High | Open |
 | SHA-21 | Bind high-impact approvals to one exact normalized operation/argument digest, actor, resource, expiry, and single-use state; reject replay and TOCTOU changes. | High | Open |
 | SHA-22 | Protect local SQLite, project files, temporary staging data, and exports at rest with platform-appropriate controls and documented limitations. | Medium | Open |
+| SHA-23 | Separate local sign-out, backend-session revocation, local credential-cache clearing, account unlink, and explicit provider-side OAuth revocation. | Medium | Open |
+| SHA-24 | Use durable task states and per-intent idempotency keys to deduplicate submissions and prevent unsafe duplicate execution after uncertain network outcomes. | High | Open |
+| SHA-25 | Protect Web UI against XSS and unsafe content rendering with strict CSP, security headers, and sanitized notebook/repository/AI output. | High | Open |
 
 ## Security design decisions
 
