@@ -16,7 +16,7 @@ This roadmap is the source of truth for feature progress. Work item IDs must rem
 
 ## Phase 0 — Architecture and project governance
 
-Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions for PLAN-AUD-01..29 are documented, but the phase is **not audit-cleared**. See [PLAN Audit Report](PLAN_AUDIT_REPORT.md) and [Architecture Security Decisions](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). PLAN-AUD-01..10 are still pending review and PLAN-AUD-11..PLAN-AUD-29 are pending review; none is closed. Do not begin security implementation work or feature implementation until a second-pass review records PASS.
+Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions for PLAN-AUD-01..29 are documented, but the phase is **not audit-cleared**. See [PLAN Audit Report](PLAN_AUDIT_REPORT.md) and [Architecture Security Decisions](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). PLAN-AUD-01..10 are still pending review and PLAN-AUD-11..PLAN-AUD-29 are pending review; PLAN-AUD-30 remains open; none is closed. Do not begin security implementation work or feature implementation until a second-pass review records PASS.
 
 - [x] **PLAN-01** Define the no-VPS, multi-platform architecture baseline.
 - [x] **PLAN-02** Define shared Python core, platform adapters, API, CLI, and MCP boundaries.
@@ -211,6 +211,7 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] Independently verify PLAN-AUD-27 — Debug and release APK signer checks run before artifact publication and enforce the fixed existing signing fingerprint.
 - [ ] Independently review PLAN-AUD-28 — Cryptographically verify Flutter, Android SDK, Gradle, and wrapper toolchain artifacts before execution.
 - [ ] Independently review PLAN-AUD-29 — Use Google's managed Colab MCP endpoint with existing OAuth, no runtime-hosted listener or tunnel.
+- [ ] Independently review PLAN-AUD-30 — Prevent direct AI clients from bypassing app authorization and approval for privileged Colab tools.
 - [ ] Perform final adversarial second-pass review; record PASS/FAIL and evidence.
 
 No feature implementation is authorized while any gate item remains unchecked.
@@ -220,4 +221,4 @@ No feature implementation is authorized while any gate item remains unchecked.
 | 2026-12-29 | PLAN-AUD-01..PLAN-AUD-10 | Initial document audit; 6 High and 4 Medium findings recorded in PLAN_AUDIT_REPORT.md. No feature code changed; gate closed pending remediation. | See audit-report commit |
 
 
-| 2026-12-29 | PLAN-AUD-01..PLAN-AUD-29 | Expanded adversarial review to execution, network egress, approval replay, data-at-rest, account lifecycle, task idempotency, and Web XSS; added corresponding decision drafts and SHA controls. Legacy wrappers retired; existing signing guard hardened. Audit remains FAIL pending review, owner risk decisions, and controlled verification. | See commits through current branch head |
+| 2026-12-29 | PLAN-AUD-01..PLAN-AUD-30 | Expanded adversarial review to execution, network egress, approval replay, data-at-rest, account lifecycle, task idempotency, and Web XSS; added corresponding decision drafts and SHA controls. Legacy wrappers retired; existing signing guard hardened. Audit remains FAIL pending review, owner risk decisions, and controlled verification. | See commits through current branch head |
