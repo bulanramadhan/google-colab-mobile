@@ -10,6 +10,7 @@ from colab_manager.core.contracts import (
     ExecutionRequest,
     ExecutionState,
     ProjectSummary,
+    RuntimeSummary,
 )
 from colab_manager.core.errors import BackendError, ErrorCode
 from colab_manager.security.principal import Principal
@@ -24,6 +25,7 @@ from colab_manager.storage.repositories import (
     ExecutionRepository,
     ProjectRepository,
 )
+from colab_manager.storage.runtime_repository import RuntimeRepository
 
 
 class AuthorizedServiceTests(unittest.TestCase):
@@ -33,6 +35,7 @@ class AuthorizedServiceTests(unittest.TestCase):
         self.accounts = AccountRepository(self.database)
         self.projects = ProjectRepository(self.database)
         self.executions = ExecutionRepository(self.database)
+        self.runtimes = RuntimeRepository(self.database)
         self.accounts.save(AccountSummary("account-1", "one@example.test"))
         self.accounts.save(AccountSummary("account-2", "two@example.test"))
         self.projects.save(ProjectSummary("project-1", "Project One", "project://one", "account-1"))
@@ -47,7 +50,7 @@ class AuthorizedServiceTests(unittest.TestCase):
         )
         self.account_service = LocalAccountService(self.accounts)
         self.project_service = LocalProjectService(self.projects)
-        self.execution_service = LocalExecutionService(self.executions, self.projects)
+        self.execution_service = LocalExecutionService(self.executions, self.projects, runtimes=self.runtimes)
 
     def tearDown(self) -> None:
         self.database.close()
@@ -100,6 +103,41 @@ class AuthorizedServiceTests(unittest.TestCase):
         self.assertEqual(first.source_uri, "project://main.py")
         self.assertEqual(first.mode, ExecutionMode.LOCAL)
         self.assertEqual(self.executions.find_by_idempotency_key("account-1", "intent-1"), first)
+
+    def test_colab_submission_requires_an_active_runtime_owned_by_the_account(self):
+        request = ExecutionRequest(
+            account_id="account-1",
+            project_id="project-1",
+            source_uri="project://main.py",
+            mode=ExecutionMode.COLAB,
+            idempotency_key="colab-intent",
+        )
+        with self.assertRaises(BackendError) as missing_id:
+            self.execution_service.submit(self.principal, request)
+        self.assertEqual(missing_id.exception.code, ErrorCode.INVALID_ARGUMENT)
+
+        with self.assertRaises(BackendError) as missing_runtime:
+            self.execution_service.submit(
+                self.principal,
+                ExecutionRequest(
+                    account_id="account-1", project_id="project-1",
+                    source_uri="project://main.py", mode=ExecutionMode.COLAB,
+                    runtime_id="r1", idempotency_key="colab-intent",
+                ),
+            )
+        self.assertEqual(missing_runtime.exception.code, ErrorCode.NOT_FOUND)
+
+        self.runtimes.upsert(RuntimeSummary("r1", "account-1", "ACTIVE"))
+        submitted = self.execution_service.submit(
+            self.principal,
+            ExecutionRequest(
+                account_id="account-1", project_id="project-1",
+                source_uri="project://main.py", mode=ExecutionMode.COLAB,
+                runtime_id="r1", idempotency_key="colab-intent",
+            ),
+        )
+        self.assertEqual(submitted.runtime_id, "r1")
+        self.assertEqual(submitted.mode, ExecutionMode.COLAB)
 
     def test_reusing_idempotency_key_for_different_request_is_conflict(self) -> None:
         self.execution_service.submit(self.principal, self.request())

@@ -75,7 +75,10 @@ class ColabExecutionAdapter:
         with self._active_lock:
             self._clients[execution.execution_id] = client
         try:
-            client.start()
+            try:
+                client.start()
+            except BackendError as exc:
+                raise KnownExecutionFailure("Colab kernel could not be started before execution.") from exc
             for index, code in enumerate(cells):
                 with self._active_lock:
                     cancelled = execution.execution_id in self._cancel_requested
@@ -97,6 +100,8 @@ class ColabExecutionAdapter:
                             if self._on_input is not None else None
                         ),
                     )
+                except BackendError as exc:
+                    raise KnownExecutionFailure("Jupyter rejected the request before code submission.") from exc
                 except JupyterExecutionError as exc:
                     with self._active_lock:
                         cancelled = execution.execution_id in self._cancel_requested

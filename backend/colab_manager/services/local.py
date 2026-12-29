@@ -12,6 +12,7 @@ from typing import Callable, Sequence
 
 from colab_manager.core.contracts import (
     AccountSummary,
+    ExecutionMode,
     ExecutionRequest,
     ExecutionState,
     ExecutionSummary,
@@ -25,6 +26,7 @@ from colab_manager.storage.repositories import (
     ExecutionRepository,
     ProjectRepository,
 )
+from colab_manager.storage.runtime_repository import RuntimeRepository
 
 
 class LocalAccountService:
@@ -84,11 +86,13 @@ class LocalExecutionService:
         projects: ProjectRepository,
         policy: AuthorizationPolicy | None = None,
         running_canceller: Callable[[str], bool] | None = None,
+        runtimes: RuntimeRepository | None = None,
     ) -> None:
         self._executions = executions
         self._projects = projects
         self._policy = policy or AuthorizationPolicy()
         self._running_canceller = running_canceller
+        self._runtimes = runtimes
 
     def set_running_canceller(self, callback: Callable[[str], bool]) -> None:
         self._running_canceller = callback
@@ -106,6 +110,17 @@ class LocalExecutionService:
                 ErrorCode.INVALID_ARGUMENT,
                 "A valid idempotency key and source URI are required for execution submission.",
             )
+        if request.mode is ExecutionMode.COLAB:
+            if not request.runtime_id or not request.runtime_id.strip():
+                raise BackendError(ErrorCode.INVALID_ARGUMENT, "A Colab runtime ID is required.")
+            if self._runtimes is None:
+                raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime ownership cannot be verified.")
+            runtime = self._runtimes.get(request.account_id, request.runtime_id)
+            if runtime is None:
+                raise BackendError(ErrorCode.NOT_FOUND, "The selected Colab runtime is not owned by this account.")
+            if runtime.state.upper() != "ACTIVE":
+                raise BackendError(ErrorCode.CONFLICT, "The selected Colab runtime is not active.")
+
         project = self._projects.get(request.project_id)
         if project is None:
             raise BackendError(ErrorCode.NOT_FOUND, "Project was not found.")
