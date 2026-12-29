@@ -8,6 +8,7 @@ from colab_manager.core.contracts import (
     AccountSummary, ExecutionMode, ExecutionState, ExecutionSummary, ProjectSummary,
 )
 from colab_manager.services.worker import ExecutionWorker, KnownExecutionFailure
+from colab_manager.observability.events import SqliteEventJournal
 from colab_manager.storage.database import SqliteDatabase
 from colab_manager.storage.repositories import AccountRepository, ExecutionRepository, ProjectRepository
 
@@ -51,6 +52,16 @@ class ExecutionWorkerTests(unittest.TestCase):
         adapter = FakeAdapter(KnownExecutionFailure("rejected before execution"))
         result = ExecutionWorker(self.repo, adapter).run_once("worker")
         self.assertEqual(result.state, ExecutionState.FAILED)
+
+    def test_worker_writes_lifecycle_events_with_trace_correlation(self):
+        adapter = FakeAdapter()
+        journal = SqliteEventJournal(self.db)
+        result = ExecutionWorker(self.repo, adapter, event_journal=journal).run_once("worker")
+        events = journal.read_after(0, account_ids=("a",))
+        self.assertEqual(result.state, ExecutionState.SUCCEEDED)
+        self.assertEqual([event.event_type for event in events], ["execution.claimed", "execution.succeeded"])
+        self.assertTrue(all(event.trace_id == "e" for event in events))
+        self.assertEqual(events[0].payload["execution_id"], "e")
 
     def test_ambiguous_transport_failure_is_unknown_and_not_replayed(self) -> None:
         adapter = FakeAdapter(TimeoutError("response lost"))

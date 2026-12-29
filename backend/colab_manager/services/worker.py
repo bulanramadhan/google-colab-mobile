@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from colab_manager.core.contracts import ExecutionClaim, ExecutionSummary, ExecutionState
+from colab_manager.observability.events import EventInput, EventJournal, EventSeverity
 from colab_manager.storage.repositories import ExecutionRepository
 
 
@@ -15,39 +16,86 @@ class ExecutionAdapter(Protocol):
 
 
 class ExecutionWorker:
-    """Claims at most one queued job per call and never replays ambiguous work.
+    """Claims at most one queued job per call and never replays ambiguous work."""
 
-    A known execution failure is marked failed. Unexpected exceptions are treated
-    as ambiguous because a remote runtime may have accepted code before transport
-    failure; those attempts become UNKNOWN and require explicit reconciliation.
-    """
-
-    def __init__(self, repository: ExecutionRepository, adapter: ExecutionAdapter) -> None:
+    def __init__(
+        self,
+        repository: ExecutionRepository,
+        adapter: ExecutionAdapter,
+        *,
+        event_journal: EventJournal | None = None,
+    ) -> None:
         self._repository = repository
         self._adapter = adapter
+        self._events = event_journal
+
+    def _emit(self, claim: ExecutionClaim, event_type: str, severity: EventSeverity, **payload) -> None:
+        if self._events is None:
+            return
+        self._events.append(EventInput(
+            event_type=event_type,
+            severity=severity,
+            source_id=claim.worker_id,
+            account_id=claim.execution.account_id,
+            trace_id=claim.execution.execution_id,
+            payload={
+                "execution_id": claim.execution.execution_id,
+                "worker_id": claim.worker_id,
+                **payload,
+            },
+        ))
 
     def run_once(self, worker_id: str) -> ExecutionSummary | None:
         claim: ExecutionClaim | None = self._repository.claim_next(worker_id)
         if claim is None:
             return None
         execution = claim.execution
-        if not execution.source_uri or execution.mode is None:
-            return self._repository.finish_claim(
-                execution.execution_id, claim.claim_token, ExecutionState.FAILED
-            )
         try:
-            self._adapter.execute(execution)
-        except KnownExecutionFailure:
-            return self._repository.finish_claim(
-                execution.execution_id, claim.claim_token, ExecutionState.FAILED
-            )
+            self._emit(claim, "execution.claimed", EventSeverity.INFO, state="running")
         except Exception:
+            # Do not execute code when the durable start checkpoint cannot be recorded.
             return self._repository.mark_claim_unknown(
                 execution.execution_id, claim.claim_token
             )
-        return self._repository.finish_claim(
+        if not execution.source_uri or execution.mode is None:
+            result = self._repository.finish_claim(
+                execution.execution_id, claim.claim_token, ExecutionState.FAILED
+            )
+            self._safe_emit(claim, "execution.failed", EventSeverity.ERROR, reason="missing_execution_payload")
+            return result
+        try:
+            self._adapter.execute(execution)
+        except KnownExecutionFailure as exc:
+            result = self._repository.finish_claim(
+                execution.execution_id, claim.claim_token, ExecutionState.FAILED
+            )
+            self._safe_emit(
+                claim, "execution.failed", EventSeverity.ERROR,
+                failure_type=type(exc).__name__,
+            )
+            return result
+        except Exception as exc:
+            result = self._repository.mark_claim_unknown(
+                execution.execution_id, claim.claim_token
+            )
+            self._safe_emit(
+                claim, "execution.unknown", EventSeverity.WARNING,
+                failure_type=type(exc).__name__,
+            )
+            return result
+        result = self._repository.finish_claim(
             execution.execution_id, claim.claim_token, ExecutionState.SUCCEEDED
         )
+        self._safe_emit(claim, "execution.succeeded", EventSeverity.INFO)
+        return result
+
+    def _safe_emit(self, claim, event_type, severity, **payload) -> None:
+        try:
+            self._emit(claim, event_type, severity, **payload)
+        except Exception:
+            # Execution state is already committed. A failed telemetry write must
+            # not turn a completed user job into a retryable execution.
+            return
 
 
 class KnownExecutionFailure(Exception):
