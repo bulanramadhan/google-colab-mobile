@@ -26,8 +26,8 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 ## Phase 1 — Security foundation
 
-- [ ] **SEC-01** Threat model: assets, trust boundaries, attacker model, abuse cases, and data-flow diagrams.
-- [ ] **SEC-02** Authentication architecture: Google OAuth per platform, mandatory Authorization Code + PKCE S256 for the browser public-client flow, and no duplicate token persistence.
+- [ ] **SEC-01** Threat model: assets, trust boundaries, attacker model, abuse cases, and data-flow diagrams. **In Progress** — draft PR #6 contains the threat model and 18-case test plan; owner risk review and executable verification remain open.
+- [ ] **SEC-02** Authentication architecture: Google OAuth per platform, mandatory Authorization Code + PKCE S256 for the browser public-client flow, and no duplicate token persistence. **In Progress** — architecture and 15 negative-test scenarios documented in [SEC-02 Authentication Architecture](SEC-02_AUTHENTICATION_ARCHITECTURE.md); implementation and live verification remain open.
 - [ ] **SEC-03** Authorization: server-side RBAC/capabilities scoped by account, project, task, and operation.
 - [ ] **SEC-04** Secret storage adapters for Android Keystore, Windows Credential Manager, macOS Keychain, and Linux Secret Service.
 - [ ] **SEC-05** MCP credential lifecycle: separate credentials, scoped permissions, expiry, rotation, and revocation.
@@ -172,6 +172,9 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
 
 ## Progress log
+
+| 2026-12-29 | SEC-02 | Specified cross-platform Google OAuth, browser Authorization Code + PKCE S256, credential separation, token lifecycle, platform secure storage, failure policy, and 15 negative-test scenarios. Android source inspected; no OAuth code or provider-console settings changed. Owner review, implementation, and executable verification remain open. | `c8e79ab` |
+
 
 | 2026-12-29 | BASELINE-METADATA | Reconciled remaining architecture blueprint and security register headers: historical authoring branch retained as provenance; `develop` identified as canonical integration baseline. Documentation-only. | `123d865`, `9941063` |
 
