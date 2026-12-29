@@ -120,7 +120,7 @@ Credential replay, expired/revoked key, scope escalation, cross-client credentia
 - Use mutual TLS or a reviewed challenge-response scheme bound to the peer public key. LAN presence, IP address, device name, or shared Wi-Fi is not identity.
 - Requests include a timestamp, nonce, and request identifier. Reject expired timestamps, nonce reuse, and replayed mutation IDs.
 - Sensitive mutations require idempotency keys and durable operation state; idempotency does not authorize the operation.
-- NAT traversal, relay, or public reachability is not assumed. Only configured reachable peers and LAN paths are supported initially.
+- NAT/CGNAT traversal is a mandatory connectivity requirement, not an accepted design limitation. Connection strategy must try, in order as appropriate: IPv6/global-address direct paths, ICE-style candidate gathering and authenticated hole punching using STUN, then an authenticated TURN/relay path when direct connectivity fails. Use a pluggable relay provider (including user-configured or approved managed relay); do not require a self-hosted VPS. Relay must forward end-to-end encrypted traffic, authenticate peer identities independently of the relay, enforce quotas/rate limits, and never expose plaintext credentials or payloads to the relay. Support reconnect, path migration, keepalives, and health diagnostics. Do not claim universal reachability: if all peers are offline or all direct and relay paths are blocked/unavailable, report a clear outage.
 - Peer connection secrets are stored in SEC-04 stores and never copied into event payloads.
 
 ## SEC-08 — Secret and personal-data redaction
@@ -195,12 +195,12 @@ Build a test suite with deterministic local fakes and synthetic credentials. Liv
 | Authentication | Invalid issuer/audience/signature/nonce/state, PKCE mismatch, replayed code, redirect mismatch, expired session |
 | Authorization | Cross-account/project/task access, forged owner ID, role escalation, stale approval, unlisted MCP tool |
 | Secret handling | Canary token in DB, preferences, logs, traces, errors, event journal, crash/diagnostic export |
-| Transport | Plaintext downgrade, invalid cert, wrong peer identity, nonce replay, expired timestamp |
+| Transport | Plaintext downgrade, invalid cert, wrong peer identity, nonce replay, expired timestamp, restrictive NAT/CGNAT, symmetric NAT, UDP-blocked networks, relay outage/failover |
 | Files | Traversal, symlink escape, archive traversal, oversized upload, decompression bomb |
 | Execution | Missing consent, wrong runtime/account, timeout bypass, secret inherited by notebook, unsafe replay |
 | MCP | Google token accepted as app token, app token accepted as Google token, scope escalation, mutation without approval |
 | Supply chain | Lockfile drift, checksum mismatch, missing signing key, signing fingerprint mismatch, unpinned dependency |
-| Recovery | duplicate recovery request, replayed checkpoint, non-idempotent task auto-replay, all peers offline |
+| Recovery | duplicate recovery request, replayed checkpoint, non-idempotent task auto-replay, all peers offline, direct-path failure with relay fallback, relay failover and path migration |
 
 ### Test implementation policy
 
