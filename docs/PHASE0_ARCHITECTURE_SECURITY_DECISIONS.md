@@ -2,7 +2,7 @@
 
 Status: **Remediation draft — pending independent review**
 Date: 2026-12-29
-Scope: PLAN-AUD-01 through PLAN-AUD-19
+Scope: PLAN-AUD-01 through PLAN-AUD-20
 Rule: This document records design constraints only. It does not implement or authorize application features.
 
 ## 1. Android service boundary (PLAN-AUD-01)
@@ -321,6 +321,22 @@ Required remediation before any build is authorized:
 - Do not create, delete, or replace Google OAuth clients, package IDs, or signing identities.
 
 No build-script code was changed during this audit. This finding remains open until the policy is enforced and a controlled verification proves that the existing keystore and APK certificate match the registered fingerprint.
+
+
+## 22. External AI diagnostic data disclosure (PLAN-AUD-20)
+
+External AI analysis is a separate data recipient and must not inherit permission merely because a local diagnostic agent can read an event or file. Permission to inspect a file is not permission to transmit it to an AI provider.
+
+Default policy:
+- Metadata-only diagnostics are permitted only within the already authorized task scope and must exclude secrets and unnecessary personal identifiers.
+- Source code, notebook cells, user files, full stdout/stderr, Drive contents, and verbose diagnostic bundles are not sent to an external AI provider by default.
+- Any transmission of user content requires a just-in-time, per-operation user approval that names the data categories, selected files/ranges, destination/provider, and purpose. Do not use blanket consent for all future projects/tasks.
+- Apply field allowlists, data minimization, secret scanning/redaction, size limits, and a final preview before transmission. Treat AI output and provider-returned data as untrusted.
+- Document provider retention, processing location, training/use policy, and deletion limitations based on verified provider terms; never assume zero retention or no training without evidence.
+- Allow users to revoke future AI data sharing and record consent, scope, recipient, timestamp, and revocation in the audit journal without storing the transmitted secret/content itself.
+- AI tool access to read project files and AI permission to transmit file contents are two independent capabilities.
+
+Acceptance: tests prove that content is not transmitted without a matching, unexpired approval; revoked/expired approvals fail closed; redaction occurs before outbound serialization; and the audit trail records the data category and recipient.
 
 ## Normative references used for this design review
 
