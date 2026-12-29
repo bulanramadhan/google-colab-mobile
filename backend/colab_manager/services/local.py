@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import sqlite3
 import uuid
 from dataclasses import replace
@@ -103,10 +105,28 @@ class LocalExecutionService:
                 "The requested project does not belong to the selected account.",
             )
 
+        fingerprint = hashlib.sha256(
+            json.dumps(
+                {
+                    "account_id": request.account_id,
+                    "project_id": request.project_id,
+                    "source_uri": request.source_uri,
+                    "mode": request.mode.value,
+                    "runtime_id": request.runtime_id,
+                },
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest()
         existing = self._executions.find_by_idempotency_key(
             request.account_id, request.idempotency_key
         )
         if existing is not None:
+            if existing.request_fingerprint != fingerprint:
+                raise BackendError(
+                    ErrorCode.CONFLICT,
+                    "Idempotency key was already used for a different execution request.",
+                )
             return existing
 
         timestamp = datetime.now(timezone.utc).isoformat()
@@ -119,6 +139,7 @@ class LocalExecutionService:
             created_at=timestamp,
             updated_at=timestamp,
             idempotency_key=request.idempotency_key,
+            request_fingerprint=fingerprint,
         )
         try:
             self._executions.save(execution)
@@ -127,8 +148,13 @@ class LocalExecutionService:
             existing = self._executions.find_by_idempotency_key(
                 request.account_id, request.idempotency_key
             )
-            if existing is not None:
+            if existing is not None and existing.request_fingerprint == fingerprint:
                 return existing
+            if existing is not None:
+                raise BackendError(
+                    ErrorCode.CONFLICT,
+                    "Idempotency key was already used for a different execution request.",
+                )
             raise BackendError(
                 ErrorCode.CONFLICT,
                 "Execution could not be queued because a related resource changed.",
