@@ -1,6 +1,6 @@
 # Architecture Blueprint
 
-Status: **Design baseline — implementation not started**
+Status: **Architecture review approved — implementation not started**
 Branch: `mcp-server-colab`
 Last reviewed: 2026-12-29
 
@@ -183,3 +183,66 @@ tests/
 - [ ] Incident history survives Colab runtime termination.
 - [ ] No VPS is required for the supported local/LAN workflow.
 - [ ] Limitations around NAT, all-peers-offline, Android lifecycle, and Colab shutdown are documented and tested.
+
+
+## 14. Implementation-level feasibility review (PLAN-04)
+
+Review outcome: **Approved with explicit constraints and staged feasibility gates.** This approves the architecture boundaries and acceptance criteria; it does not claim that any platform adapter, backend service, or security control has already been implemented.
+
+### 14.1 Feasibility decisions
+
+| Area | Decision | Feasibility condition / gate |
+|---|---|---|
+| Shared Python core | Feasible; primary source of business rules | Must import without Flutter, FastAPI, Colab SDK, or platform-only modules. Keep optional integrations behind interfaces. |
+| Android host | Conditional | Chaquopy remains a candidate. First prove ABI/package compatibility, app lifecycle, local loopback binding, foreground-service policy, and APK size before committing to a server stack. |
+| Windows/Linux/macOS | Feasible | Native Python sidecar is the reference host. Credential-store adapters must degrade safely when an OS secret service is unavailable; never silently fall back to plaintext. |
+| Flutter Desktop | Feasible | UI communicates with a separately supervised local backend process; process startup, health handshake, shutdown, and crash recovery need integration tests. |
+| Flutter Web | Feasible as API client only | Browser never hosts FastAPI. Requires an independently reachable HTTPS API, secure browser session strategy, strict origin policy, and CSRF protections where cookie auth is used. |
+| CLI | Feasible | Reuses backend service contracts and OS credential helper; device/browser OAuth flow must not expose client secrets. |
+| Colab worker | Feasible while runtime lives | Runtime filesystem and process memory are ephemeral. Bootstrap must be repeatable and source/version pinned; no assumption of persistent kernel state. |
+| Colab-hosted MCP | Feasible while runtime lives | MCP is an adapter over the shared services. HTTPS reachability, authentication, runtime bootstrap, and shutdown handling are separate deliverables. |
+| Independent watchdog | Conditional, no-VPS | At least one other authorized peer and a reachable communication path must remain alive. LAN and explicitly reachable endpoints are initial scope; arbitrary NAT traversal is not promised. |
+| Multi-account failover | Feasible with policy limits | Refresh the same account first; only switch to another independently authorized account for eligible availability/authentication failures and resources it owns. Never bypass provider enforcement. |
+| Live AI debugging/repair | Feasible in stages | Begin with read-only preflight/diagnostics. Mutating repairs need policy approval; destructive actions and non-idempotent resume require explicit user approval. |
+| Durable recovery | Feasible for recorded state only | Persist checkpoints/events outside Colab. A new runtime cannot restore volatile kernel memory or unbacked temporary files. Resume requires task-specific idempotency/side-effect checks. |
+
+### 14.2 Dependency and sequencing decisions
+
+1. Complete the security threat model and security contracts before exposing remote API or MCP mutation tools.
+2. Build the framework-independent Python core and its tests before extracting Flutter business logic.
+3. Prove Android embedded-Python feasibility before selecting the final Android API-hosting design.
+4. Define event envelopes, redaction, and durable journal before implementing live AI debugging.
+5. Implement an independent watchdog only after authenticated health probes and peer pairing exist.
+6. Implement MCP after service interfaces and authorization policy are stable; MCP must not contain duplicate business logic.
+7. Use the CLI as an early non-UI integration client for the shared core.
+8. Add Desktop and Web clients after API contracts stabilize; Web remains an API client.
+9. Treat cross-platform packaging and release signing as platform-specific deliverables, not assumptions inherited from Android.
+
+### 14.3 Approved acceptance criteria
+
+The criteria below are approved design gates. They remain unchecked until code and test evidence satisfy them.
+
+- [ ] Core business logic imports and runs without Flutter, Colab, or a network server.
+- [ ] Native supported platforms can start and stop their local backend independently of the UI.
+- [ ] Web uses a documented authenticated HTTPS backend endpoint; no browser-hosted FastAPI.
+- [ ] MCP and CLI call the same service interfaces as the UI.
+- [ ] Google identity credentials are never exposed to MCP tools or ordinary logs.
+- [ ] Per-account, per-project, per-task, and per-operation authorization is enforced server-side.
+- [ ] Colab stdout/stderr, execution state, and diagnostic events stream with correlation IDs.
+- [ ] An external authorized peer can detect a stopped service while that peer and a communication path remain reachable.
+- [ ] Incident history and checkpoints survive Colab runtime termination.
+- [ ] No VPS is required for the supported local/LAN workflow.
+- [ ] NAT, all-peers-offline, Android lifecycle, browser-hosting, and Colab shutdown limits are documented and tested.
+- [ ] Mutating repair, destructive actions, and non-idempotent resume are protected by explicit policy/approval.
+
+### 14.4 Explicit non-goals / constraints
+
+- No VPS, always-on relay, or mandatory third-party server.
+- No guarantee of global peer-to-peer reachability through arbitrary NAT/firewalls.
+- No promise that a stopped Colab runtime can be awakened by its own MCP process.
+- No automatic rerun of arbitrary user code after transport loss.
+- No account rotation to evade quotas, rate limits, suspension, or enforcement.
+- No assumption that all PyPI packages, native wheels, or FastAPI server features work inside Android's embedded Python runtime.
+- No silent plaintext credential fallback on any platform.
+
+Review date: 2026-12-29.
