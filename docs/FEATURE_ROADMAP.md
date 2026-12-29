@@ -16,7 +16,7 @@ This roadmap is the source of truth for feature progress. Work item IDs must rem
 
 ## Phase 0 — Architecture and project governance
 
-Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions for PLAN-AUD-01..20 are documented, but the phase is **not audit-cleared**. See [PLAN Audit Report](PLAN_AUDIT_REPORT.md) and [Architecture Security Decisions](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). PLAN-AUD-01..10 are still pending review and PLAN-AUD-11, PLAN-AUD-12, and PLAN-AUD-18 remain open; PLAN-AUD-13..PLAN-AUD-17 and PLAN-AUD-19..PLAN-AUD-20 are pending review; none is closed. Do not begin security implementation work or feature implementation until a second-pass review records PASS.
+Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions for PLAN-AUD-01..23 are documented, but the phase is **not audit-cleared**. See [PLAN Audit Report](PLAN_AUDIT_REPORT.md) and [Architecture Security Decisions](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). PLAN-AUD-01..10 are still pending review and PLAN-AUD-11, PLAN-AUD-12, PLAN-AUD-18, and PLAN-AUD-21..PLAN-AUD-23 remain open; PLAN-AUD-13..PLAN-AUD-17 and PLAN-AUD-19..PLAN-AUD-20 are pending review; none is closed. Do not begin security implementation work or feature implementation until a second-pass review records PASS.
 
 - [x] **PLAN-01** Define the no-VPS, multi-platform architecture baseline.
 - [x] **PLAN-02** Define shared Python core, platform adapters, API, CLI, and MCP boundaries.
@@ -202,6 +202,9 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] Independently review PLAN-AUD-18 — Phase 0 scope and distinction between existing Android baseline and new multi-platform plan.
 - [ ] Independently review PLAN-AUD-19 — Enforce the existing canonical debug keystore path and fixed registered signing SHA-1; no auto-generation.
 - [ ] Independently review PLAN-AUD-20 — Default-deny external AI diagnostic data disclosure, consent, and retention policy.
+- [ ] Independently review PLAN-AUD-21 — Privileged backend egress allowlists and SSRF defenses.
+- [ ] Independently review PLAN-AUD-22 — Exact-action approval binding, expiry, and replay resistance.
+- [ ] Independently review PLAN-AUD-23 — SQLite, project-file, temporary-data, and export protection at rest.
 - [ ] Perform final adversarial second-pass review; record PASS/FAIL and evidence.
 
 No feature implementation is authorized while any gate item remains unchecked.
