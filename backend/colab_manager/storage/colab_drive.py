@@ -230,8 +230,13 @@ class ColabDriveStorage:
                             break
                     elif status == 200:
                         length = response.headers.get("Content-Length") if hasattr(response, "headers") else None
-                        if length and int(length) > self.MAX_FILE_BYTES:
-                            raise BackendError(ErrorCode.INVALID_ARGUMENT, "Remote file exceeds the 2 GiB transfer limit.")
+                        if length:
+                            try:
+                                declared_length = int(length)
+                            except ValueError as exc:
+                                raise BackendError(ErrorCode.UNAVAILABLE, "Runtime returned an invalid file length.") from exc
+                            if declared_length > self.MAX_FILE_BYTES:
+                                raise BackendError(ErrorCode.INVALID_ARGUMENT, "Remote file exceeds the 2 GiB transfer limit.")
                         transferred = 0
                         while True:
                             payload = response.read(size)
