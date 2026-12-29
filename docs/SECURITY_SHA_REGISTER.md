@@ -73,3 +73,15 @@ For every SHA item, record:
 - residual risk and approval, if any.
 
 Do not mark an item Verified based on documentation alone.
+
+
+## Existing Google Cloud OAuth configuration constraint
+
+Reuse the existing project and OAuth clients. Do not create replacement Android/Web OAuth clients or change the signing identity as part of this work. Known existing configuration:
+- Project: `fourth-fact-515800-c7`
+- Android package: `com.bulanramadhan.googlecolabmanager`
+- Android OAuth client: `Colab Manager Android`
+- Web OAuth client: `Colab Manager Web`
+- Existing Android signing SHA-1: `D4:61:2F:51:53:85:01:80:93:93:2D:AB:2F:CE:F5:95:FB:F3:59:6B`
+
+This SHA-1 is the registered signing-certificate fingerprint, not one of the `SHA-NN` audit work-item identifiers. A future build must verify its actual signing certificate matches the existing registration and fail closed on mismatch. The audit has not independently queried Google Cloud Console; these values are preserved from the established project configuration.
