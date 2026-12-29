@@ -181,7 +181,7 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 
 | 2026-12-29 | CORE-03 | Added stdlib SQLite connection/transaction lifecycle, versioned schema migrations, account/project/execution repositories, no-credential-column checks, and account/project composite ownership integrity. 9 storage tests and 23 combined CORE tests pass in isolated Python 3.13.5 workspace; editable install and compileall pass. | `feature/core-sqlite-repositories` |
 
-| 2026-12-29 | CORE-02 | Added validated secret-free settings with disabled loopback API defaults, explicit DI container with singleton caching/cycle detection, and ordered lifecycle startup/shutdown with rollback. 9 additional unit tests pass in an isolated Python 3.13.5 workspace; embedded-runtime and full package checks remain open. | `feature/core-config-lifecycle` |
+| 2026-12-29 | CORE-02 | Added validated secret-free settings with disabled loopback API defaults, explicit DI container with singleton caching/cycle detection, and ordered lifecycle startup/shutdown with rollback. 9 additional unit tests, combined 14-test suite, editable install, and compileall pass in isolated Python 3.13.5 workspace; static analysis and embedded-runtime compatibility remain open. | `feature/core-config-lifecycle` |
 
 | 2026-12-29 | CORE-01 | Added Python package metadata, platform-neutral immutable contracts, typed backend errors, service Protocols, and initial unittest coverage. Editable installation succeeded and 5 unit tests passed in an isolated Python 3.13.5 workspace using the exact branch source contents. Static analysis and embedded-Python compatibility remain unverified. | `feature/core-python-package` |
 
