@@ -51,7 +51,7 @@ The shared core exposes one policy decision point, conceptually:
 `authorize(actor, action, resource, context) -> Allow | Deny(reason, policy_id)`
 
 - Every service method that reads or mutates protected resources calls the decision point.
-- API routes and MCP tools call service methods; they do not implement separate authorization logic.
+- API routes and MCP tools call service methods; they do not implement separate authorization logic. Initial v1 account/project/execution REST routes now delegate to the authorized local services; OAuth provider verification and remaining service coverage are open.
 - The service re-checks authorization immediately before side effects.
 - Resource IDs are resolved server-side; client-supplied owner/account IDs are never trusted without lookup.
 - Batch operations authorize every item independently and fail closed on any unauthorized item unless an explicitly documented partial-result contract applies.
