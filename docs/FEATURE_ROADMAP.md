@@ -45,10 +45,10 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 ## Phase 2 — Shared Python backend core
 
-**Current status:** CORE-01 package foundation is in progress; no FastAPI, persistence, auth, or runtime adapter is claimed implemented.
+**Current status:** CORE-01 package foundation is merged to `develop`. CORE-02 settings, dependency injection, and lifecycle orchestration are in progress. No FastAPI host, persistence, authentication, or platform runtime adapter is claimed implemented.
 
-- [ ] **CORE-01** Create importable backend package and stable service interfaces. **In Progress** — package metadata, platform-neutral contracts, typed errors, and initial tests authored on `feature/core-python-package`; execution/compatibility verification pending.
-- [ ] **CORE-02** Configuration, dependency injection, typed errors, and lifecycle management.
+- [x] **CORE-01** Create importable backend package and stable service interfaces. Package metadata, immutable contracts, typed errors, service Protocols, editable install, 5 unit tests, and syntax compilation verified in an isolated Python 3.13.5 workspace. Android/Chaquopy compatibility remains open.
+- [ ] **CORE-02** Configuration, dependency injection, typed errors, and lifecycle management. **In Progress** — secret-free validated settings, explicit lazy service container with cycle detection, ordered startup/shutdown with rollback, and 9 additional tests authored; isolated suite passes, editable install/static checks pending.
 - [ ] **CORE-03** SQLite repositories and schema migration framework.
 - [ ] **CORE-04** File/storage abstraction for Android, desktop, Colab Local, and Google Drive.
 - [ ] **CORE-05** Versioned Pydantic API contracts and compatibility policy.
@@ -178,6 +178,8 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
 
 ## Progress log
+
+| 2026-12-29 | CORE-02 | Added validated secret-free settings with disabled loopback API defaults, explicit DI container with singleton caching/cycle detection, and ordered lifecycle startup/shutdown with rollback. 9 additional unit tests pass in an isolated Python 3.13.5 workspace; embedded-runtime and full package checks remain open. | `feature/core-config-lifecycle` |
 
 | 2026-12-29 | CORE-01 | Added Python package metadata, platform-neutral immutable contracts, typed backend errors, service Protocols, and initial unittest coverage. Editable installation succeeded and 5 unit tests passed in an isolated Python 3.13.5 workspace using the exact branch source contents. Static analysis and embedded-Python compatibility remain unverified. | `feature/core-python-package` |
 
