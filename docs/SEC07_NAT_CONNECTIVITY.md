@@ -26,8 +26,8 @@ Direct-only P2P cannot guarantee reachability through every NAT/CGNAT or restric
 The existing Cloudflare TURN adapter remains isolated provider code for possible future, separately approved modes; it is not called by the direct-only coordinator and is not part of the free default mode.
 
 ## Not yet implemented
-- Concrete WebRTC DataChannel transport adapters for Android, Desktop, and Colab.
-- Signaling service and secure peer pairing/public-key verification ceremony.
+- Authenticated signaling transport and secure peer pairing/public-key verification ceremony; the Flutter WebRTC DataChannel adapter is now present but not yet platform-build verified or wired into app flows.
+- Production signaling service and secure peer pairing/public-key verification ceremony.
 - Replay protection and cross-platform identity binding.
 - Live tests across mobile carrier CGNAT, symmetric NAT, UDP-blocked networks, and restrictive enterprise firewalls.
 
