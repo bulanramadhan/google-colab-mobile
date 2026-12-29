@@ -42,7 +42,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 ### Backlog
 - **Backend verification gate** Full test execution, live Google OAuth/account-principal mapping, Colab runtime lifecycle/Jupyter execution, Drive file acceptance, cancellation/reconciliation, and platform-specific embedded-Python checks remain outstanding.
 - [ ] **API-01–API-04 remaining** Live OAuth/principal resolver integration, production rate limits, and any separately approved remote TLS/peer transport; loopback host, OIDC verifier, REST/file contracts, health routes, and event WebSocket foundations are implemented.
-- [ ] **ACC-01–ACC-05** Multi-account policy and safe failover.
+- [ ] **ACC-01 partial / ACC-05 partial:** Verified Google account linking, one-owner-per-account isolation, database-backed principal resolution, and secure-store cleanup callback are implemented; per-account health/state and full cross-account suite execution remain open. **ACC-02–ACC-04** priority/failover policy remains backlog and must never bypass quota or enforcement.
 - [ ] **COLAB-01–COLAB-05 remaining** Live acceptance, kernel cancellation, stdout/stderr API streaming, resumable/large-file transfers, runtime capability probing, and interrupted-operation reconciliation.
 - [ ] **OBS-01–OBS-05 remaining** Worker lifecycle events and durable event journal exist; complete cross-platform structured logs, live output streaming, trace spans, metrics, and resource telemetry remain open.
 - [ ] **DBG-01–DBG-08** Colab preflight, error diagnosis, repair, and verification.
