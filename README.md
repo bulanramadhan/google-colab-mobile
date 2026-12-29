@@ -30,7 +30,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - **CORE-03** Versioned SQLite schema, repositories, transaction handling, and account/project integrity constraints merged to `develop`; 9 storage tests pass. Platform compatibility remains open.
 - **CORE-04** Shared StorageProvider contract and bounded root-confined local adapter merged to `develop`; 6 file tests pass; combined 29-test suite, editable install, and compileall pass. Google Drive and platform-native providers remain open.
 - **SEC-03** Service-level scopes/account ownership and idempotent execution request fingerprints implemented; role/approval/MCP policy work remains open.
-- **SEC-07** Free direct P2P policy: direct path first, STUN-assisted ICE second, and no TURN/relay fallback. Policy tests cover rejection of relay paths; concrete WebRTC transport, signaling/pairing, and live CGNAT verification remain open.
+- **SEC-07** Free direct P2P policy merged. Flutter WebRTC DataChannel transport foundation added on `feature/webrtc-datachannel-foundation`: STUN-only ICE, relay candidate rejection, offer/answer/candidate signaling contract. A production signaling service, authenticated peer pairing, and live CGNAT verification remain open.
 
 - **SEC-01** Threat model and 18-case security test plan owner-reviewed. Android local execution and Colab runtime/Drive exposure accepted as explicit risks; direct P2P and STUN-assisted ICE are the approved free connectivity mode; TURN/data relay is not permitted. Implementation and executable verification remain open.
 - **SEC-02** Cross-platform authentication architecture and 15 negative-test scenarios documented; OAuth implementation and live verification remain open.
@@ -56,8 +56,8 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 
 ### Current execution pointer
 - **Current phase:** Phase 3 — API and platform runtime integration.
-- **Next item:** Implement concrete WebRTC DataChannel transport, signaling, and secure peer pairing for direct-only P2P; then run carrier CGNAT tests and document unreachable network classes.
-- **Active work:** `feature/p2p-only-connectivity` (direct P2P + STUN-only policy; no data relay).
+- **Next item:** Implement authenticated signaling/pairing and bind the DataChannel to verified peer identities; then run Flutter analysis/tests and carrier CGNAT checks.
+- **Active work:** `feature/webrtc-datachannel-foundation` (Flutter WebRTC DataChannel transport foundation; STUN-only, no relay).
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
 
