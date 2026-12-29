@@ -16,7 +16,7 @@ This roadmap is the source of truth for feature progress. Work item IDs must rem
 
 ## Phase 0 — Architecture and project governance
 
-Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions for PLAN-AUD-01..10 are documented, but the phase is **not audit-cleared**. See [PLAN Audit Report](PLAN_AUDIT_REPORT.md) and [Architecture Security Decisions](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). All findings are pending independent review; none is closed. Do not begin SHA/security work or feature implementation until a second-pass review records PASS.
+Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions for PLAN-AUD-01..18 are documented, but the phase is **not audit-cleared**. See [PLAN Audit Report](PLAN_AUDIT_REPORT.md) and [Architecture Security Decisions](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). All findings are pending independent review; none is closed. Do not begin security implementation work or feature implementation until a second-pass review records PASS.
 
 - [x] **PLAN-01** Define the no-VPS, multi-platform architecture baseline.
 - [x] **PLAN-02** Define shared Python core, platform adapters, API, CLI, and MCP boundaries.
@@ -26,18 +26,18 @@ Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions
 
 ## Phase 1 — Security foundation
 
-- [ ] **SHA-01** Threat model: assets, trust boundaries, attacker model, abuse cases, and data-flow diagrams.
-- [ ] **SHA-02** Authentication architecture: Google OAuth per platform, PKCE where applicable, and no duplicate token persistence.
-- [ ] **SHA-03** Authorization: server-side RBAC/capabilities scoped by account, project, task, and operation.
-- [ ] **SHA-04** Secret storage adapters for Android Keystore, Windows Credential Manager, macOS Keychain, and Linux Secret Service.
-- [ ] **SHA-05** MCP credential lifecycle: separate credentials, scoped permissions, expiry, rotation, and revocation.
-- [ ] **SHA-06** Local API hardening: loopback-only defaults, origin/CSRF controls where relevant, request limits, and safe CORS.
-- [ ] **SHA-07** Remote transport hardening: HTTPS/WSS, peer identity, replay protection, and secure pairing.
-- [ ] **SHA-08** Secret redaction in logs, traces, exceptions, event payloads, and diagnostic bundles.
-- [ ] **SHA-09** File and execution sandbox policy: path traversal defenses, size limits, working-directory boundaries, and explicit code-execution consent.
-- [ ] **SHA-10** Audit trail: append-only security events and actor/action/resource attribution.
-- [ ] **SHA-11** Dependency and supply-chain controls: lockfiles, hashes where practical, vulnerability review, and provenance.
-- [ ] **SHA-12** Security test suite: auth bypass, cross-account access, token leakage, replay, path traversal, privilege escalation, and unsafe MCP actions.
+- [ ] **SEC-01** Threat model: assets, trust boundaries, attacker model, abuse cases, and data-flow diagrams.
+- [ ] **SEC-02** Authentication architecture: Google OAuth per platform, PKCE where applicable, and no duplicate token persistence.
+- [ ] **SEC-03** Authorization: server-side RBAC/capabilities scoped by account, project, task, and operation.
+- [ ] **SEC-04** Secret storage adapters for Android Keystore, Windows Credential Manager, macOS Keychain, and Linux Secret Service.
+- [ ] **SEC-05** MCP credential lifecycle: separate credentials, scoped permissions, expiry, rotation, and revocation.
+- [ ] **SEC-06** Local API hardening: loopback-only defaults, origin/CSRF controls where relevant, request limits, and safe CORS.
+- [ ] **SEC-07** Remote transport hardening: HTTPS/WSS, peer identity, replay protection, and secure pairing.
+- [ ] **SEC-08** Secret redaction in logs, traces, exceptions, event payloads, and diagnostic bundles.
+- [ ] **SEC-09** File and execution sandbox policy: path traversal defenses, size limits, working-directory boundaries, and explicit code-execution consent.
+- [ ] **SEC-10** Audit trail: append-only security events and actor/action/resource attribution.
+- [ ] **SEC-11** Dependency and supply-chain controls: lockfiles, hashes where practical, vulnerability review, and provenance.
+- [ ] **SEC-12** Security test suite: auth bypass, cross-account access, token leakage, replay, path traversal, privilege escalation, and unsafe MCP actions.
 
 ## Phase 2 — Shared Python backend core
 
