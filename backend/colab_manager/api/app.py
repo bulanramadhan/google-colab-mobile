@@ -427,7 +427,7 @@ def create_app(
         runtime = runtime_lifecycle_service.create_runtime(
             principal,
             payload.account_id,
-            payload.runtime_spec,
+            payload.runtime_spec.model_dump(),
             payload.request_id,
         )
         return ApiResponse[RuntimeResponse](

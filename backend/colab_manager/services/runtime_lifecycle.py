@@ -55,5 +55,10 @@ class ColabRuntimeLifecycleService:
         runtime = self._repository.get(account_id, runtime_id)
         if runtime is None:
             raise BackendError(ErrorCode.NOT_FOUND, "Runtime was not found for this account.")
-        self._provider.delete_runtime(account_id, runtime_id)
+        try:
+            self._provider.delete_runtime(account_id, runtime_id)
+        except BackendError as exc:
+            if exc.code is not ErrorCode.NOT_FOUND:
+                raise
+            # Remote deletion is already complete; converge the local snapshot.
         self._repository.delete(account_id, runtime_id)

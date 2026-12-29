@@ -72,6 +72,8 @@ class GoogleOidcTokenVerifier:
     def verify(self, access_token: str) -> Principal:
         # TokenVerifier is shared by the API host; the bearer value is a Google
         # OIDC ID token here, not a Colab API access token.
+        if not isinstance(access_token, str) or len(access_token) > 16 * 1024:
+            raise BackendError(ErrorCode.UNAUTHENTICATED, "Google identity token is invalid.")
         try:
             header_part, payload_part, signature_part = access_token.split(".")
             header = json.loads(_decode_segment(header_part))
@@ -118,12 +120,19 @@ class GoogleOidcTokenVerifier:
             raise ValueError("JWT authorized party is invalid")
         expiry = claims.get("exp")
         issued_at = claims.get("iat")
-        if not isinstance(expiry, (int, float)) or expiry <= now:
+        if not isinstance(expiry, (int, float)) or isinstance(expiry, bool) or expiry <= now:
             raise ValueError("JWT is expired")
-        if not isinstance(issued_at, (int, float)) or issued_at > now + 60:
+        if not isinstance(issued_at, (int, float)) or isinstance(issued_at, bool) or issued_at > now + 60:
             raise ValueError("JWT issue time is invalid")
-        if now - issued_at > self._max_age:
+        if now - issued_at > self._max_age or expiry <= issued_at or expiry - issued_at > 7200:
             raise ValueError("JWT is too old")
+        not_before = claims.get("nbf")
+        if not_before is not None and (
+            not isinstance(not_before, (int, float))
+            or isinstance(not_before, bool)
+            or not_before > now + 60
+        ):
+            raise ValueError("JWT is not yet valid")
 
     def _get_key(self, kid: str) -> tuple[int, int]:
         with self._lock:
@@ -144,7 +153,10 @@ class GoogleOidcTokenVerifier:
         request = Request(_CERTS_URL, headers={"Accept": "application/json"})
         try:
             with self._opener(request, timeout=10) as response:
-                payload = json.loads(response.read(256 * 1024 + 1))
+                raw = response.read(256 * 1024 + 1)
+                if len(raw) > 256 * 1024:
+                    raise ValueError("Google signing key response exceeded the size limit")
+                payload = json.loads(raw)
         except Exception as exc:
             raise BackendError(
                 ErrorCode.UNAVAILABLE,
@@ -155,16 +167,25 @@ class GoogleOidcTokenVerifier:
             raise BackendError(ErrorCode.UNAVAILABLE, "Google identity signing keys response is invalid.")
         keys: dict[str, tuple[int, int]] = {}
         for item in payload["keys"]:
-            if not isinstance(item, dict) or item.get("kty") != "RSA" or item.get("alg", "RS256") != "RS256":
+            if not isinstance(item, dict):
+                continue
+            key_ops = item.get("key_ops")
+            if (
+                item.get("kty") != "RSA"
+                or item.get("alg", "RS256") != "RS256"
+                or item.get("use", "sig") != "sig"
+                or (key_ops is not None and (not isinstance(key_ops, list) or "verify" not in key_ops))
+            ):
                 continue
             kid, n, e = item.get("kid"), item.get("n"), item.get("e")
             if not all(isinstance(value, str) and value for value in (kid, n, e)):
                 continue
             try:
-                keys[kid] = (
-                    int.from_bytes(_decode_segment(n), "big"),
-                    int.from_bytes(_decode_segment(e), "big"),
-                )
+                modulus = int.from_bytes(_decode_segment(n), "big")
+                exponent = int.from_bytes(_decode_segment(e), "big")
+                if modulus.bit_length() < 2048 or exponent < 3 or exponent % 2 == 0:
+                    continue
+                keys[kid] = (modulus, exponent)
             except ValueError:
                 continue
         if not keys:

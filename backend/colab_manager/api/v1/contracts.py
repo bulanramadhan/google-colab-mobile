@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Generic, TypeVar
+from typing import Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -112,9 +112,15 @@ class RuntimeResponse(ResponseModel):
         )
 
 
+class RuntimeSpecRequest(RequestModel):
+    variant: Literal["VARIANT_CPU", "VARIANT_GPU", "VARIANT_TPU"]
+    accelerator: str = Field(min_length=1, max_length=64)
+    shape: Literal["SHAPE_STANDARD", "SHAPE_HIGHMEM"]
+
+
 class RuntimeCreateRequest(RequestModel):
     account_id: str = Field(min_length=1, max_length=128)
-    runtime_spec: dict[str, object] = Field(min_length=1)
+    runtime_spec: RuntimeSpecRequest
     request_id: str = Field(min_length=1, max_length=128)
 
 
