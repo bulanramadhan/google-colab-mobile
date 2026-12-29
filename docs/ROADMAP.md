@@ -153,3 +153,20 @@
 - [ ] Verify Colab execution still works from the Projects file chooser
 - [ ] Add optional, ABI-compatible dependency packaging and a managed local Python package catalog
 - [ ] Add interactive stdin, execution cancellation, and streaming output for local Python
+
+
+## AI Self-Healing Colab Sessions
+
+- [x] Add a recovery service that checks whether a disconnected runtime still exists
+- [x] Refresh short-lived Jupyter connection information for an existing runtime
+- [x] Require explicit opt-in and a selected eligible runtime specification before creating replacement compute
+- [x] Add unit tests for reconnect, missing-runtime, opt-in replacement, and API failure decisions
+- [x] Add an app setting to enable/disable automatic connection recovery
+- [x] On remote Jupyter transport/API failures, check the selected runtime and refresh its connection data without automatically rerunning user code
+- [x] Document the no-VPS recovery architecture and its limitations
+- [ ] Run Flutter analyze and the full test suite after these changes
+- [ ] Verify recovery against a real Colab runtime on Android
+- [ ] Implement the MCP server and authenticated HTTPS transport hosted in Colab
+- [ ] Bootstrap/restart MCP after a runtime reconnect or replacement
+- [ ] Define an independent Android-to-AI control channel; without one, an external AI client cannot wake a stopped Colab-hosted MCP endpoint
+- [ ] Add durable task checkpoints and user-approved resume behavior
