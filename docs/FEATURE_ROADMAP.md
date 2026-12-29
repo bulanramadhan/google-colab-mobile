@@ -111,16 +111,16 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 - [ ] **WD-07** Checkpoint format and user-approved resume workflow.
 - [ ] **WD-08** Offline/all-peers-down behavior and NAT/reachability limitations documented and tested.
 
-## Phase 7 — MCP Server and AI client integration
+## Phase 7 — Project-owned MCP Server hosted in Colab
 
-- [ ] **MCP-01** App-specific MCP adapter using the official Python MCP SDK, hosted only on an explicitly supported app platform (Android/Desktop/CLI).
-- [ ] **MCP-02** Authenticated client integration with Google's managed Colab MCP endpoint `https://colaboratory.googleapis.com/mcp`; no custom server deployment inside a Colab runtime.
-- [ ] **MCP-03** Separate app MCP credentials, rotation/revocation, and tool-level authorization; Google OAuth remains separate.
-- [ ] **MCP-04** Read-only monitoring tools for account/runtime/task/log/incident state.
-- [ ] **MCP-05** Execution, file, recovery, and repair tools with per-tool permission policies and exact-action approval.
-- [ ] **MCP-06** App adapter lifecycle and secure refresh of short-lived Colab runtime connection information.
-- [ ] **MCP-07** End-to-end integration tests against Google's official endpoint and a supported MCP client.
-- [ ] **MCP-08** Recovery behavior while Colab runtimes are stopped; Google-managed MCP endpoint remains available to list/create/reuse runtimes, subject to user auth and quota.
+- [ ] **MCP-01** Implement this project's custom MCP Server using the official Python MCP SDK, hosted inside the selected user's active Colab runtime and backed by the shared Python core.
+- [ ] **MCP-02** Prove authenticated, externally reachable HTTPS MCP transport from supported AI clients (ChatGPT/Gemini); document the exact ingress mechanism and reject unverified Colab proxy/tunnel assumptions.
+- [ ] **MCP-03** Implement server-side authentication, separate app/AI credentials, scoped permissions, expiry, rotation, and revocation; keep Google OAuth credentials separate and server-side.
+- [ ] **MCP-04** Expose read-only account/runtime/task/log/incident/observability tools first, with redaction and account/project ownership checks.
+- [ ] **MCP-05** Add execution, file, recovery, and repair tools only behind per-tool policy, exact-action approval, idempotency, and audit records.
+- [ ] **MCP-06** Android Manager controls Colab MCP bootstrap, health, shutdown, and restart; refresh short-lived Colab runtime connection data without exposing proxy tokens to AI clients.
+- [ ] **MCP-07** End-to-end integration tests against the custom server and each supported MCP client; verify authentication, denial paths, redaction, reconnect, and tool behavior.
+- [ ] **MCP-08** Define stopped-runtime behavior: MCP is unavailable while Colab is stopped; Android Manager is the independent recovery control plane and must restore the runtime/server before clients reconnect. No self-wake claim.
 
 ## Phase 8 — User CLI
 
@@ -256,7 +256,7 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [x] Independently review PLAN-AUD-26 — Web CSP, security headers, and safe rendering of untrusted output.
 - [x] Independently verify PLAN-AUD-27 — Debug and release APK signer checks run before artifact publication and enforce the fixed existing signing fingerprint.
 - [x] Independently review PLAN-AUD-28 — Cryptographically verify Flutter, Android SDK, Gradle, and wrapper toolchain artifacts before execution.
-- [x] Independently review PLAN-AUD-29 — Use Google's managed Colab MCP endpoint with existing OAuth, no runtime-hosted listener or tunnel.
+- [x] Independently review PLAN-AUD-29 — Historical managed-endpoint decision (superseded by owner direction on 2026-12-29; see MCP architecture correction).
 - [x] Independently review PLAN-AUD-30 — Prevent direct AI clients from bypassing app authorization and approval for privileged Colab tools.
 - [x] Complete internal adversarial second-pass review; all 30 findings closed at plan level (2026-12-29).
 
@@ -267,4 +267,4 @@ No feature implementation is authorized while any gate item remains unchecked.
 | 2026-12-29 | PLAN-AUD-01..PLAN-AUD-10 | Initial document audit; 6 High and 4 Medium findings recorded in PLAN_AUDIT_REPORT.md. No feature code changed; gate closed pending remediation. | See audit-report commit |
 
 
-| 2026-12-29 | PLAN-AUD-01..PLAN-AUD-30 | Internal adversarial second-pass plan review PASS; all 30 design findings closed. Google-managed Colab MCP endpoint selected; signing/toolchain guards hardened; legacy wrappers retired. No feature implementation started. Runtime/Console/build verification remains per-feature DoD. | `5e7ebff24068b2c35b743f669c2a01fabf27993c` plus final audit-synchronization commits; see branch history |
+| 2026-12-29 | PLAN-AUD-01..PLAN-AUD-30 | Internal adversarial second-pass plan review PASS at the time. The Google-managed Colab MCP selection in PLAN-AUD-29 was later superseded by the owner's explicit direction for a project-owned MCP Server hosted in Colab; see the supersession note in the decision register. Signing/toolchain guards hardened; legacy wrappers retired. | `5e7ebff24068b2c35b743f669c2a01fabf27993c` plus final audit-synchronization commits; see branch history |
