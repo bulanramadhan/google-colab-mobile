@@ -33,3 +33,16 @@ The existing Cloudflare TURN adapter remains isolated provider code for possible
 
 ## Verification
 Policy tests are authored in tests/test_peer_connectivity.py. They still need execution in the isolated Python test environment; no real network/device test is claimed.
+
+
+## Flutter WebRTC DataChannel foundation (2026-12-29)
+
+Branch: `feature/webrtc-datachannel-foundation`
+
+- Added `flutter_webrtc` as the native WebRTC engine dependency.
+- Added a direct DataChannel transport adapter with an injected `PeerSignalingTransport` interface for SDP offer/answer and trickled ICE candidates.
+- ICE configuration accepts STUN URLs only. Outgoing and incoming relay candidates are rejected; relay candidates embedded in remote SDP are rejected before applying the description.
+- DataChannel carries arbitrary text and binary messages. WebRTC DTLS/SCTP protects the channel in transit.
+- Signaling remains a required control-plane service and is deliberately abstract: this change does not provide a hosted signaling endpoint, public rendezvous service, or user-facing pairing flow.
+- DTLS encryption alone does not authenticate the intended application peer. Do not expose privileged Colab operations over this transport until signaling authentication, out-of-band peer identity verification, replay protection, and secure pairing are implemented.
+- No app feature currently enables or uses this transport. Platform plugin builds, Flutter analysis, and real network tests remain required.
