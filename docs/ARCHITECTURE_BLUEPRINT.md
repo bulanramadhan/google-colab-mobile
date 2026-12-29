@@ -141,7 +141,7 @@ Logs are untrusted data. Text found in output, notebooks, repositories, or excep
 
 ## 10. MCP boundary
 
-The MCP server is a thin, authenticated adapter over backend service interfaces. It uses a dedicated MCP credential, separate from Google OAuth and local backend sessions. Tools are scoped by actor, account, project, task, resource, and operation. MCP tokens cannot authorize Colab API access or disclose provider credentials. Mutation tools re-evaluate authorization at execution time and require an approval record for high-impact actions.
+The MCP server is a thin, authenticated adapter over backend service interfaces. A Colab-hosted instance is externally usable only after its documented HTTPS endpoint, MCP OAuth/resource authentication, endpoint rotation, and reconnect behavior are proven; localhost binding alone is not an exposed endpoint. It uses a dedicated MCP credential, separate from Google OAuth and local backend sessions. Tools are scoped by actor, account, project, task, resource, and operation. MCP tokens cannot authorize Colab API access or disclose provider credentials. Mutation tools re-evaluate authorization at execution time and require an approval record for high-impact actions.
 
 Read-only tools can be enabled separately from mutation tools. High-impact operations require explicit user approval. MCP hosted only in Colab is unavailable while that runtime is stopped; an independent Android/Desktop/CLI control plane must restore the runtime and bootstrap MCP.
 
