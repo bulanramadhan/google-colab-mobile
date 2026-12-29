@@ -113,8 +113,8 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 ## Phase 7 — Project-owned MCP Server hosted in Colab
 
-- [ ] **MCP-01** Implement this project's custom MCP Server using the official Python MCP SDK, hosted inside the selected user's active Colab runtime and backed by the shared Python core.
-- [ ] **MCP-02** Prove authenticated, externally reachable HTTPS MCP transport from supported AI clients (ChatGPT/Gemini); document the exact ingress mechanism and reject unverified Colab proxy/tunnel assumptions.
+- [ ] **MCP-01** Confirm Google Colab managed-runtime acceptable-use permission for hosting this project's custom MCP Server. If not permitted, stop and request owner decision on an alternative host; only then implement using the official Python MCP SDK and shared Python core.
+- [ ] **MCP-02** Prove authenticated, externally reachable HTTPS MCP transport from supported AI clients (ChatGPT/Gemini), conditional on MCP-01 policy approval; document the exact ingress mechanism and reject unverified Colab proxy/tunnel assumptions.
 - [ ] **MCP-03** Implement server-side authentication, separate app/AI credentials, scoped permissions, expiry, rotation, and revocation; keep Google OAuth credentials separate and server-side.
 - [ ] **MCP-04** Expose read-only account/runtime/task/log/incident/observability tools first, with redaction and account/project ownership checks.
 - [ ] **MCP-05** Add execution, file, recovery, and repair tools only behind per-tool policy, exact-action approval, idempotency, and audit records.
