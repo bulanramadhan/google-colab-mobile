@@ -170,3 +170,10 @@
 - [ ] Bootstrap/restart MCP after a runtime reconnect or replacement
 - [ ] Define an independent Android-to-AI control channel; without one, an external AI client cannot wake a stopped Colab-hosted MCP endpoint
 - [ ] Add durable task checkpoints and user-approved resume behavior
+
+
+## New multi-platform backend roadmap
+
+The detailed, stable-ID roadmap is maintained in [FEATURE_ROADMAP.md](FEATURE_ROADMAP.md). The security audit requirements are maintained in [SECURITY_SHA_REGISTER.md](SECURITY_SHA_REGISTER.md). The architecture contract is maintained in [ARCHITECTURE_BLUEPRINT.md](ARCHITECTURE_BLUEPRINT.md).
+
+Implementation status must stay synchronized with the README Kanban board. Do not mark planned work complete without code and verification evidence.
