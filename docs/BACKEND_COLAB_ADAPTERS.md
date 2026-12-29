@@ -27,3 +27,9 @@ Provider, lifecycle, Drive, API, and OIDC tests are present in the repository. T
 Runtime IDs exposed by the REST API are the final resource-name segment; the Google provider converts them to the canonical `runtimes/{runtimeId}` resource name. Runtime proxy credentials remain ephemeral.
 
 File uploads are bounded by the storage adapter to 40 MiB. The API request-body limit defaults to 1 MiB; a host that deliberately enables larger uploads must set `max_request_bytes` explicitly, never above the deployment's memory budget. Current transfers are buffered in memory and are not resumable.
+
+## Multi-account identity and credentials
+
+Google OIDC ID tokens authenticate the application actor. Migration v8 adds an account-link registry mapping one actor to multiple Google subjects while enforcing one actor owner per Google account. The account-link endpoint verifies a second Google ID token independently, requires a verified email, and stores only account metadata plus the link. DatabasePrincipalResolver rebuilds the principal's account set from these links and obtains scopes from a host-supplied policy resolver. Unlink first calls the platform credential-removal callback; if secure-store cleanup fails, the database link remains active. The backend never stores Google access or refresh tokens. The host must implement the OAuth PKCE/account authorization flow and secure-store read/remove callbacks.
+
+API routes: POST /api/v1/accounts/link with an identity_token body; DELETE /api/v1/accounts/{account_id}. The token is never echoed or persisted. Linking is restricted by accounts:manage; unlink additionally requires account ownership and cannot remove the currently authenticated identity.

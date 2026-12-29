@@ -28,10 +28,10 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 **Owner review (2026-12-29):** accepted the documented Android local-execution and Colab runtime/Drive exposure assumptions. Free direct P2P is the approved mode: direct connectivity followed by STUN-assisted ICE; TURN/data relay is explicitly disabled. Some NAT/CGNAT combinations may therefore be unreachable. This approval does not claim implementation or universal reachability.
 
-**Current status:** SEC-01 owner review accepted; threat model/test plan and SEC-02..SEC-12 architecture/control contracts are merged to `develop`. Security implementation and executable verification remain open.
+**Current status:** SEC-01 owner review accepted; threat model/test plan and SEC-02..SEC-12 architecture/control contracts are merged to `develop`. Security implementation is partial: OIDC verification and multi-account linking now exist, while platform PKCE/secure-store integration and executable verification remain open.
 
 - [x] **SEC-01** Threat model: assets, trust boundaries, attacker model, abuse cases, and data-flow diagrams. Owner risk review recorded; executable abuse-case verification and implementation controls remain open.
-- [ ] **SEC-02** Authentication architecture: Google OAuth per platform, mandatory Authorization Code + PKCE S256 for the browser public-client flow, and no duplicate token persistence. **Partial implementation:** Google OIDC RS256 ID-token verification, issuer/audience/time validation, configured existing OAuth audiences, and injected subject-to-principal resolver are implemented. Platform-specific PKCE/account-linking integration, live Google verification, and secure credential-store adapters remain open.
+- [ ] **SEC-02** Authentication architecture: Google OAuth per platform, mandatory Authorization Code + PKCE S256 for the browser public-client flow, and no duplicate token persistence. **Partial implementation:** Google OIDC RS256 ID-token verification, issuer/audience/time validation, configured existing OAuth audiences, and injected subject-to-principal resolver are implemented. Platform-specific PKCE/account authorization, live Google verification, and production secure credential-store integration remain open. Backend account-link records store no access/refresh tokens and unlink calls the host credential-removal callback.
 - [ ] **SEC-03** Authorization: server-side RBAC/capabilities scoped by account, project, task, and operation. **Partial implementation** — service-level scope/account ownership enforcement, idempotent execution submission, fenced worker claims, and account-scoped runtime/file services are implemented. Prior service tests passed in earlier isolated runs; the new lifecycle/Drive/worker tests have not been executed. Role templates, approvals, AI/MCP allowlists, and policy versioning remain open.
 - [ ] **SEC-04** Secret storage adapters for Android Keystore, Windows Credential Manager, macOS Keychain, and Linux Secret Service.
 - [ ] **SEC-05** MCP credential lifecycle: separate credentials, scoped permissions, expiry, rotation, and revocation.
@@ -59,7 +59,7 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 ## Phase 3 — API and platform runtime
 
 - [ ] **API-01** FastAPI REST API under `/api/v1`. **In Progress** — local app factory, health/version routes, authenticated account/project/execution/runtime/file endpoints, service-level authorization, safe error envelopes, idempotent execution submission, and Google OIDC verifier implementation are present. Live account-principal resolver integration and full API suite execution remain open.
-- [x] **API-02** Authenticated WebSocket event stream with reconnect cursors. Durable SQLite event journal, central credential redaction, short-lived single-use connection tickets, scope/account filtering, and cursor-based WebSocket replay; 15 event/ticket/WebSocket tests pass. Concrete OAuth TokenVerifier integration remains SEC-02 work.
+- [x] **API-02** Authenticated WebSocket event stream with reconnect cursors. Durable SQLite event journal, central credential redaction, short-lived single-use connection tickets, scope/account filtering, and cursor-based WebSocket replay; 15 event/ticket/WebSocket tests pass. Google OIDC TokenVerifier is wired through the backend composition root; live OAuth acceptance remains open.
 - [ ] **API-03** Health/readiness endpoints and graceful shutdown. **In Progress** — live/ready/version routes and lifecycle integration implemented.
 - [ ] **API-04** Local API binds to loopback by default and rejects unauthorized origins/clients. **In Progress** — loopback-only host gate, TrustedHost, exact CORS allowlist, body-size limit, request ID, and security headers implemented.
 - [ ] **PLAT-01** Android embedded-Python feasibility spike and supported dependency matrix.
@@ -73,11 +73,11 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 ## Phase 4 — Multi-account and Colab runtime management
 
-- [ ] **ACC-01** Unified account registry with per-account state and credential references.
+- [ ] **ACC-01** Unified account registry with per-account state and credential references. **Partial** — migration v8 account-link registry maps one actor to multiple Google subjects, stores metadata only, and enforces one owner per account; per-account health/state and secure-store reference lifecycle remain open.
 - [ ] **ACC-02** Primary/backup priority and user-controlled failover policy.
 - [ ] **ACC-03** Same-account token refresh before account failover.
 - [ ] **ACC-04** Failover only for eligible authentication/availability failures; never bypass quotas, rate limits, suspension, or enforcement.
-- [ ] **ACC-05** Account/runtime/project ownership checks and cross-account isolation tests.
+- [ ] **ACC-05** Account/runtime/project ownership checks and cross-account isolation tests. **Partial** — account link ownership, runtime ownership, project source ownership, and Drive path/account scopes have tests authored; complete suite execution and full cross-account acceptance remain open.
 - [ ] **COLAB-01** Extract Colab API and Jupyter execution logic into backend adapters. **Partial** — GoogleColabRuntimeProvider and JupyterKernelClient/ColabExecutionAdapter are implemented; live runtime acceptance remains open.
 - [ ] **COLAB-02** Runtime lifecycle operations with explicit account ownership. **Partial** — list/get/create/delete provider and authorized REST/service layer implemented; live lifecycle verification remains open.
 - [ ] **COLAB-03** Jupyter execution, stdin, cancellation, and output streaming through shared services. **Partial** — `.py`/`.ipynb` execution, stdin callback, output callback, and one-attempt worker implemented; API streaming, cancellation, and live runtime tests remain open.
@@ -180,6 +180,7 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 
 ## Progress log
 
+| 2026-12-29 | ACC-01/05, SEC-02, API-01 | Added migration v8 account-link registry, independently verified secondary Google ID-token linking, database-backed principal resolution, and host secure-store removal callback on unlink. Tokens are not persisted. New tests authored but not executed. | `5927a21a416fd4d7c2f155a9c918b1e12fe68a11` |
 | 2026-12-29 | SEC-02/03, CORE-03/04, API-01, COLAB-01..05, OBS-01 partial | Added Google OIDC verifier/factory, Colab v1beta runtime inventory/lifecycle provider, Jupyter `.py`/`.ipynb` executor, scoped Drive file service/API, complete backend composition root, and lifecycle-managed fenced worker with event-journal checkpoints. Tests authored but not executed; live Google/Colab/Drive verification remains open. | `3c56d5712bd00b1a2b492cbe1c9a00d512c6e238` |
 | 2026-12-29 | COLAB-05 / API-01 | Added SQLite v5 account-owned runtime inventory, provider interface, authorization-enforcing runtime service, and authenticated REST list/detail routes. Added runtime service and API isolation tests; automated execution is pending because this GitHub-only editing session has no repository test runner. Concrete Google Colab provider, live OAuth, and runtime lifecycle operations remain open. | `feature/backend-core-completion` |
 | 2026-12-29 | CORE-03 / SEC-03 / COLAB-03 partial | Added SQLite migrations v6/v7 to persist source URI/mode and fence atomic worker claims. Added single-attempt worker orchestration: proven failures become failed, ambiguous failures become unknown, and no automatic replay occurs. Added repository and worker tests plus queue semantics documentation. Tests not executed in this GitHub-only session; Colab execution transport and reconciliation remain open. | `5a58ed694283997a5c15c9cbafb29ff4909a4c5c` |

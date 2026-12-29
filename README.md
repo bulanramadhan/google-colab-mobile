@@ -2,7 +2,7 @@
 
 Standalone Android application for managing Google Colab accounts, runtimes, Google Drive workflows, and remote tasks.
 
-> **Development status:** The shared Python backend now has a composition root, loopback FastAPI host, Google OIDC verifier boundary, Colab runtime inventory/lifecycle provider, Jupyter script/notebook executor, account-scoped Drive file service, durable queue/worker loop, and event-journal lifecycle signals. Backend completion is still gated on executing the new suite and live Google/Colab/Drive integration verification. MCP, CLI, and frontend work remain paused.
+> **Development status:** The shared Python backend now has a composition root, loopback FastAPI host, Google OIDC verifier and verified multi-account linking, Colab runtime inventory/lifecycle provider, Jupyter script/notebook executor, account-scoped Drive file service, durable queue/worker loop, and event-journal lifecycle signals. Backend completion is still gated on executing the new suite and live Google/Colab/Drive integration verification. MCP, CLI, and frontend work remain paused.
 
 ## Project Kanban — `develop`
 
@@ -24,13 +24,13 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **API-02** Authenticated reconnectable WebSocket event stream with one-time tickets, account filtering, cursor replay, and redacted SQLite event journal; 15 event/ticket/WebSocket tests passed.
 
 ### In Progress
-- **API-01** Authenticated account/project/execution, runtime inventory/lifecycle, and runtime file list/read/write/delete routes are implemented. Google OIDC ID-token verification is implemented with configured existing OAuth audiences and an injected subject-to-principal resolver. New API tests are authored but not executed in this session.
+- **API-01** Authenticated account/project/execution, runtime inventory/lifecycle, and runtime file list/read/write/delete routes are implemented. Google OIDC ID-token verification and verified secondary-account linking are implemented with configured existing OAuth audiences, database-backed account links, an injected subject-to-principal/scope resolver, and a platform credential-removal callback. New API tests are authored but not executed in this session.
 - **API-03 / API-04** Local FastAPI health/readiness, lifecycle, loopback-only binding, exact CORS allowlist, request-size limits, request IDs, and security headers implemented; remote TLS and rate limits remain open.
 - **CORE-02** Secret-free validated settings, explicit DI container, and ordered lifecycle manager merged to `develop`; 9 tests pass. Static analysis and Python 3.10/Chaquopy compatibility remain open.
 - **CORE-03** Versioned SQLite schema v7 persists complete execution payloads and atomic worker claim nonces. Queue/worker tests are authored but not executed in this session.
 - **COLAB-01–COLAB-05 (partial)** Google Colab v1beta inventory/create/get/delete provider, ephemeral runtime proxy credentials, Jupyter `.py`/`.ipynb` executor, account-scoped `/content` Drive file API, and capability-ready runtime summaries are implemented. Live runtime acceptance, cancellation, resumable transfers, and runtime reconciliation remain open.
 - **CORE-04** Shared StorageProvider contract and bounded root-confined local adapter merged to `develop`; 6 file tests pass; combined 29-test suite, editable install, and compileall pass. Google Drive and platform-native providers remain open.
-- **SEC-02 / SEC-03 (partial)** Google OIDC RS256 verification, configured OAuth audiences, injected principal resolution, deny-by-default scopes/account ownership, idempotent requests, and fenced worker claims are implemented. Live account linking, platform secret-store adapters, role/approval policy, and executable security audit remain open.
+- **SEC-02 / SEC-03 (partial)** Google OIDC RS256 verification, configured OAuth audiences, injected principal resolution, deny-by-default scopes/account ownership, idempotent requests, and fenced worker claims are implemented. Platform PKCE/account authorization flows, production scope policy, role/approval policy, and executable security audit remain open. The backend never stores Google access/refresh tokens; the host supplies secure-store read/remove callbacks.
 - **SEC-07** Free direct P2P policy: direct path first, STUN-assisted ICE second, and no TURN/relay fallback. Policy tests cover rejection of relay paths; concrete WebRTC transport, signaling/pairing, and live CGNAT verification remain open.
 
 - **SEC-01** Threat model and 18-case security test plan owner-reviewed. Android local execution and Colab runtime/Drive exposure accepted as explicit risks; direct P2P and STUN-assisted ICE are the approved free connectivity mode; TURN/data relay is not permitted. Implementation and executable verification remain open.
