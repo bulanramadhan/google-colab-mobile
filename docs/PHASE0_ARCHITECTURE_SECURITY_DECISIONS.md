@@ -223,7 +223,12 @@ Before any new execution/AI feature is authorized:
 - Add tests for path escape, symlink escape, unauthorized file access, network access assumptions, resource exhaustion, cancellation, and malicious notebook metadata/output.
 - Do not run code automatically as part of clone, pull, import, preview, diagnosis, repair planning, or recovery.
 
-Acceptance: the security claim must match the actual OS enforcement. A UI confirmation alone is informed consent, not a sandbox.
+Required product policy:
+- Local Android execution is a separate, explicit capability. It is disabled by default for newly imported projects until the user enables local execution for that project and confirms a per-run warning that code executes with the app's permissions.
+- The confirmation must identify the project/source and explain that code may access app-readable files, network, and subprocess APIs available to the app. No "sandboxed" label is permitted.
+- AI agents may inspect and propose changes in read-only mode, but may not invoke local execution or repair scripts without a separate, exact-action approval.
+- Clone, pull, import, preview, diagnose, and recovery must never execute project code.
+Acceptance: the security claim must match actual OS enforcement. A UI confirmation alone is informed consent, not a sandbox.
 
 ## 14. Colab execution and credential separation (PLAN-AUD-12)
 
@@ -238,6 +243,11 @@ Required design:
 - Do not execute untrusted bootstrap/dependency install instructions before source and dependency verification.
 - Record this residual risk prominently: code running with the same kernel/runtime authority can access that runtime's accessible data.
 
+Required product policy:
+- Colab code execution requires an explicit user-run action bound to the selected account, runtime, project, source revision, and task inputs.
+- Drive mounting is off by default for an untrusted project. If the user enables it, show that notebook code can access the mounted Drive content and require separate confirmation before mounting.
+- Prefer an ephemeral runtime without Drive mount for untrusted source. Never place MCP/backend/peer credentials or unrelated Google account credentials in notebook-visible state.
+- AI diagnosis and recovery must not auto-run notebook code or mount Drive; user approval is required for each execution and mount operation.
 Acceptance: a credential/data-flow matrix distinguishes control-plane secrets, runtime connection credentials, mounted user data, and notebook-visible state. Any residual exposure is explicitly accepted by the owner before execution features are expanded.
 
 ## 15. Peer transport cryptography and identity lifecycle (PLAN-AUD-13)
