@@ -376,16 +376,16 @@ Acceptance: regression tests prove replay fails, parameter mutation invalidates 
 
 The event-journal encryption policy does not automatically protect SQLite, project source files, imported repository content, staging archives, temporary build inputs, or desktop sidecar files.
 
-Before release, classify each local store and define:
-- which fields/files are confidential or sensitive, including account metadata, private repository content, user scripts, notebook cells, and cached outputs;
-- the protection provided by Android app-private storage and OS full-disk encryption on each supported desktop platform, including limitations when a device is unlocked or compromised;
-- whether application-level encryption is required for particularly sensitive SQLite columns, local project files, or export bundles, and how keys are provisioned, rotated, and deleted;
-- secure temporary-file creation, restrictive permissions, cleanup after success/failure/cancellation, and no secrets in crash dumps or build logs;
-- backup/export encryption and clear user disclosure where backups are outside the app's control.
+Adopt this baseline data classification and storage policy:
+- **Credentials and session secrets:** never store in SQLite, project files, logs, or ordinary preferences. Use the platform credential facility (Android Keystore-backed storage, Windows Credential Manager/DPAPI, macOS Keychain, or Linux Secret Service/libsecret). If no secure facility is available, do not persist the credential.
+- **SQLite:** store only non-secret account identifiers/labels, task metadata, event cursors, and references. Do not store OAuth access/refresh tokens, MCP bearer tokens, Jupyter proxy credentials, or private keys. Application-level database encryption is not required for this non-secret baseline; if sensitive content is later added, require a separate encryption design before adding those fields.
+- **Android project files:** use app-private storage by default. State clearly that app-private storage is not a sandbox against code running with the app's permissions and is protected only to the extent provided by the Android OS/device encryption.
+- **Desktop project files:** use the user-selected project directory under the user's OS account. Do not silently copy source into shared/system directories. Recommend OS full-disk encryption; if unavailable, disclose that files are stored in the clear at the filesystem layer.
+- **Temporary staging/build data:** create inside app-private or user-private temp directories with restrictive permissions (0600 files/0700 directories where supported); delete after success, failure, or cancellation. Never stage provider credentials or private keys.
+- **Logs/checkpoints/backups:** apply the observability encryption and retention policy; exclude credentials entirely. Encrypt diagnostic/export bundles that contain account-linked or private project content, or require explicit user confirmation and warn when an export is unencrypted. Do not assume Google Drive backup is private merely because it is user-owned.
+- **Unlocked/compromised device:** do not claim that OS encryption or app-private storage protects data from malware or code already running with the user's/app's authority.
 
-Do not claim that app-private storage or an encrypted device protects data against malicious code running with the app's own permissions. If a platform cannot provide the promised protection, disable the sensitive persistence path or disclose the residual risk and obtain owner acceptance.
-
-Acceptance: tests inspect file permissions, temporary cleanup, backup/export protection, key-loss behavior, and unauthorized cross-user access assumptions.
+Acceptance: tests inspect file permissions, temporary cleanup, backup/export protection, key-loss behavior, and unauthorized cross-user access assumptions. A platform that cannot provide the baseline secure credential store must disable credential persistence rather than falling back to plaintext.
 
 
 ## 26. Account unlink, logout, and provider-token revocation (PLAN-AUD-24)
