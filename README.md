@@ -17,7 +17,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **PLAN-05** Batch status checklist added to the roadmap to keep implementation, tests, Kanban, progress log, and commit evidence synchronized.
 
 ### In Progress
-- **PLAN-AUDIT-01..PLAN-AUDIT-18** Second-pass audit identified additional unresolved risks; remediation work is documentation-only. Feature implementation remains prohibited.
+- **PLAN-AUDIT-01..PLAN-AUDIT-19** Second-pass audit identified additional unresolved risks; remediation work is documentation-only. Feature implementation remains prohibited.
 
 ### Ready
 - None. Security work and feature implementation are held until the Phase 0 plan audit passes.
@@ -41,7 +41,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 
 ### Current execution pointer
 - **Current phase:** Phase 0 — Architecture and project governance — audit in progress (PLAN-01..PLAN-05 are authored but not audit-cleared).
-- **Next item:** Close PLAN-AUD-01..PLAN-AUD-18, reconcile every repository document, and pass the final adversarial review. SHA/security work and all feature implementation remain on hold.
+- **Next item:** Close PLAN-AUD-01..PLAN-AUD-19, reconcile every repository document, and pass the final adversarial review. SHA/security work and all feature implementation remain on hold.
 - **Active implementation:** None.
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
@@ -103,7 +103,7 @@ The commands below are historical Flutter validation commands, not a verified re
 flutter pub get
 flutter analyze
 flutter test
-flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=<existing-web-client-id>
+flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=447491041204-7rjftjddm6ej2t5apcuat5neh8n93ooa.apps.googleusercontent.com
 ```
 
 Android platform scaffold is checked in. If Flutter reports missing wrapper/platform metadata, regenerate the Android platform files using the Flutter SDK and review the diff before committing.
