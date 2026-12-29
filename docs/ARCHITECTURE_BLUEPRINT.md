@@ -78,7 +78,7 @@ FastAPI is the API host, Pydantic defines contracts, SQLAlchemy/SQLite provides 
 
 | Platform | Backend execution model | Important constraint |
 |---|---|---|
-| Android | Embedded Python runtime integrated with Flutter | Android process/background lifecycle; bind local API to loopback only |
+| Android | Embedded Python runtime integrated with Flutter | In-process service calls are the default; do not start a TCP listener unless a separately reviewed requirement justifies it |
 | Windows | Native Python process | Use OS credential store and process supervisor |
 | Linux | Native Python process | Use Secret Service when available; never store plaintext secrets |
 | macOS | Native Python process | Use Keychain |
@@ -95,8 +95,8 @@ Android implementation must validate the selected embedded Python runtime and pa
 - Live events: authenticated WebSocket stream with reconnect cursors.
 - Event envelope: `event_id`, `timestamp`, `source_id`, `account_id`, `project_id`, `task_id`, `trace_id`, `severity`, `event_type`, and redacted `payload`.
 - MCP: adapter calls the same backend service interfaces; no duplicate Colab business logic.
-- Peer monitoring: authenticated, mutually identified peers; no implicit trust based on LAN membership.
-- Remote transport: HTTPS/WSS only. Local API defaults to loopback. No public bind by default.
+- Peer monitoring: every remote peer link uses authenticated TLS (TLS 1.3 preferred, TLS 1.2 minimum) with an explicitly enrolled peer identity; no plaintext downgrade and no trust based on LAN membership.
+- Remote transport: HTTPS/WSS only. Android uses in-process calls by default; any optional local API binds only to loopback after threat review. Remote peer transport always uses authenticated encryption; no public bind by default.
 
 ## 7. Multi-account model
 
@@ -138,7 +138,7 @@ Logs are untrusted data. Text found in output, notebooks, repositories, or excep
 
 ## 10. MCP boundary
 
-The MCP server is a thin, authenticated adapter over backend service interfaces. It uses a dedicated MCP credential, separate from Google OAuth and local backend sessions. Tools are scoped by account, project, and operation class.
+The MCP server is a thin, authenticated adapter over backend service interfaces. It uses a dedicated MCP credential, separate from Google OAuth and local backend sessions. Tools are scoped by actor, account, project, task, resource, and operation. MCP tokens cannot authorize Colab API access or disclose provider credentials. Mutation tools re-evaluate authorization at execution time and require an approval record for high-impact actions.
 
 Read-only tools can be enabled separately from mutation tools. High-impact operations require explicit user approval. MCP hosted only in Colab is unavailable while that runtime is stopped; an independent Android/Desktop/CLI control plane must restore the runtime and bootstrap MCP.
 
@@ -147,11 +147,19 @@ Read-only tools can be enabled separately from mutation tools. High-impact opera
 - SQLite stores local metadata, task state, event cursors, and audit references.
 - JSONL event journal supports append-only diagnostics and export.
 - Google Drive is an optional user-controlled persistence target for project data and selected checkpoints, not a backend host or always-on monitor.
-- Checkpoints include task identity, source revision/hash, inputs reference, last confirmed stage, and side-effect status.
+- Checkpoints include task identity, immutable source commit/tree digest, verified dependency-lock digest, bootstrap/artifact provenance, inputs reference, last confirmed stage, and side-effect status. Recovery fails closed if source or dependency integrity cannot be verified.
 - Secrets and live proxy credentials are excluded from checkpoints.
 - A recovered runtime is a new execution environment; in-memory kernel state and temporary `/content` files are not presumed recoverable.
 
-## 12. Proposed repository layout
+## 12. Execution trust and credential boundary
+
+Local Android Python execution is not a sandbox: the existing runner executes in the app process with the app's granted permissions. A UI confirmation is informed consent, not isolation. Imported, cloned, downloaded, edited, and AI-generated code is untrusted until the user explicitly chooses to run it. The product must not claim sandboxing unless OS-enforced isolation is demonstrated for each supported Android version.
+
+Colab is also not a security sandbox for user code. Notebook code shares the runtime/kernel authority and can access data exposed to that runtime, including mounted Drive content and runtime-visible files/environment. Do not place MCP credentials, backend signing keys, peer private keys, or unrelated account credentials in notebook-visible state. Runtime connection credentials and mounted Drive access remain residual risks whenever arbitrary code runs with equivalent runtime authority. Mount only for explicit user-authorized tasks and document the accessible data scope.
+
+No code may execute automatically during clone, pull, import, preview, diagnosis, repair planning, or recovery. Before execution, show the target runtime, project/file identity, account, and relevant permissions. Tests must cover path/symlink escape, unauthorized data access assumptions, resource exhaustion, and execution cancellation. If isolation cannot be proven, retain the explicit same-permissions warning and obtain owner acceptance of the residual risk.
+
+## 13. Proposed repository layout
 
 ```text
 backend/                 Shared Python business logic and API
@@ -170,7 +178,7 @@ tests/
   unit/ integration/ security/ platform/
 ```
 
-## 13. Architecture acceptance criteria
+## 14. Architecture acceptance criteria
 
 - [ ] Core business logic imports and runs without Flutter, Colab, or a network server.
 - [ ] Native supported platforms can start and stop their local backend independently of the UI.
@@ -185,11 +193,11 @@ tests/
 - [ ] Limitations around NAT, all-peers-offline, Android lifecycle, and Colab shutdown are documented and tested.
 
 
-## 14. Implementation-level feasibility review (PLAN-04)
+## 15. Implementation-level feasibility review (PLAN-04)
 
 Review outcome: **Approved with explicit constraints and staged feasibility gates.** This approves the architecture boundaries and acceptance criteria; it does not claim that any platform adapter, backend service, or security control has already been implemented.
 
-### 14.1 Feasibility decisions
+### 15.1 Feasibility decisions
 
 | Area | Decision | Feasibility condition / gate |
 |---|---|---|
@@ -206,7 +214,7 @@ Review outcome: **Approved with explicit constraints and staged feasibility gate
 | Live AI debugging/repair | Feasible in stages | Begin with read-only preflight/diagnostics. Mutating repairs need policy approval; destructive actions and non-idempotent resume require explicit user approval. |
 | Durable recovery | Feasible for recorded state only | Persist checkpoints/events outside Colab. A new runtime cannot restore volatile kernel memory or unbacked temporary files. Resume requires task-specific idempotency/side-effect checks. |
 
-### 14.2 Dependency and sequencing decisions
+### 15.2 Dependency and sequencing decisions
 
 1. Complete the security threat model and security contracts before exposing remote API or MCP mutation tools.
 2. Build the framework-independent Python core and its tests before extracting Flutter business logic.
@@ -218,7 +226,7 @@ Review outcome: **Approved with explicit constraints and staged feasibility gate
 8. Add Desktop and Web clients after API contracts stabilize; Web remains an API client.
 9. Treat cross-platform packaging and release signing as platform-specific deliverables, not assumptions inherited from Android.
 
-### 14.3 Approved acceptance criteria
+### 15.3 Approved acceptance criteria
 
 The criteria below are approved design gates. They remain unchecked until code and test evidence satisfy them.
 
@@ -235,7 +243,7 @@ The criteria below are approved design gates. They remain unchecked until code a
 - [ ] NAT, all-peers-offline, Android lifecycle, browser-hosting, and Colab shutdown limits are documented and tested.
 - [ ] Mutating repair, destructive actions, and non-idempotent resume are protected by explicit policy/approval.
 
-### 14.4 Explicit non-goals / constraints
+### 15.4 Explicit non-goals / constraints
 
 - No VPS, always-on relay, or mandatory third-party server.
 - No guarantee of global peer-to-peer reachability through arbitrary NAT/firewalls.
@@ -248,7 +256,7 @@ The criteria below are approved design gates. They remain unchecked until code a
 Review date: 2026-12-29.
 
 
-## 15. Phase 0 audit status
+## 16. Phase 0 audit status
 
 The initial document-level audit is recorded in [PLAN_AUDIT_REPORT.md](PLAN_AUDIT_REPORT.md), with remediation decisions in [PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). The architecture is **not audit-cleared**. PLAN-01..PLAN-05 describe authored planning artifacts, not permission to begin implementation. All feature implementation and the security-work phase remain held until every PLAN-AUD finding is closed and a second-pass review passes.
 
@@ -261,4 +269,4 @@ The review specifically requires:
 - trust-boundary diagrams and a capability/authority matrix;
 - preservation and validation of existing Google Cloud OAuth clients and signing SHA-1.
 
-No Google Cloud credential or OAuth client recreation is part of this plan.
+No Google Cloud credential or OAuth client recreation is part of this plan. See the Phase 0 decision register for execution trust, supply-chain verification, peer key lifecycle, and browser OAuth transaction requirements.
