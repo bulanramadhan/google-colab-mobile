@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import logging
+import time
+from datetime import datetime, timezone
 from threading import Event, Lock, Thread
 from typing import Protocol
 
 from colab_manager.core.contracts import ExecutionClaim, ExecutionSummary, ExecutionState, ExecutionMode
 from colab_manager.observability.events import EventInput, EventJournal, EventSeverity
+from colab_manager.observability.telemetry import CheckpointInput, MetricInput, ObservabilityRepository, SpanInput
 from colab_manager.storage.repositories import ExecutionRepository
 
 
@@ -26,10 +29,12 @@ class ExecutionWorker:
         adapter: ExecutionAdapter,
         *,
         event_journal: EventJournal | None = None,
+        observability: ObservabilityRepository | None = None,
     ) -> None:
         self._repository = repository
         self._adapter = adapter
         self._events = event_journal
+        self._observability = observability
         self._active: dict[str, ExecutionClaim] = {}
         self._active_lock = Lock()
 
@@ -54,6 +59,63 @@ class ExecutionWorker:
             self._emit(claim, event_type, severity, **payload)
         except Exception:
             # A telemetry write after state commit cannot make the job retryable.
+            return
+
+    def _record_checkpoint(
+        self, claim: ExecutionClaim, name: str, state: str, progress: float, **payload
+    ) -> None:
+        if self._observability is None:
+            return
+        try:
+            self._observability.record_checkpoint(CheckpointInput(
+                execution_id=claim.execution.execution_id,
+                account_id=claim.execution.account_id,
+                source_id=claim.worker_id,
+                name=name,
+                state=state,
+                progress=progress,
+                payload=payload,
+            ))
+        except Exception:
+            return
+
+    def _record_span_and_metric(
+        self, claim: ExecutionClaim, status: str, started: float, started_at: datetime, **attributes
+    ) -> None:
+        if self._observability is None:
+            return
+        ended = time.monotonic()
+        started_at_value = started_at.isoformat()
+        ended_at = datetime.now(timezone.utc).isoformat()
+        duration_ms = max(0.0, (ended - started) * 1000.0)
+        try:
+            self._observability.record_span(SpanInput(
+                account_id=claim.execution.account_id,
+                trace_id=claim.execution.execution_id,
+                span_id=claim.claim_token,
+                parent_span_id=None,
+                source_id=claim.worker_id,
+                name="execution.run",
+                status=status,
+                started_at=started_at_value,
+                ended_at=ended_at,
+                attributes={
+                    "execution_id": claim.execution.execution_id,
+                    "mode": claim.execution.mode.value if claim.execution.mode else None,
+                    **attributes,
+                },
+            ))
+            self._observability.record_metric(MetricInput(
+                account_id=claim.execution.account_id,
+                source_id=claim.worker_id,
+                name="execution.duration",
+                metric_type="histogram",
+                value=duration_ms,
+                unit="ms",
+                observed_at=ended_at,
+                dimensions={"mode": claim.execution.mode.value if claim.execution.mode else "unknown", "status": status},
+            ))
+        except Exception:
             return
 
     def reconcile_orphaned_claims(self) -> int:
@@ -102,16 +164,21 @@ class ExecutionWorker:
 
     def _run_claim(self, claim: ExecutionClaim) -> ExecutionSummary | None:
         execution = claim.execution
+        started = time.monotonic()
+        started_at = datetime.now(timezone.utc)
         try:
             self._emit(claim, "execution.claimed", EventSeverity.INFO, state="running")
         except Exception:
             # Do not execute code when the durable start checkpoint cannot be recorded.
             return self._repository.mark_claim_unknown(execution.execution_id, claim.claim_token)
+        self._record_checkpoint(claim, "claimed", "running", 0.0)
         if not execution.source_uri or execution.mode is None:
             result = self._repository.finish_claim(
                 execution.execution_id, claim.claim_token, ExecutionState.FAILED
             )
             self._safe_emit(claim, "execution.failed", EventSeverity.ERROR, reason="missing_execution_payload")
+            self._record_checkpoint(claim, "failed", "failed", 1.0, reason="missing_execution_payload")
+            self._record_span_and_metric(claim, "error", started, started_at, reason="missing_execution_payload")
             return result
         try:
             self._adapter.execute(execution)
@@ -120,6 +187,8 @@ class ExecutionWorker:
                 execution.execution_id, claim.claim_token, ExecutionState.CANCELLED
             )
             self._safe_emit(claim, "execution.cancelled", EventSeverity.INFO)
+            self._record_checkpoint(claim, "cancelled", "cancelled", 1.0)
+            self._record_span_and_metric(claim, "cancelled", started, started_at)
             return result
         except KnownExecutionFailure as exc:
             result = self._repository.finish_claim(
@@ -129,6 +198,8 @@ class ExecutionWorker:
                 claim, "execution.failed", EventSeverity.ERROR,
                 failure_type=type(exc).__name__,
             )
+            self._record_checkpoint(claim, "failed", "failed", 1.0, failure_type=type(exc).__name__)
+            self._record_span_and_metric(claim, "error", started, started_at, failure_type=type(exc).__name__)
             return result
         except Exception as exc:
             result = self._repository.mark_claim_unknown(
@@ -138,11 +209,15 @@ class ExecutionWorker:
                 claim, "execution.unknown", EventSeverity.WARNING,
                 failure_type=type(exc).__name__,
             )
+            self._record_checkpoint(claim, "unknown", "unknown", 0.0, failure_type=type(exc).__name__)
+            self._record_span_and_metric(claim, "unknown", started, started_at, failure_type=type(exc).__name__)
             return result
         result = self._repository.finish_claim(
             execution.execution_id, claim.claim_token, ExecutionState.SUCCEEDED
         )
         self._safe_emit(claim, "execution.succeeded", EventSeverity.INFO)
+        self._record_checkpoint(claim, "succeeded", "succeeded", 1.0)
+        self._record_span_and_metric(claim, "ok", started, started_at)
         return result
 
 

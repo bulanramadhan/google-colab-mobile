@@ -15,10 +15,12 @@ from colab_manager.core.config import BackendSettings
 from colab_manager.core.contracts import ColabRuntimeConnection, ProjectSummary
 from colab_manager.core.lifecycle import BackendLifecycle, LifecycleComponent
 from colab_manager.observability.events import EventInput, EventSeverity, SqliteEventJournal
+from colab_manager.observability.telemetry import ObservabilityRepository
 from colab_manager.runtime.google_colab import GoogleColabRuntimeProvider
 from colab_manager.security.google_oidc_factory import build_google_oidc_verifier
 from colab_manager.services.account_links import AccountLinkService, DatabasePrincipalResolver
 from colab_manager.services.inputs import ExecutionInputBroker
+from colab_manager.services.observability import ObservabilityService
 from colab_manager.security.principal import Principal
 from colab_manager.services.colab_execution import ColabExecutionAdapter
 from colab_manager.services.drive import ColabDriveService
@@ -59,6 +61,7 @@ class BackendRuntime:
     lifecycle: BackendLifecycle
     worker_loop: ExecutionWorkerLoop
     colab_provider: GoogleColabRuntimeProvider
+    observability_service: ObservabilityService
 
     def start(self) -> None:
         self.lifecycle.start()
@@ -106,6 +109,8 @@ def create_backend_runtime(
         runtime_repository = RuntimeRepository(database)
         account_links = AccountLinkRepository(database)
         events = SqliteEventJournal(database)
+        observability_repository = ObservabilityRepository(database)
+        observability_service = ObservabilityService(observability_repository, executions)
         input_broker = ExecutionInputBroker(executions, events)
 
         if principal_resolver is None:
@@ -193,7 +198,9 @@ def create_backend_runtime(
             local_execution_adapter,
             colab_execution_adapter,
         )
-        worker = ExecutionWorker(executions, dispatch, event_journal=events)
+        worker = ExecutionWorker(
+            executions, dispatch, event_journal=events, observability=observability_repository
+        )
         execution_service.set_running_canceller(worker.cancel_running)
         worker_loop = ExecutionWorkerLoop(worker, worker_id)
         lifecycle = BackendLifecycle()
@@ -218,6 +225,7 @@ def create_backend_runtime(
             runtime_lifecycle_service=runtime_lifecycle_service,
             drive_service=drive_service,
             account_link_service=account_link_service,
+            observability_service=observability_service,
             max_request_bytes=max_request_bytes,
         )
         return BackendRuntime(
@@ -226,6 +234,7 @@ def create_backend_runtime(
             lifecycle=lifecycle,
             worker_loop=worker_loop,
             colab_provider=colab_provider,
+            observability_service=observability_service,
         )
     except Exception:
         database.close()

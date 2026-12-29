@@ -94,6 +94,53 @@ MIGRATIONS = (
         )""",
         "CREATE INDEX idx_execution_reconciliations_account ON execution_reconciliations(account_id, created_at)",
     )),
+    Migration(10, (
+        """CREATE TABLE telemetry_spans (
+            span_record_id TEXT PRIMARY KEY,
+            account_id TEXT,
+            trace_id TEXT NOT NULL,
+            span_id TEXT NOT NULL,
+            parent_span_id TEXT,
+            source_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('ok', 'error', 'cancelled', 'unknown')),
+            started_at TEXT NOT NULL,
+            ended_at TEXT NOT NULL,
+            attributes_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE (trace_id, span_id),
+            FOREIGN KEY (account_id) REFERENCES accounts(account_id) ON DELETE CASCADE
+        )""",
+        "CREATE INDEX idx_telemetry_spans_account_trace ON telemetry_spans(account_id, trace_id, started_at)",
+        """CREATE TABLE telemetry_metrics (
+            metric_id TEXT PRIMARY KEY,
+            account_id TEXT,
+            source_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            metric_type TEXT NOT NULL CHECK (metric_type IN ('counter', 'gauge', 'histogram')),
+            value REAL NOT NULL,
+            unit TEXT NOT NULL,
+            observed_at TEXT NOT NULL,
+            dimensions_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (account_id) REFERENCES accounts(account_id) ON DELETE CASCADE
+        )""",
+        "CREATE INDEX idx_telemetry_metrics_account_name ON telemetry_metrics(account_id, name, observed_at)",
+        """CREATE TABLE execution_checkpoints (
+            checkpoint_id TEXT PRIMARY KEY,
+            execution_id TEXT NOT NULL,
+            account_id TEXT NOT NULL,
+            source_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            state TEXT NOT NULL,
+            progress REAL NOT NULL CHECK (progress >= 0 AND progress <= 1),
+            payload_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (execution_id) REFERENCES executions(execution_id) ON DELETE CASCADE,
+            FOREIGN KEY (account_id) REFERENCES accounts(account_id) ON DELETE RESTRICT
+        )""",
+        "CREATE INDEX idx_execution_checkpoints_execution ON execution_checkpoints(execution_id, created_at)",
+    )),
 )
 
 

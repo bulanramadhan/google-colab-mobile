@@ -46,11 +46,11 @@ class StorageRepositoryTests(unittest.TestCase):
     def test_migrations_apply_once_and_set_foreign_keys(self) -> None:
         self._seed()
         with self.database.connection() as connection:
-            self.assertEqual(current_schema_version(connection), 9)
+            self.assertEqual(current_schema_version(connection), 10)
             self.assertEqual(connection.execute("PRAGMA foreign_keys").fetchone()[0], 1)
         self.database.initialize()
         with self.database.connection() as connection:
-            self.assertEqual(connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0], 9)
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0], 10)
 
     def test_unknown_execution_reconciliation_is_audited_and_never_requeued(self):
         self._seed()

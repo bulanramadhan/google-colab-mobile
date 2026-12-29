@@ -34,6 +34,12 @@ from colab_manager.api.v1.contracts import (
     StorageEntryResponse,
     DirectoryCreateRequest,
     AccountLinkRequest,
+    SpanIngestRequest,
+    SpanTelemetryResponse,
+    MetricIngestRequest,
+    MetricTelemetryResponse,
+    CheckpointIngestRequest,
+    CheckpointTelemetryResponse,
 )
 from colab_manager.core.config import BackendSettings
 from colab_manager.core.lifecycle import BackendLifecycle
@@ -41,6 +47,8 @@ from colab_manager.core.contracts import ExecutionState
 from colab_manager.core.errors import BackendError, ErrorCode
 from colab_manager.services.protocols import AccountService, ExecutionService, ProjectService, RuntimeService, RuntimeLifecycleService, DriveService, AccountLinkService
 from colab_manager.observability.events import EventJournal
+from colab_manager.observability.telemetry import SpanInput, MetricInput, CheckpointInput
+from colab_manager.services.observability import ObservabilityService
 from colab_manager.security.principal import Principal, TokenVerifier
 from colab_manager.security.tickets import ConnectionTicketStore
 
@@ -156,6 +164,7 @@ def create_app(
     runtime_lifecycle_service: RuntimeLifecycleService | None = None,
     drive_service: DriveService | None = None,
     account_link_service: AccountLinkService | None = None,
+    observability_service: ObservabilityService | None = None,
     max_request_bytes: int = 1024 * 1024,
 ) -> FastAPI:
     """Create the local API app; network serving remains the host's responsibility."""
@@ -440,6 +449,106 @@ def create_app(
         return ApiResponse[list[RuntimeResponse]](
             request_id=request.state.request_id,
             data=[RuntimeResponse.from_domain(runtime) for runtime in runtimes],
+        )
+
+    @app.post("/api/v1/observability/spans", response_model=ApiResponse[SpanTelemetryResponse])
+    def ingest_span(
+        payload: SpanIngestRequest,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if observability_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Observability service is not configured.")
+        record = observability_service.record_span(principal, SpanInput(
+            account_id=payload.account_id, trace_id=payload.trace_id, span_id=payload.span_id,
+            parent_span_id=payload.parent_span_id, source_id=payload.source_id, name=payload.name,
+            status=payload.status, started_at=payload.started_at, ended_at=payload.ended_at,
+            attributes=payload.attributes,
+        ))
+        return ApiResponse[SpanTelemetryResponse](
+            request_id=request.state.request_id, data=SpanTelemetryResponse.from_domain(record)
+        )
+
+    @app.post("/api/v1/observability/metrics", response_model=ApiResponse[MetricTelemetryResponse])
+    def ingest_metric(
+        payload: MetricIngestRequest,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if observability_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Observability service is not configured.")
+        record = observability_service.record_metric(principal, MetricInput(
+            account_id=payload.account_id, source_id=payload.source_id, name=payload.name,
+            metric_type=payload.metric_type, value=payload.value, unit=payload.unit,
+            observed_at=payload.observed_at, dimensions=payload.dimensions,
+        ))
+        return ApiResponse[MetricTelemetryResponse](
+            request_id=request.state.request_id, data=MetricTelemetryResponse.from_domain(record)
+        )
+
+    @app.post("/api/v1/observability/checkpoints", response_model=ApiResponse[CheckpointTelemetryResponse])
+    def ingest_checkpoint(
+        payload: CheckpointIngestRequest,
+        request: Request,
+        execution_id: str = Query(..., min_length=1, max_length=128),
+        principal: Principal = Depends(require_principal),
+    ):
+        if observability_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Observability service is not configured.")
+        record = observability_service.record_checkpoint(principal, CheckpointInput(
+            execution_id=execution_id, account_id=payload.account_id, source_id=payload.source_id,
+            name=payload.name, state=payload.state, progress=payload.progress, payload=payload.payload,
+        ))
+        return ApiResponse[CheckpointTelemetryResponse](
+            request_id=request.state.request_id, data=CheckpointTelemetryResponse.from_domain(record)
+        )
+
+    @app.get("/api/v1/observability/spans", response_model=ApiResponse[list[SpanTelemetryResponse]])
+    def list_spans(
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        trace_id: str = Query(..., min_length=1, max_length=128),
+        limit: int = Query(default=100, ge=1, le=500),
+        principal: Principal = Depends(require_principal),
+    ):
+        if observability_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Observability service is not configured.")
+        records = observability_service.list_spans(principal, account_id, trace_id, limit=limit)
+        return ApiResponse[list[SpanTelemetryResponse]](
+            request_id=request.state.request_id,
+            data=[SpanTelemetryResponse.from_domain(item) for item in records],
+        )
+
+    @app.get("/api/v1/observability/metrics", response_model=ApiResponse[list[MetricTelemetryResponse]])
+    def list_metrics(
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        name: str | None = Query(default=None, max_length=128),
+        limit: int = Query(default=500, ge=1, le=1000),
+        principal: Principal = Depends(require_principal),
+    ):
+        if observability_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Observability service is not configured.")
+        records = observability_service.list_metrics(principal, account_id, name=name, limit=limit)
+        return ApiResponse[list[MetricTelemetryResponse]](
+            request_id=request.state.request_id,
+            data=[MetricTelemetryResponse.from_domain(item) for item in records],
+        )
+
+    @app.get("/api/v1/observability/executions/{execution_id}/checkpoints", response_model=ApiResponse[list[CheckpointTelemetryResponse]])
+    def list_checkpoints(
+        execution_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        limit: int = Query(default=100, ge=1, le=500),
+        principal: Principal = Depends(require_principal),
+    ):
+        if observability_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Observability service is not configured.")
+        records = observability_service.list_checkpoints(principal, account_id, execution_id, limit=limit)
+        return ApiResponse[list[CheckpointTelemetryResponse]](
+            request_id=request.state.request_id,
+            data=[CheckpointTelemetryResponse.from_domain(item) for item in records],
         )
 
     @app.get("/api/v1/runtime-specs", response_model=ApiResponse[list[RuntimeSpecResponse]])

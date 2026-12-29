@@ -12,11 +12,15 @@ from colab_manager.core.errors import BackendError, ErrorCode
 from colab_manager.core.contracts import (
     AccountSummary,
     ExecutionMode,
+    ExecutionState,
+    ExecutionSummary,
     ProjectSummary,
     RuntimeSummary,
     RuntimeSpecSummary,
 )
 from colab_manager.security.principal import Principal
+from colab_manager.observability.telemetry import ObservabilityRepository
+from colab_manager.services.observability import ObservabilityService
 from colab_manager.services.local import (
     LocalAccountService,
     LocalExecutionService,
@@ -140,6 +144,8 @@ class ApiDomainRouteTests(unittest.TestCase):
                 "executions:read",
                 "executions:cancel",
                 "executions:reconcile",
+                "observability:read",
+                "observability:write",
                 "runtimes:read",
                 "runtimes:create",
                 "runtimes:delete",
@@ -163,12 +169,14 @@ class ApiDomainRouteTests(unittest.TestCase):
         self.drive = FakeDriveService()
         self.account_links = FakeAccountLinkService()
         self.execution_service = LocalExecutionService(self.executions, self.projects)
+        self.observability_service = ObservabilityService(ObservabilityRepository(self.database), self.executions)
         self.app = create_app(
             settings,
             token_verifier=self.verifier,
             account_service=LocalAccountService(self.accounts),
             project_service=LocalProjectService(self.projects),
             execution_service=self.execution_service,
+            observability_service=self.observability_service,
             runtime_service=LocalRuntimeService(RuntimeRepository(self.database), FakeRuntimeProvider()),
             runtime_lifecycle_service=self.runtime_lifecycle,
             drive_service=self.drive,
@@ -425,6 +433,53 @@ class ApiDomainRouteTests(unittest.TestCase):
         response = self.client.post("/api/v1/executions", json=body, headers=self.auth())
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["code"], "invalid_argument")
+
+    def test_observability_span_metric_and_checkpoint_routes(self):
+        span = self.client.post(
+            "/api/v1/observability/spans",
+            headers=self.auth("user-one-token"),
+            json={
+                "account_id": "account-1", "trace_id": "trace-api", "span_id": "span-api",
+                "source_id": "android", "name": "runtime.connect", "status": "ok",
+                "started_at": "2026-12-29T00:00:00Z", "ended_at": "2026-12-29T00:00:01Z",
+                "attributes": {"runtime_id": "runtime-1"},
+            },
+        )
+        self.assertEqual(span.status_code, 200)
+        spans = self.client.get(
+            "/api/v1/observability/spans",
+            params={"account_id": "account-1", "trace_id": "trace-api"},
+            headers=self.auth("user-one-token"),
+        )
+        self.assertEqual(spans.status_code, 200)
+        self.assertEqual(spans.json()["data"][0]["span_id"], "span-api")
+
+        metric = self.client.post(
+            "/api/v1/observability/metrics",
+            headers=self.auth("user-one-token"),
+            json={
+                "account_id": "account-1", "source_id": "colab", "name": "runtime.cpu",
+                "metric_type": "gauge", "value": 0.5, "unit": "ratio",
+                "observed_at": "2026-12-29T00:00:01Z", "dimensions": {},
+            },
+        )
+        self.assertEqual(metric.status_code, 200)
+
+        self.executions.save(ExecutionSummary(
+            "telemetry-exec", "account-1", "project-1", ExecutionState.RUNNING,
+            "2026-12-29T00:00:00Z", "2026-12-29T00:00:01Z",
+            source_uri="project://main.py", mode=ExecutionMode.COLAB,
+        ))
+        checkpoint = self.client.post(
+            "/api/v1/observability/checkpoints",
+            params={"execution_id": "telemetry-exec"},
+            headers=self.auth("user-one-token"),
+            json={
+                "account_id": "account-1", "source_id": "worker", "name": "kernel-started",
+                "state": "running", "progress": 0.25, "payload": {},
+            },
+        )
+        self.assertEqual(checkpoint.status_code, 200)
 
     def test_unknown_execution_can_only_be_manually_reconciled_with_evidence(self):
         response = self.client.post(

@@ -6,6 +6,7 @@ from typing import Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, UUID4
 
+from colab_manager.observability.telemetry import SpanRecord, MetricRecord, CheckpointRecord
 from colab_manager.core.contracts import (
     AccountSummary,
     ExecutionMode,
@@ -94,6 +95,107 @@ class ProjectResponse(ResponseModel):
             name=project.name,
             root_uri=project.root_uri,
             account_id=project.account_id,
+        )
+
+
+class SpanIngestRequest(RequestModel):
+    account_id: str = Field(min_length=1, max_length=128)
+    trace_id: str = Field(min_length=1, max_length=128)
+    span_id: str = Field(min_length=1, max_length=128)
+    parent_span_id: str | None = Field(default=None, max_length=128)
+    source_id: str = Field(min_length=1, max_length=128)
+    name: str = Field(min_length=1, max_length=128)
+    status: Literal["ok", "error", "cancelled", "unknown"]
+    started_at: str = Field(min_length=1, max_length=64)
+    ended_at: str = Field(min_length=1, max_length=64)
+    attributes: dict[str, object] = Field(default_factory=dict)
+
+
+class MetricIngestRequest(RequestModel):
+    account_id: str = Field(min_length=1, max_length=128)
+    source_id: str = Field(min_length=1, max_length=128)
+    name: str = Field(min_length=1, max_length=128)
+    metric_type: Literal["counter", "gauge", "histogram"]
+    value: float
+    unit: str = Field(min_length=1, max_length=64)
+    observed_at: str = Field(min_length=1, max_length=64)
+    dimensions: dict[str, object] = Field(default_factory=dict)
+
+
+class CheckpointIngestRequest(RequestModel):
+    account_id: str = Field(min_length=1, max_length=128)
+    source_id: str = Field(min_length=1, max_length=128)
+    name: str = Field(min_length=1, max_length=128)
+    state: str = Field(min_length=1, max_length=64)
+    progress: float = Field(ge=0, le=1)
+    payload: dict[str, object] = Field(default_factory=dict)
+
+
+class SpanTelemetryResponse(ResponseModel):
+    span_record_id: str
+    account_id: str | None
+    trace_id: str
+    span_id: str
+    parent_span_id: str | None
+    source_id: str
+    name: str
+    status: str
+    started_at: str
+    ended_at: str
+    attributes: dict[str, object]
+    created_at: str
+
+    @classmethod
+    def from_domain(cls, record: SpanRecord) -> "SpanTelemetryResponse":
+        return cls(
+            span_record_id=record.span_record_id, account_id=record.account_id,
+            trace_id=record.trace_id, span_id=record.span_id, parent_span_id=record.parent_span_id,
+            source_id=record.source_id, name=record.name, status=record.status,
+            started_at=record.started_at, ended_at=record.ended_at,
+            attributes=dict(record.attributes), created_at=record.created_at,
+        )
+
+
+class MetricTelemetryResponse(ResponseModel):
+    metric_id: str
+    account_id: str | None
+    source_id: str
+    name: str
+    metric_type: str
+    value: float
+    unit: str
+    observed_at: str
+    dimensions: dict[str, object]
+    created_at: str
+
+    @classmethod
+    def from_domain(cls, record: MetricRecord) -> "MetricTelemetryResponse":
+        return cls(
+            metric_id=record.metric_id, account_id=record.account_id,
+            source_id=record.source_id, name=record.name, metric_type=record.metric_type,
+            value=record.value, unit=record.unit, observed_at=record.observed_at,
+            dimensions=dict(record.dimensions), created_at=record.created_at,
+        )
+
+
+class CheckpointTelemetryResponse(ResponseModel):
+    checkpoint_id: str
+    execution_id: str
+    account_id: str
+    source_id: str
+    name: str
+    state: str
+    progress: float
+    payload: dict[str, object]
+    created_at: str
+
+    @classmethod
+    def from_domain(cls, record: CheckpointRecord) -> "CheckpointTelemetryResponse":
+        return cls(
+            checkpoint_id=record.checkpoint_id, execution_id=record.execution_id,
+            account_id=record.account_id, source_id=record.source_id, name=record.name,
+            state=record.state, progress=record.progress, payload=dict(record.payload),
+            created_at=record.created_at,
         )
 
 
