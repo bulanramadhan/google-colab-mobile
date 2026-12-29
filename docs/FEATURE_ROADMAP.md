@@ -36,7 +36,7 @@ Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions
 - [ ] **SEC-08** Secret redaction in logs, traces, exceptions, event payloads, and diagnostic bundles.
 - [ ] **SEC-09** File and execution sandbox policy: path traversal defenses, size limits, working-directory boundaries, and explicit code-execution consent.
 - [ ] **SEC-10** Audit trail: append-only security events and actor/action/resource attribution.
-- [ ] **SEC-11** Dependency and supply-chain controls: lockfiles, hashes where practical, vulnerability review, and provenance.
+- [ ] **SEC-11** Dependency and supply-chain controls: lockfiles, hashes where practical, vulnerability review, provenance, and enforcement of SHA-19 signing-identity preservation.
 - [ ] **SEC-12** Security test suite: auth bypass, cross-account access, token leakage, replay, path traversal, privilege escalation, and unsafe MCP actions.
 
 ## Phase 2 — Shared Python backend core
