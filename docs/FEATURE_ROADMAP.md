@@ -26,7 +26,7 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 ## Phase 1 — Security foundation\n\n**Owner review (2026-12-29):** accepted the documented Android local-execution and Colab runtime/Drive exposure assumptions. NAT/CGNAT is not accepted as a design blocker: layered direct connectivity and authenticated relay fallback are mandatory. This approval does not claim implementation or universal reachability.
 
-**Current status:** SEC-01 In Progress. The threat-model artifact is drafted in [THREAT_MODEL.md](THREAT_MODEL.md), with 18 abuse-case scenarios in [SECURITY_TEST_PLAN.md](SECURITY_TEST_PLAN.md); owner risk review remains open.
+**Current status:** SEC-01 owner review accepted; threat model and test plan are on `develop`. SEC-02 and SEC-03..SEC-12 architecture/control contracts are documented on the active consolidation branch; implementation and executable verification remain open.
 
 - [x] **SEC-01** Threat model: assets, trust boundaries, attacker model, abuse cases, and data-flow diagrams. Owner risk review recorded; executable abuse-case verification and implementation controls remain open.
 - [ ] **SEC-02** Authentication architecture: Google OAuth per platform, mandatory Authorization Code + PKCE S256 for the browser public-client flow, and no duplicate token persistence. **Architecture documented; implementation, owner review of detailed flows, and live OAuth verification remain open.**
@@ -173,7 +173,7 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] Verify the final commit exists on this branch and that README/roadmap agree after the write.
 - [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
 
-## Progress log\n\n| 2026-12-29 | PHASE1-SECURITY-BASELINE | Consolidated SEC-02 authentication architecture and SEC-03..SEC-12 control contracts onto a fresh branch from current develop; owner-approved SEC-01 risk review and NAT/CGNAT traversal requirement carried forward. Documentation only. | Pending PR |
+## Progress log\n\n| 2026-12-29 | PHASE1-SECURITY-BASELINE | Consolidated SEC-02 authentication architecture and SEC-03..SEC-12 control contracts; recorded owner approval of SEC-01 risk assumptions and mandatory NAT/CGNAT traversal with authenticated relay fallback. Documentation only. | Pending PR |\n\n| 2026-12-29 | PHASE1-SECURITY-BASELINE | Consolidated SEC-02 authentication architecture and SEC-03..SEC-12 control contracts onto a fresh branch from current develop; owner-approved SEC-01 risk review and NAT/CGNAT traversal requirement carried forward. Documentation only. | Pending PR |
 
 | 2026-12-29 | SEC-01 | Added threat-model draft and 18 mapped abuse-case test scenarios (ST-01..ST-18). Owner review and executable security tests remain open. | `995adb7`, `903703f` |
 
