@@ -20,7 +20,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **CORE-01** Shared Python package skeleton, typed errors, immutable contracts, and service protocols merged to `develop`; isolated install and 5 tests passed.
 
 ### In Progress
-- **CORE-02** Validated secret-free settings, explicit dependency container, and ordered lifecycle manager are being implemented on `feature/core-config-lifecycle`; 9 additional tests pass in an isolated Python 3.13.5 workspace.
+- **CORE-02** Validated secret-free settings, explicit dependency container, and ordered lifecycle manager are being implemented on `feature/core-config-lifecycle`; 9 additional tests pass; editable installation and the combined 14-test suite also pass in an isolated Python 3.13.5 workspace.
 - **SEC-01** Threat model and 18-case security test plan owner-reviewed. Android local execution and Colab runtime/Drive exposure accepted as explicit risks; NAT/CGNAT traversal is a mandatory connectivity requirement. Implementation and executable verification remain open.
 - **SEC-02** Cross-platform authentication architecture and 15 negative-test scenarios documented; OAuth implementation and live verification remain open.
 
