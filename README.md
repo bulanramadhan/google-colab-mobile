@@ -32,7 +32,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - **SEC-03** Service-level scopes/account ownership and idempotent execution request fingerprints implemented; role/approval/MCP policy work remains open.
 - **SEC-07** Free direct P2P policy: direct path first, STUN-assisted ICE second, and no TURN/relay fallback. Policy tests cover rejection of relay paths; concrete WebRTC transport, signaling/pairing, and live CGNAT verification remain open.
 
-- **SEC-01** Threat model and 18-case security test plan owner-reviewed. Android local execution and Colab runtime/Drive exposure accepted as explicit risks; NAT/CGNAT traversal is a mandatory connectivity requirement. Implementation and executable verification remain open.
+- **SEC-01** Threat model and 18-case security test plan owner-reviewed. Android local execution and Colab runtime/Drive exposure accepted as explicit risks; direct P2P and STUN-assisted ICE are the approved free connectivity mode; TURN/data relay is not permitted. Implementation and executable verification remain open.
 - **SEC-02** Cross-platform authentication architecture and 15 negative-test scenarios documented; OAuth implementation and live verification remain open.
 
 ### Ready
