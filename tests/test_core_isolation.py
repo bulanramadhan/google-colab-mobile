@@ -81,7 +81,7 @@ class CoreIsolationTests(unittest.TestCase):
         environment = os.environ.copy()
         environment["PYTHONPATH"] = str(backend_root)
         result = subprocess.run(
-            [sys.executable, "-c", ISOLATION_SCRIPT],
+            [sys.executable, "-S", "-c", ISOLATION_SCRIPT],
             cwd=backend_root.parent,
             env=environment,
             text=True,
