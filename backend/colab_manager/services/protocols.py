@@ -50,6 +50,8 @@ class ExecutionService(Protocol):
 
     def cancel(self, principal: Principal, execution_id: str) -> ExecutionSummary: ...
 
+    def provide_input(self, principal: Principal, execution_id: str, value: str) -> ExecutionSummary: ...
+
 
 class RuntimeLifecycleService(Protocol):
     def create_runtime(

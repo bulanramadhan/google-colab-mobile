@@ -8,7 +8,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 
 from colab_manager.core.contracts import ColabRuntimeConnection
-from colab_manager.runtime.jupyter import JupyterExecutionError, JupyterKernelClient
+from colab_manager.runtime.jupyter import JupyterExecutionCancelled, JupyterExecutionError, JupyterKernelClient
 
 
 class FakeHttpResponse:
@@ -67,6 +67,17 @@ class FakeSocket:
         self.closed = True
 
 
+class InputSocket(FakeSocket):
+    def send(self, payload):
+        message = json.loads(payload)
+        parent = {"msg_id": message["header"]["msg_id"]}
+        self.events = [json.dumps({
+            "header": {"msg_type": "input_request"},
+            "parent_header": parent,
+            "content": {"prompt": "Continue?"},
+        })]
+
+
 class JupyterKernelClientTests(unittest.TestCase):
     def setUp(self):
         self.connection = ColabRuntimeConnection(
@@ -113,6 +124,18 @@ class JupyterKernelClientTests(unittest.TestCase):
         client.close()
         self.assertEqual([method for method, _url in calls], ["POST", "POST", "DELETE"])
         self.assertIn("/api/kernels/kernel-1/interrupt", calls[1][1])
+
+    def test_cancelled_stdin_callback_propagates_as_cancellation(self):
+        socket = InputSocket()
+        client = JupyterKernelClient(
+            self.connection,
+            websocket_factory=lambda *_a, **_k: socket,
+            http_opener=lambda *_a, **_k: FakeHttpResponse(b'{"id":"kernel-1"}'),
+        )
+        client.start()
+        with self.assertRaises(JupyterExecutionCancelled):
+            client.execute("input()", on_input=lambda _prompt: (_ for _ in ()).throw(JupyterExecutionCancelled()))
+        client.close()
 
     def test_kernel_error_is_definitive(self):
         socket = FakeSocket(fail=True)

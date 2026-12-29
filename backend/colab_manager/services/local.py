@@ -21,6 +21,7 @@ from colab_manager.core.contracts import (
 from colab_manager.core.errors import BackendError, ErrorCode
 from colab_manager.security.policy import AuthorizationPolicy
 from colab_manager.security.principal import Principal
+from colab_manager.services.inputs import ExecutionInputBroker
 from colab_manager.storage.repositories import (
     AccountRepository,
     ExecutionRepository,
@@ -87,12 +88,14 @@ class LocalExecutionService:
         policy: AuthorizationPolicy | None = None,
         running_canceller: Callable[[str], bool] | None = None,
         runtimes: RuntimeRepository | None = None,
+        input_broker: ExecutionInputBroker | None = None,
     ) -> None:
         self._executions = executions
         self._projects = projects
         self._policy = policy or AuthorizationPolicy()
         self._running_canceller = running_canceller
         self._runtimes = runtimes
+        self._input_broker = input_broker
 
     def set_running_canceller(self, callback: Callable[[str], bool]) -> None:
         self._running_canceller = callback
@@ -213,6 +216,8 @@ class LocalExecutionService:
             return execution
         if execution.state is ExecutionState.RUNNING:
             if self._running_canceller is not None and self._running_canceller(execution_id):
+                if self._input_broker is not None:
+                    self._input_broker.cancel_execution(execution_id)
                 updated = self._executions.get(execution_id)
                 return updated or execution
             raise BackendError(
@@ -223,3 +228,22 @@ class LocalExecutionService:
             ErrorCode.CONFLICT,
             "Only queued or running executions can be cancelled.",
         )
+
+
+    def provide_input(self, principal: Principal, execution_id: str, value: str) -> ExecutionSummary:
+        self._policy.require_scope(principal, "executions:stdin")
+        execution = self._executions.get(execution_id)
+        if execution is None:
+            raise BackendError(ErrorCode.NOT_FOUND, "Execution was not found.")
+        self._policy.require_account_access(principal, execution.account_id)
+        if execution.state is not ExecutionState.RUNNING:
+            raise BackendError(ErrorCode.CONFLICT, "Execution is not waiting for interactive input.")
+        if self._input_broker is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Interactive stdin is not configured.")
+        try:
+            self._input_broker.submit_input(execution_id, value)
+        except LookupError as exc:
+            raise BackendError(ErrorCode.CONFLICT, "No stdin prompt is pending for this execution.") from exc
+        except ValueError as exc:
+            raise BackendError(ErrorCode.INVALID_ARGUMENT, str(exc)) from exc
+        return execution

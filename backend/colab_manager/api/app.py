@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import ipaddress
 import uuid
 from contextlib import asynccontextmanager
@@ -323,6 +324,39 @@ def create_app(
                     message = await asyncio.wait_for(websocket.receive_text(), timeout=0.5)
                     if message == "ping":
                         await websocket.send_json({"type": "pong", "cursor": cursor})
+                    else:
+                        try:
+                            command = json.loads(message)
+                        except (TypeError, json.JSONDecodeError):
+                            await websocket.send_json({"type": "error", "code": "invalid_message"})
+                            continue
+                        if not isinstance(command, dict) or command.get("type") != "stdin":
+                            await websocket.send_json({"type": "error", "code": "unsupported_message"})
+                            continue
+                        if "executions:stdin" not in principal.scopes:
+                            await websocket.send_json({"type": "stdin_error", "code": "permission_denied"})
+                            continue
+                        execution_id = command.get("execution_id")
+                        value = command.get("value")
+                        if not isinstance(execution_id, str) or not isinstance(value, str):
+                            await websocket.send_json({"type": "stdin_error", "code": "invalid_argument"})
+                            continue
+                        if execution_service is None:
+                            await websocket.send_json({"type": "stdin_error", "code": "unavailable"})
+                            continue
+                        try:
+                            execution_service.provide_input(principal, execution_id, value)
+                        except BackendError as exc:
+                            await websocket.send_json({
+                                "type": "stdin_error",
+                                "execution_id": execution_id,
+                                "code": exc.code.value,
+                            })
+                        else:
+                            await websocket.send_json({
+                                "type": "stdin_ack",
+                                "execution_id": execution_id,
+                            })
                     idle_cycles = 0
                 except asyncio.TimeoutError:
                     idle_cycles += 1

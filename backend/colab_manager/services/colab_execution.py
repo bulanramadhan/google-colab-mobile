@@ -9,7 +9,7 @@ from typing import Callable
 
 from colab_manager.core.contracts import ColabRuntimeConnection, ExecutionMode, ExecutionSummary
 from colab_manager.core.errors import BackendError, ErrorCode
-from colab_manager.runtime.jupyter import JupyterExecutionError, JupyterKernelClient
+from colab_manager.runtime.jupyter import JupyterExecutionCancelled, JupyterExecutionError, JupyterKernelClient
 from colab_manager.services.worker import ExecutionCancelled, KnownExecutionFailure
 
 
@@ -102,6 +102,8 @@ class ColabExecutionAdapter:
                     )
                 except BackendError as exc:
                     raise KnownExecutionFailure("Jupyter rejected the request before code submission.") from exc
+                except JupyterExecutionCancelled as exc:
+                    raise ExecutionCancelled("Colab interactive input was cancelled.") from exc
                 except JupyterExecutionError as exc:
                     with self._active_lock:
                         cancelled = execution.execution_id in self._cancel_requested

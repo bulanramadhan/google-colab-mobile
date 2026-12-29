@@ -166,6 +166,25 @@ class AuthorizedServiceTests(unittest.TestCase):
             self.execution_service.cancel(self.principal, execution.execution_id)
         self.assertEqual(repeated.exception.code, ErrorCode.CONFLICT)
 
+    def test_interactive_stdin_requires_scope_account_and_running_state(self):
+        class FakeInputBroker:
+            def __init__(self):
+                self.inputs = []
+            def submit_input(self, execution_id, value):
+                self.inputs.append((execution_id, value))
+            def cancel_execution(self, execution_id):
+                pass
+
+        broker = FakeInputBroker()
+        service = LocalExecutionService(
+            self.executions, self.projects, runtimes=self.runtimes, input_broker=broker
+        )
+        submitted = service.submit(self.principal, self.request())
+        self.executions.claim_next("worker-stdin")
+        result = service.provide_input(self.principal, submitted.execution_id, "hello")
+        self.assertEqual(result.state, ExecutionState.RUNNING)
+        self.assertEqual(broker.inputs, [(submitted.execution_id, "hello")])
+
     def test_running_execution_cancellation_is_authorized_and_fenced(self):
         execution = self.execution_service.submit(self.principal, self.request())
         claim = self.executions.claim_next("worker-1")

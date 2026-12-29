@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable
@@ -12,10 +14,11 @@ from colab_manager.api.app import create_app
 from colab_manager.core.config import BackendSettings
 from colab_manager.core.contracts import ColabRuntimeConnection, ProjectSummary
 from colab_manager.core.lifecycle import BackendLifecycle, LifecycleComponent
-from colab_manager.observability.events import SqliteEventJournal
+from colab_manager.observability.events import EventInput, EventSeverity, SqliteEventJournal
 from colab_manager.runtime.google_colab import GoogleColabRuntimeProvider
 from colab_manager.security.google_oidc_factory import build_google_oidc_verifier
 from colab_manager.services.account_links import AccountLinkService, DatabasePrincipalResolver
+from colab_manager.services.inputs import ExecutionInputBroker
 from colab_manager.security.principal import Principal
 from colab_manager.services.colab_execution import ColabExecutionAdapter
 from colab_manager.services.drive import ColabDriveService
@@ -103,6 +106,7 @@ def create_backend_runtime(
         runtime_repository = RuntimeRepository(database)
         account_links = AccountLinkRepository(database)
         events = SqliteEventJournal(database)
+        input_broker = ExecutionInputBroker(executions, events)
 
         if principal_resolver is None:
             if scope_resolver is None:
@@ -114,7 +118,9 @@ def create_backend_runtime(
 
         account_service = LocalAccountService(accounts)
         project_service = LocalProjectService(projects)
-        execution_service = LocalExecutionService(executions, projects, runtimes=runtime_repository)
+        execution_service = LocalExecutionService(
+            executions, projects, runtimes=runtime_repository, input_broker=input_broker
+        )
         runtime_service = LocalRuntimeService(runtime_repository, colab_provider)
         runtime_lifecycle_service = ColabRuntimeLifecycleService(
             runtime_repository, colab_provider
@@ -128,11 +134,38 @@ def create_backend_runtime(
 
         drive_service = ColabDriveService(runtime_repository, drive_storage_factory)
         source_loader = ProjectSourceLoader(projects, project_storage_factory)
+        def publish_output(execution_id: str, output: dict) -> None:
+            execution = executions.get(execution_id)
+            if execution is None:
+                return
+            try:
+                encoded = json.dumps(output, ensure_ascii=False, default=str)
+                if len(encoded.encode("utf-8")) > 64 * 1024:
+                    output_payload = {
+                        "type": output.get("type") if isinstance(output, dict) else "output",
+                        "truncated": True,
+                        "preview": encoded[:60000],
+                    }
+                else:
+                    output_payload = output
+                events.append(EventInput(
+                    event_type="execution.output",
+                    severity=EventSeverity.INFO,
+                    source_id="colab-jupyter",
+                    account_id=execution.account_id,
+                    trace_id=execution_id,
+                    payload={"execution_id": execution_id, "output": output_payload},
+                ))
+            except Exception:
+                return
+
         colab_execution_adapter = ColabExecutionAdapter(
             source_loader,
             lambda account_id, runtime_id: colab_provider.get_runtime_connection(
                 account_id, runtime_id
             ),
+            on_output=publish_output,
+            on_input=input_broker.request_input,
         )
         dispatch = ModeDispatchExecutionAdapter(
             local_execution_adapter,

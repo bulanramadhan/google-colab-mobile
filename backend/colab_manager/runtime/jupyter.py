@@ -31,6 +31,10 @@ class JupyterExecutionError(Exception):
     """The kernel returned a definitive execution error."""
 
 
+class JupyterExecutionCancelled(Exception):
+    """The host cancelled a pending stdin request while the kernel was waiting."""
+
+
 class JupyterExecutionUnknown(Exception):
     """Transport failed after submission; execution outcome must be reconciled."""
 
@@ -259,7 +263,7 @@ class JupyterKernelClient:
                 if msg_type == "status" and content.get("execution_state") == "idle":
                     return tuple(outputs)
             raise JupyterExecutionUnknown("Jupyter execution timed out; reconcile before retrying.")
-        except (JupyterExecutionError, JupyterExecutionUnknown):
+        except (JupyterExecutionError, JupyterExecutionUnknown, JupyterExecutionCancelled):
             raise
         except Exception as exc:
             raise JupyterExecutionUnknown("Jupyter execution transport failed; outcome is unknown.") from exc
