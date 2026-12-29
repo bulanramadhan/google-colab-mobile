@@ -19,8 +19,8 @@ class QrPeerDescription {
   });
 
   static const int version = 1;
-  static const int maxEncodedLength = 16000;
-  static const int maxSdpLength = 12000;
+  static const int maxEncodedLength = 2800;
+  static const int maxSdpLength = 2300;
   static const int maxAgeMs = 5 * 60 * 1000;
 
   final String sessionId;
