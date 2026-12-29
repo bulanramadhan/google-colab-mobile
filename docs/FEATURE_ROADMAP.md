@@ -36,7 +36,7 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 - [ ] **SEC-04** Secret storage adapters for Android Keystore, Windows Credential Manager, macOS Keychain, and Linux Secret Service.
 - [ ] **SEC-05** MCP credential lifecycle: separate credentials, scoped permissions, expiry, rotation, and revocation.
 - [ ] **SEC-06** Local API hardening: loopback-only defaults, origin/CSRF controls where relevant, request limits, and safe CORS. **Partial** — loopback app factory, Host/Origin, CORS, request-size limits, and security headers implemented; auth middleware, rate limits, and production listener controls remain open.
-- [ ] **SEC-07** Remote transport hardening: HTTPS/WSS signaling, peer identity, replay protection, and secure pairing. **Updated for owner decision: free direct P2P only; direct path → STUN-assisted ICE; TURN/relay is disabled and relay results are rejected.** Concrete WebRTC DataChannel transport, signaling/pairing, and live CGNAT tests remain open.
+- [ ] **SEC-07** Remote transport hardening: HTTPS/WSS signaling, peer identity, replay protection, and secure pairing. **Updated for owner decision: free direct P2P only; direct path → STUN-assisted ICE; TURN/relay is disabled and relay results are rejected.** Flutter WebRTC DataChannel adapter and injected signaling contract added on `feature/webrtc-datachannel-foundation`; hosted signaling, authenticated pairing/identity, replay protection, plugin build verification, and live CGNAT tests remain open.
 
 - [ ] **SEC-08** Secret redaction in logs, traces, exceptions, event payloads, and diagnostic bundles. **Partial** — event-journal redactor implemented; other sinks and user-content minimization remain open.
 - [ ] **SEC-09** File and execution sandbox policy: path traversal defenses, size limits, working-directory boundaries, and explicit code-execution consent. **Partial** — bounded root-confined local storage and traversal/symlink checks implemented; race-free OS isolation, archive safety, and execution consent remain open.
@@ -268,3 +268,6 @@ No feature implementation is authorized while any gate item remains unchecked.
 
 
 | 2026-12-29 | PLAN-AUD-01..PLAN-AUD-30 | Internal adversarial second-pass plan review PASS; all 30 design findings closed. Google-managed Colab MCP endpoint selected; signing/toolchain guards hardened; legacy wrappers retired. No feature implementation started. Runtime/Console/build verification remains per-feature DoD. | `5e7ebff24068b2c35b743f669c2a01fabf27993c` plus final audit-synchronization commits; see branch history |
+
+
+| 2026-12-29 | SEC-07 | Added Flutter WebRTC DataChannel transport foundation with STUN-only ICE, relay-candidate rejection, and injectable SDP/ICE signaling contract. Not enabled in app; signaling authentication, peer identity/pairing, replay protection, Flutter build verification, and live NAT tests remain open. | `feature/webrtc-datachannel-foundation` |
