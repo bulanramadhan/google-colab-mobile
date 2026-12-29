@@ -1,6 +1,6 @@
 # SEC-07 — Free direct P2P connectivity (STUN-only)
-Status: **Policy implementation updated for direct P2P only; concrete WebRTC transport and live NAT traversal remain open**
-Branch: feature/p2p-only-connectivity
+Status: **Direct-only policy merged; WebRTC transport and QR envelope are under review**
+Branch: feature/webrtc-datachannel-foundation
 
 ## Owner decision
 The product's default connectivity mode is free, direct peer-to-peer only. Users must not create a Cloudflare account, provide TURN credentials, pay for a relay, or configure a VPS/domain. TURN and all other data relays are disabled in this mode.
@@ -26,10 +26,24 @@ Direct-only P2P cannot guarantee reachability through every NAT/CGNAT or restric
 The existing Cloudflare TURN adapter remains isolated provider code for possible future, separately approved modes; it is not called by the direct-only coordinator and is not part of the free default mode.
 
 ## Not yet implemented
-- Concrete WebRTC DataChannel transport adapters for Android, Desktop, and Colab.
-- Signaling service and secure peer pairing/public-key verification ceremony.
-- Replay protection and cross-platform identity binding.
+- A complete QR pairing UI/adapter: wait for ICE gathering completion, show the offer QR, scan it on the peer, show the answer QR, then scan it on the initiator.
+- One-time nonce consumption/replay cache and an authenticated peer-identity confirmation ceremony. QR expiry and peer-address checks are only input validation, not identity authentication.
+- Camera permission, QR rendering/scanning integration, and end-to-end platform tests.
 - Live tests across mobile carrier CGNAT, symmetric NAT, UDP-blocked networks, and restrictive enterprise firewalls.
 
 ## Verification
 Policy tests are authored in tests/test_peer_connectivity.py. They still need execution in the isolated Python test environment; no real network/device test is claimed.
+
+
+## Flutter WebRTC DataChannel foundation (2026-12-29)
+
+Branch: `feature/webrtc-datachannel-foundation`
+
+- Added `flutter_webrtc` as the native WebRTC engine dependency.
+- Added a direct DataChannel transport adapter with an injected `PeerSignalingTransport` interface for SDP offer/answer and trickled ICE candidates.
+- ICE configuration accepts STUN URLs only. Outgoing and incoming relay candidates are rejected; relay candidates embedded in remote SDP are rejected before applying the description.
+- DataChannel carries arbitrary text and binary messages. WebRTC DTLS/SCTP protects the channel in transit.
+- Signaling is deliberately abstract. The approved signaling mechanism is local out-of-band QR exchange only; no hosted endpoint, WSS rendezvous, Firebase, Bluetooth, or LAN discovery is required.
+- Added a versioned, bounded (2.8 KB JSON envelope), expiring QR SDP envelope sized conservatively for a single QR code. It rejects malformed payloads, wrong peer IDs, expired/future payloads, and relay candidates. Larger SDP payloads are rejected rather than split; multi-part QR transfer is not yet implemented. It is a codec foundation, not yet the complete QR scanner/display flow.
+- DTLS encryption alone does not authenticate the intended application peer. Do not expose privileged Colab operations over this transport until signaling authentication, out-of-band peer identity verification, replay protection, and secure pairing are implemented.
+- No app feature currently enables or uses this transport. QR display/scanning, one-time replay tracking, peer fingerprint confirmation, platform plugin builds, Flutter analysis, and real network tests remain required.
