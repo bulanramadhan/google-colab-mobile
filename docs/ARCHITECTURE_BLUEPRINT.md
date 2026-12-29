@@ -86,7 +86,7 @@ FastAPI is the API host and Pydantic defines API contracts. The initial local pe
 | Desktop Flutter | Flutter UI plus local Python sidecar | UI and backend have independent lifecycle |
 | CLI | Native Python package and command process | Browser/device authorization; secure credential helper |
 | Web | Browser UI calling a backend host | Browser is not a native FastAPI runtime |
-| Colab | Ephemeral Python execution worker; Colab MCP control plane is Google's managed remote service | Worker/kernel and runtime files disappear or become unavailable when the runtime stops; Google-managed MCP endpoint remains available to list/create/reuse runtimes |
+| Colab | Ephemeral Python worker hosting this project's custom MCP Server alongside the worker | Server and runtime are unavailable when Colab stops; Android Manager is the independent lifecycle/recovery control plane. External HTTPS ingress and AI-client authentication must be proven before exposure |
 
 Android implementation must validate the selected embedded Python runtime and package compatibility. Chaquopy is the current candidate, not an assumption that every Python wheel or server feature works on Android.
 
@@ -142,9 +142,15 @@ Logs are untrusted data. Text found in output, notebooks, repositories, or excep
 
 ## 10. MCP boundary
 
-Use Google's managed Colab remote MCP endpoint at `https://colaboratory.googleapis.com/mcp` for Colab runtime/session/code operations. It is hosted by Google, not in the Colab VM, so it remains reachable when a runtime stops and requires no VPS or tunnel. Authenticate through Google's documented MCP OAuth flow using the existing Google Cloud project and existing Web OAuth client if supported; never share Google passwords/cookies or create replacement clients automatically. The app-specific MCP adapter remains separate and exposes only project policy, observability, approvals, and recovery functions. It uses a dedicated app MCP credential separate from Google OAuth and local backend sessions. Tools are scoped by actor, account, project, task, resource, and operation. Runtime proxy tokens are memory-only, adapter-only, stripped from AI-facing tool results, and never logged/checkpointed. Mutation tools re-evaluate authorization at execution time and require an approval record for high-impact actions.
+The product-owned MCP Server is hosted inside the user's active Google Colab runtime. It is a real MCP server implemented by this project, not a client/adapter that merely forwards requests to Google's managed Colab MCP endpoint. AI products such as ChatGPT or Gemini act as MCP clients and connect to this project server through an authenticated HTTPS MCP transport.
 
-Read-only tools can be enabled separately from mutation tools. High-impact operations require explicit user approval. The Google-managed Colab MCP endpoint remains available when a runtime stops; an independent Android/Desktop/CLI peer may still provide durable watchdog, event-journal, and recovery policy, but does not need to bootstrap a second MCP server inside the runtime.
+The server reuses the shared Python core and service/policy interfaces; it must not duplicate Colab business logic. It exposes only explicitly authorized tools, scoped by actor, Google account, project, task, resource, and operation. Read-only monitoring is the initial exposure. Code execution, file mutation/transfer, runtime/session mutation, recovery, and repair are privileged capabilities requiring per-tool policy and exact-action approval. Runtime proxy tokens and Google OAuth credentials remain server-side/in memory, are never logged or checkpointed, and are never returned in tool results.
+
+The Android Google Colab Manager is the independent control plane for Google account authorization, runtime selection, server bootstrap/health, and restart after runtime recovery or replacement. A Colab-hosted MCP process cannot wake itself after its runtime stops. No VPS or always-on third-party service is assumed.
+
+**Transport gate:** public/reachable HTTPS ingress from supported MCP clients, identity/authentication, endpoint lifetime, and secure restart behavior must be demonstrated before the server is exposed. Do not assume a Colab local proxy URL is externally usable, do not publish runtime proxy tokens, and do not introduce a tunnel, relay, VPS, or new OAuth client without a separately reviewed and owner-approved design. If no compliant reachable path exists under the no-VPS constraints, report the limitation rather than claiming connectivity.
+
+Google's managed Colab MCP endpoint may be studied as a separate optional integration, but it is not the project's MCP Server and must not replace it.
 
 ## 11. Persistence and recovery
 
