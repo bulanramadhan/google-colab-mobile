@@ -30,7 +30,7 @@ Desktop may use a loopback API where a separately managed backend process is nee
 ## 2. Web browser authentication and session flow (PLAN-AUD-02)
 
 ### Decision
-The browser is a public client. No Google client secret, Colab access token, runtime proxy credential, MCP token, or backend signing key is shipped to browser code or local storage.
+The browser is an untrusted public user-agent. A backend-for-frontend (BFF), when deployed, is the confidential OAuth client using the existing Web OAuth registration. No Google client secret, Colab access token, runtime proxy credential, MCP token, or backend signing key is shipped to browser code or local storage.
 
 Authentication is delegated to the existing Google OAuth Web client in the existing Google Cloud project. Use Authorization Code with transaction-specific PKCE S256 for the browser flow. Treat the browser as a public user agent and the existing Web OAuth client as a confidential server-side client when a backend performs code exchange; any client secret remains exclusively on that backend. PKCE remains mandatory as defense-in-depth for the authorization-code transaction. Validate issuer, audience/client ID, signature, expiry, nonce, state, and exact redirect URI server-side. OAuth access tokens are held server-side in the platform credential store and are not returned to browser JavaScript.
 
@@ -48,7 +48,7 @@ For a deployment without a trusted remote backend, Web UI is unsupported for rem
 
 ### Supported initial topologies
 1. **Single device:** UI and backend communicate in-process or through loopback.
-2. **Same LAN:** explicitly paired peers connect over a private LAN address with authenticated TLS mandatory (TLS 1.2+; TLS 1.3 preferred); discovery is opt-in and pairing is confirmed on both devices.
+2. **Same LAN:** explicitly paired peers connect over a private LAN address using mandatory authenticated TLS (TLS 1.2+; TLS 1.3 preferred); discovery is opt-in and pairing is confirmed on both devices.
 3. **Explicitly reachable endpoint:** a user-operated device may accept inbound connections only when the owner deliberately configures a reachable address, firewall rule, and TLS identity. This is advanced and off by default.
 4. **Colab worker:** outbound connection to Colab/Jupyter services is initiated by the authorized client/peer. A Colab-hosted MCP endpoint exists only while its runtime and network route exist.
 
@@ -175,13 +175,13 @@ Branch protection is not currently enforced on this branch. The project policy f
 
 
 
-### MCP HTTP authorization interoperability
+## 10. MCP HTTP authorization interoperability
 
 For an HTTP-based MCP server, follow the current MCP Authorization specification for the selected protocol version rather than inventing a parallel bearer-token convention. Treat the MCP server as a protected resource server with an explicit resource/audience identity. Validate token issuer, audience/resource, expiry, scope, and client binding where supported; reject tokens issued for a different API or MCP server. Never accept a Google OAuth access token as an MCP credential or forward an MCP token to Google APIs. Discovery metadata and authorization-server metadata must be served over HTTPS and must not cause the MCP server to trust arbitrary URLs supplied by an untrusted client. Use separate per-user/per-client grants, revocation, and tool-level authorization in addition to transport authentication.
 
 The protocol transport authorization layer does not replace the project's actor/account/project/task/resource authorization checks or explicit approval for high-impact mutations.
 
-## 10. Capability and approval matrix (PLAN-AUD-10)
+## 11. Capability and approval matrix (PLAN-AUD-10)
 
 | Actor | Read status/logs | Read user files | Execute code | Create/delete runtime | Repair environment | Manage credentials |
 |---|---|---|---|---|---|---|
@@ -198,7 +198,7 @@ Every privileged operation must be authorized against:
 `(actor_id, account_id, project_id, task_id, resource_id, operation, scope, expiry, approval_id)`.
 Not every field applies to every operation; omitted dimensions must be explicitly marked not applicable, never silently wildcarded. Deny by default. The core rechecks authorization at execution time, not only when a UI button is rendered.
 
-## 11. Cross-cutting threat cases and fail-closed rules
+## 12. Cross-cutting threat cases and fail-closed rules
 
 - Stolen/replayed peer or MCP token: revoke, expire, bind to audience/scope, enforce nonce/sequence and rate limits.
 - Malicious notebook/log prompt injection: treat content as untrusted data; never let text inside output override system or user authorization policy.
