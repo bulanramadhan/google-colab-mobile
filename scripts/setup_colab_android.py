@@ -11,6 +11,8 @@ ANDROID_HOME = Path(os.environ.get("ANDROID_HOME", os.environ.get("ANDROID_SDK_R
 FLUTTER_HOME = Path(os.environ.get("FLUTTER_HOME", "/content/flutter")).expanduser()
 JAVA17_HOME = Path("/usr/lib/jvm/java-17-openjdk-amd64")
 CMDLINE_TOOLS_URL = "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+CMDLINE_TOOLS_SHA256 = "2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258"
+CMDLINE_TOOLS_VERSION = "12.0"
 FLUTTER_URL = f"https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_{FLUTTER_VERSION}-stable.tar.xz"
 
 def info(message: str) -> None:
@@ -93,6 +95,30 @@ def ensure_flutter(env: dict[str, str]) -> None:
     verify_flutter(str(flutter), env)
     env["PATH"] = str(FLUTTER_HOME / "bin") + os.pathsep + env.get("PATH", "")
 
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def safe_extract_zip(archive: Path, destination: Path) -> None:
+    root = destination.resolve()
+    with zipfile.ZipFile(archive) as bundle:
+        for member in bundle.infolist():
+            member_path = Path(member.filename)
+            if member_path.is_absolute() or ".." in member_path.parts:
+                raise RuntimeError(f"Path traversal dalam Android SDK archive: {member.filename}")
+            unix_mode = (member.external_attr >> 16) & 0xFFFF
+            if stat.S_ISLNK(unix_mode):
+                raise RuntimeError(f"Symlink tidak diizinkan dalam Android SDK archive: {member.filename}")
+            target = (root / member.filename).resolve()
+            if target != root and root not in target.parents:
+                raise RuntimeError(f"Path archive keluar dari direktori ekstraksi: {member.filename}")
+        bundle.extractall(root)
+
+
 def ensure_android_sdk(env: dict[str, str]) -> None:
     ANDROID_HOME.mkdir(parents=True, exist_ok=True)
     sdkmanager = ANDROID_HOME / "cmdline-tools/latest/bin/sdkmanager"
@@ -101,8 +127,13 @@ def ensure_android_sdk(env: dict[str, str]) -> None:
         with tempfile.TemporaryDirectory(prefix="gcm-android-sdk-") as temp:
             archive = Path(temp) / "cmdline-tools.zip"
             download(CMDLINE_TOOLS_URL, archive)
-            with zipfile.ZipFile(archive) as bundle:
-                bundle.extractall(Path(temp) / "unpacked")
+            actual_sha256 = sha256_file(archive)
+            if actual_sha256 != CMDLINE_TOOLS_SHA256:
+                raise RuntimeError(
+                    "SHA-256 Android command-line tools tidak cocok; ekstraksi dibatalkan. "
+                    f"Expected={CMDLINE_TOOLS_SHA256}; actual={actual_sha256}"
+                )
+            safe_extract_zip(archive, Path(temp) / "unpacked")
             extracted = Path(temp) / "unpacked/cmdline-tools"
             target = ANDROID_HOME / "cmdline-tools/latest"
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -111,6 +142,16 @@ def ensure_android_sdk(env: dict[str, str]) -> None:
             shutil.move(str(extracted), str(target))
     if not sdkmanager.is_file():
         raise RuntimeError(f"sdkmanager tidak ditemukan: {sdkmanager}")
+    sdk_version = subprocess.run(
+        [str(sdkmanager), "--version"],
+        env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        check=True,
+    ).stdout.strip()
+    if sdk_version != CMDLINE_TOOLS_VERSION:
+        raise RuntimeError(
+            "Android command-line tools tidak cocok dengan versi yang dipatok. "
+            f"Expected={CMDLINE_TOOLS_VERSION}; actual={sdk_version}"
+        )
 
     # ZIP extraction and Drive-backed SDK caches can lose Unix executable bits.
     # Restore execute permission for every Unix launcher in cmdline-tools/bin
