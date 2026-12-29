@@ -2,7 +2,7 @@
 
 Standalone Android application for managing Google Colab accounts, runtimes, Google Drive workflows, and remote tasks.
 
-> **Development status:** This branch carries the existing Android/Colab foundation and guarded recovery baseline. The multi-platform backend, MCP, CLI, watchdog, and AI debugging work are currently in the planning stage; they are not implemented yet. Existing Flutter analysis, automated tests, real-account verification, Android build, and device verification remain subject to the verification status in the roadmap.
+> **Development status:** This branch carries the existing Android/Colab foundation and guarded recovery baseline. The shared Python core package is being established; the API host, MCP, CLI, watchdog, and AI debugging integrations are not implemented yet. Existing Flutter analysis, automated tests, real-account verification, Android build, and device verification remain subject to the verification status in the roadmap.
 
 ## Project Kanban — `develop`
 
@@ -26,7 +26,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - **SEC-03–SEC-12** Security control contracts documented; implementation and executable verification remain open.
 
 ### Backlog
-- [ ] **CORE-01–CORE-07** Shared Python backend core and service interfaces.
+- **CORE-01** Shared Python package skeleton, typed errors, immutable contracts, and service protocols are being implemented on `feature/core-python-package`; tests are authored but not yet executed. CORE-02–CORE-07 remain backlog.
 - [ ] **API-01–API-04** Versioned REST/WebSocket API and health endpoints.
 - [ ] **ACC-01–ACC-05** Multi-account policy and safe failover.
 - [ ] **COLAB-01–COLAB-05** Shared Colab adapter and runtime capabilities.
