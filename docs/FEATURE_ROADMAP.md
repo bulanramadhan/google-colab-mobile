@@ -217,6 +217,8 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 | 2026-12-29 | BASELINE-DOCS | Reconciled roadmap branch metadata and batch checklist; clarified historical audit execution branch versus canonical `develop`; corrected branching-strategy migration wording. Documentation-only; no feature code or runtime tests changed. | `d15c98e`, `61d35d0`, `6d5a805` |
 
 
+| 2026-12-29 | SEC-07 | Owner decision implemented in policy layer: direct P2P first, STUN-assisted ICE second, TURN/data relay disabled; relay results rejected; README and SEC-07 documentation synchronized. 8 policy tests added; execution and real network verification pending. | `feature/p2p-only-connectivity` / PR #23 |
+
 | Date | Work item(s) | Change / evidence | Commit |
 |---|---|---|---|
 | 2026-12-29 | PLAN-01..PLAN-03 | Architecture blueprint, feature roadmap, SHA audit register, and five-column README Kanban published; planning only, no new feature code | `654cf29`, `4fd38b0`, `e0bb1f8`, `c4a07f9` |
