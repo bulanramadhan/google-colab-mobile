@@ -6,11 +6,13 @@ from pathlib import Path
 
 FLUTTER_VERSION = "3.32.8"
 FLUTTER_FRAMEWORK_REVISION = "edada7c56edf4a183c1735310e123c7f923584f1"
+# From Google official Flutter release metadata for 3.32.8 (framework revision pinned below).
 FLUTTER_SHA256 = "c2c7d75f9be53f10f3fdba2f7e042b2ef0852cc088392b374bcec34c6204ed8c"
 ANDROID_HOME = Path(os.environ.get("ANDROID_HOME", os.environ.get("ANDROID_SDK_ROOT", "/content/android-sdk"))).expanduser()
 FLUTTER_HOME = Path(os.environ.get("FLUTTER_HOME", "/content/flutter")).expanduser()
 JAVA17_HOME = Path("/usr/lib/jvm/java-17-openjdk-amd64")
 CMDLINE_TOOLS_URL = "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+# Cross-checked against the Android SDK 12.0 archive digest in the rbtlog transparency record and ARM build recipe.
 CMDLINE_TOOLS_SHA256 = "2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258"
 CMDLINE_TOOLS_VERSION = "12.0"
 FLUTTER_URL = f"https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_{FLUTTER_VERSION}-stable.tar.xz"
