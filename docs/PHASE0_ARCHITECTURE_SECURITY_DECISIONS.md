@@ -32,7 +32,7 @@ Desktop may use a loopback API where a separately managed backend process is nee
 ### Decision
 The browser is a public client. No Google client secret, Colab access token, runtime proxy credential, MCP token, or backend signing key is shipped to browser code or local storage.
 
-Authentication is delegated to the existing Google OAuth Web client in the existing Google Cloud project. Use Authorization Code with PKCE (S256) where the selected Google flow supports it. Validate issuer, audience/client ID, signature, expiry, nonce, state, and exact redirect URI server-side. OAuth access tokens are held server-side in the platform credential store and are not returned to browser JavaScript.
+Authentication is delegated to the existing Google OAuth Web client in the existing Google Cloud project. Use Authorization Code with transaction-specific PKCE S256 for the browser flow. Treat the browser as a public user agent and the existing Web OAuth client as a confidential server-side client when a backend performs code exchange; any client secret remains exclusively on that backend. PKCE remains mandatory as defense-in-depth for the authorization-code transaction. Validate issuer, audience/client ID, signature, expiry, nonce, state, and exact redirect URI server-side. OAuth access tokens are held server-side in the platform credential store and are not returned to browser JavaScript.
 
 The backend issues its own opaque, short-lived session identifier in a Secure, HttpOnly, SameSite cookie over HTTPS. Rotate session ID after authentication and privilege changes. Enforce CSRF protection on state-changing cookie-authenticated requests using a synchronizer token or equivalent plus strict Origin checking. SameSite is defense-in-depth, not the sole CSRF control. Apply exact allowlisted origins; no wildcard credentialed CORS. Logout revokes the server-side session. Expiry, revocation, account unlinking, and suspicious reuse invalidate the session.
 
@@ -48,7 +48,7 @@ For a deployment without a trusted remote backend, Web UI is unsupported for rem
 
 ### Supported initial topologies
 1. **Single device:** UI and backend communicate in-process or through loopback.
-2. **Same LAN:** explicitly paired peers connect over a private LAN address with authenticated TLS where feasible; discovery is opt-in and pairing is confirmed on both devices.
+2. **Same LAN:** explicitly paired peers connect over a private LAN address with authenticated TLS mandatory (TLS 1.2+; TLS 1.3 preferred); discovery is opt-in and pairing is confirmed on both devices.
 3. **Explicitly reachable endpoint:** a user-operated device may accept inbound connections only when the owner deliberately configures a reachable address, firewall rule, and TLS identity. This is advanced and off by default.
 4. **Colab worker:** outbound connection to Colab/Jupyter services is initiated by the authorized client/peer. A Colab-hosted MCP endpoint exists only while its runtime and network route exist.
 
@@ -173,6 +173,14 @@ Branch protection is not currently enforced on this branch. The project policy f
 - Signed commits are preferred; unsigned commits are not treated as cryptographically verified. Record this as a residual repository risk until signing and branch rules are configured.
 - Do not claim branch protection is active until GitHub settings are queried and verified. Current observed state in the initial audit was unprotected and latest commit unsigned.
 
+
+
+### MCP HTTP authorization interoperability
+
+For an HTTP-based MCP server, follow the current MCP Authorization specification for the selected protocol version rather than inventing a parallel bearer-token convention. Treat the MCP server as a protected resource server with an explicit resource/audience identity. Validate token issuer, audience/resource, expiry, scope, and client binding where supported; reject tokens issued for a different API or MCP server. Never accept a Google OAuth access token as an MCP credential or forward an MCP token to Google APIs. Discovery metadata and authorization-server metadata must be served over HTTPS and must not cause the MCP server to trust arbitrary URLs supplied by an untrusted client. Use separate per-user/per-client grants, revocation, and tool-level authorization in addition to transport authentication.
+
+The protocol transport authorization layer does not replace the project's actor/account/project/task/resource authorization checks or explicit approval for high-impact mutations.
+
 ## 10. Capability and approval matrix (PLAN-AUD-10)
 
 | Actor | Read status/logs | Read user files | Execute code | Create/delete runtime | Repair environment | Manage credentials |
@@ -296,3 +304,13 @@ All documentation must label these entrypoints as retired/non-supported, includi
 ## 20. Review status and limitations
 
 These decisions remediate design gaps on paper only. They have not been implemented, tested against a running app, or validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-10 remain **Remediated — Pending Review**; PLAN-AUD-11..PLAN-AUD-18 remain open. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
+
+
+## Normative references used for this design review
+
+- OAuth 2.0 Security Best Current Practice, RFC 9700: https://www.rfc-editor.org/rfc/rfc9700.html
+- Google OAuth 2.0 for Web Server Applications: https://developers.google.com/identity/protocols/oauth2/web-server
+- Model Context Protocol Authorization specification (HTTP transports): https://modelcontextprotocol.org/specification/2025-06-18/basic/authorization
+- OWASP OAuth 2.0 Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html
+
+These references inform design requirements only; they do not prove that the existing OAuth client, redirect URIs, app code, or runtime is configured securely.
