@@ -1,7 +1,7 @@
 # Feature Roadmap
 
 Status: **Phase 0 plan audit PASS — implementation gate cleared; no feature work started**
-Branch: `mcp-server-colab`
+Canonical integration baseline: `develop` (task work remains on scoped branches)
 Last reviewed: 2026-12-29
 
 This roadmap is the source of truth for feature progress. Work item IDs must remain stable across this file, README Kanban, security documents, tests, and commit messages. Never mark an item Done without implementation evidence and the required verification.
@@ -159,7 +159,7 @@ A work item may be checked only when:
 
 Use this checklist at the end of every coding, documentation, or audit batch. The repository is the source of truth; do not rely on chat history as the only progress record.
 
-- [ ] Confirm the active branch is `mcp-server-colab` and inspect the latest branch head before editing.
+- [ ] Confirm the task branch was created from the latest `develop` HEAD; inspect both refs before editing.
 - [ ] Restate the exact stable work-item IDs being changed; do not silently expand scope.
 - [ ] Check dependencies and acceptance criteria; mark blocked items with the blocking reason.
 - [ ] Implement the complete batch and add/update focused tests or review evidence.
@@ -172,6 +172,9 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
 
 ## Progress log
+
+| 2026-12-29 | BASELINE-DOCS | Reconciled roadmap branch metadata and batch checklist; clarified historical audit execution branch versus canonical `develop`; corrected branching-strategy migration wording. Documentation-only; no feature code or runtime tests changed. | `d15c98e`, `61d35d0`, `6d5a805` |
+
 
 | Date | Work item(s) | Change / evidence | Commit |
 |---|---|---|---|
