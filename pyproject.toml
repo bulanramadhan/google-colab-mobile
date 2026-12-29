@@ -9,6 +9,9 @@ description = "Platform-neutral business-logic contracts for Google Colab Manage
 requires-python = ">=3.10"
 dependencies = []
 
+[project.optional-dependencies]
+api = ["pydantic>=2.7,<3"]
+
 [tool.setuptools]
 package-dir = {"" = "backend"}
 
