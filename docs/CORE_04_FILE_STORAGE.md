@@ -35,5 +35,5 @@ This milestone does not implement Google Drive, Colab runtime, Android SAF, or D
 
 - 6 file-storage tests and combined 29 CORE tests passed in an isolated Python 3.13.5 workspace using branch source contents mirrored from GitHub.
 - Tests cover path traversal, Windows path syntax, symlink escape, bounded I/O, atomic replacement, and non-recursive deletion.
-- Editable package installation and Python compileall remain to be rerun for this expanded branch.
+- Editable package installation succeeded and Python compileall passed for the expanded branch in the isolated workspace.
 - Static analysis/type checking, Python 3.10 matrix, Android SAF, Colab Local, and Google Drive adapter compatibility remain open.
