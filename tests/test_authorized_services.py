@@ -112,6 +112,19 @@ class AuthorizedServiceTests(unittest.TestCase):
             first,
         )
 
+    def test_reusing_idempotency_key_for_different_request_is_conflict(self) -> None:
+        self.execution_service.submit(self.principal, self.request())
+        changed = ExecutionRequest(
+            account_id="account-1",
+            project_id="project-1",
+            source_uri="project://different.py",
+            mode=ExecutionMode.LOCAL,
+            idempotency_key="intent-1",
+        )
+        with self.assertRaises(BackendError) as raised:
+            self.execution_service.submit(self.principal, changed)
+        self.assertEqual(raised.exception.code, ErrorCode.CONFLICT)
+
     def test_cross_account_project_submission_is_denied(self) -> None:
         with self.assertRaises(BackendError) as raised:
             self.execution_service.submit(
