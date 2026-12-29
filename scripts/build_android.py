@@ -30,6 +30,7 @@ DRIVE_KEYSTORE_DIR = DRIVE_ROOT / "colab-projects/google-colab-manager/keys"
 DRIVE_DEBUG_KEYSTORE = DRIVE_KEYSTORE_DIR / "debug.keystore"
 EXPECTED_ANDROID_SHA1 = "D4:61:2F:51:53:85:01:80:93:93:2D:AB:2F:CE:F5:95:FB:F3:59:6B"
 EXPECTED_GRADLE_WRAPPER_JAR_SHA256 = "2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046"
+EXPECTED_GRADLE_DISTRIBUTION_SHA256 = "2ab88d6de2c23e6adae7363ae6e29cbdd2a709e992929b48b6530fd0c7133bd6"
 
 
 def info(message: str) -> None:
@@ -95,6 +96,14 @@ def ensure_debug_keystore(env: dict[str, str]) -> str:
     return certificate
 
 def ensure_gradle_wrapper(env: dict[str, str]) -> None:
+    properties = ROOT / "android/gradle/wrapper/gradle-wrapper.properties"
+    if not properties.is_file():
+        raise RuntimeError("Gradle wrapper properties tidak ditemukan.")
+    lines = properties.read_text(encoding="utf-8").splitlines()
+    expected_url = "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10.2-all.zip"
+    expected_sum = f"distributionSha256Sum={EXPECTED_GRADLE_DISTRIBUTION_SHA256}"
+    if expected_url not in lines or expected_sum not in lines:
+        raise RuntimeError("Gradle wrapper URL/checksum tidak sesuai baseline yang dipatok.")
     wrapper = ROOT / "android/gradle/wrapper/gradle-wrapper.jar"
     gradlew = ROOT / "android/gradlew"
     if wrapper.is_file() and gradlew.is_file():
