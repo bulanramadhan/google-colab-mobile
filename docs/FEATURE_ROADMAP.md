@@ -36,7 +36,7 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 - [ ] **SEC-04** Secret storage adapters for Android Keystore, Windows Credential Manager, macOS Keychain, and Linux Secret Service.
 - [ ] **SEC-05** MCP credential lifecycle: separate credentials, scoped permissions, expiry, rotation, and revocation.
 - [ ] **SEC-06** Local API hardening: loopback-only defaults, origin/CSRF controls where relevant, request limits, and safe CORS. **Partial** — loopback app factory, Host/Origin, CORS, request-size limits, and security headers implemented; auth middleware, rate limits, and production listener controls remain open.
-- [ ] **SEC-07** Remote transport hardening: HTTPS/WSS, peer identity, replay protection, and secure pairing.
+- [ ] **SEC-07** Remote transport hardening: HTTPS/WSS, peer identity, replay protection, and secure pairing. **In Progress** — pluggable direct/ICE/TURN-TLS-443 fallback coordinator and end-to-end identity/encryption checks implemented; concrete transport and managed relay provider adapters plus real CGNAT network tests remain open.
 - [ ] **SEC-08** Secret redaction in logs, traces, exceptions, event payloads, and diagnostic bundles. **Partial** — event-journal redactor implemented; other sinks and user-content minimization remain open.
 - [ ] **SEC-09** File and execution sandbox policy: path traversal defenses, size limits, working-directory boundaries, and explicit code-execution consent. **Partial** — bounded root-confined local storage and traversal/symlink checks implemented; race-free OS isolation, archive safety, and execution consent remain open.
 - [ ] **SEC-10** Audit trail: append-only security events and actor/action/resource attribution. **Partial** — SQLite event journal and cursor replay implemented; tamper resistance, complete audit coverage, and fail-closed mutation gating remain open.
@@ -178,6 +178,8 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
 
 ## Progress log
+
+| 2026-12-29 | SEC-07 partial | Added pluggable peer connectivity coordinator: direct first, then ICE with validated ephemeral relay credentials, then explicit TURN-over-TLS port 443 fallback. Rejects unverified peer identity or unencrypted paths; relay secrets hidden from repr. 9 connectivity tests and combined 98-test suite pass in isolated Python 3.13.5 workspace. Real managed relay/provider and carrier CGNAT tests remain open. | `feature/peer-connectivity-fallback` |
 
 | 2026-12-29 | API-01 domain routes | Added authenticated account/project/execution endpoints that delegate to service-level SEC-03 authorization, plus safe error envelopes and idempotent execution submission/cancellation. 10 API domain tests and combined 89-test suite pass; editable `[api,test]` install and compileall pass in isolated Python 3.13.5 workspace. Real OAuth verifier and runtime execution remain open. | `feature/api-domain-routes` |
 
