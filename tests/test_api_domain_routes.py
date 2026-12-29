@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from colab_manager.api.app import create_app
 from colab_manager.core.config import BackendSettings
+from colab_manager.core.errors import BackendError, ErrorCode
 from colab_manager.core.contracts import (
     AccountSummary,
     ExecutionMode,
@@ -54,10 +55,14 @@ class FakeRuntimeLifecycleService:
         self.deleted = []
 
     def create_runtime(self, principal, account_id, runtime_spec, request_id):
+        if account_id not in principal.account_ids:
+            raise BackendError(ErrorCode.PERMISSION_DENIED, "Account access denied.")
         self.created.append((principal.actor_id, account_id, runtime_spec, request_id))
         return RuntimeSummary("runtime-created", account_id, "ACTIVE", "runtime-created")
 
     def delete_runtime(self, principal, account_id, runtime_id):
+        if account_id not in principal.account_ids:
+            raise BackendError(ErrorCode.PERMISSION_DENIED, "Account access denied.")
         self.deleted.append((principal.actor_id, account_id, runtime_id))
 
 
