@@ -11,6 +11,9 @@ from typing import Mapping
 from colab_manager.core.errors import BackendError, ErrorCode
 
 
+_DEFAULT_DATA_DIR = Path.home() / ".google-colab-manager"
+
+
 def _parse_bool(name: str, value: str) -> bool:
     normalized = value.strip().lower()
     if normalized in {"1", "true", "yes", "on"}:
@@ -25,7 +28,7 @@ class BackendSettings:
     """Runtime settings. Credentials and provider tokens are intentionally absent."""
 
     environment: str = "production"
-    data_dir: Path = Path.home() / ".google-colab-manager"
+    data_dir: Path = _DEFAULT_DATA_DIR
     log_level: str = "INFO"
     api_enabled: bool = False
     api_host: str = "127.0.0.1"
@@ -47,7 +50,7 @@ class BackendSettings:
             raise BackendError(ErrorCode.INVALID_ARGUMENT, "GCM_LOG_LEVEL is invalid.")
 
         data_dir_value = values.get("GCM_DATA_DIR")
-        data_dir = Path(data_dir_value).expanduser() if data_dir_value else cls.data_dir
+        data_dir = Path(data_dir_value).expanduser() if data_dir_value else _DEFAULT_DATA_DIR
 
         api_enabled = _parse_bool("GCM_API_ENABLED", values.get("GCM_API_ENABLED", "false"))
         allow_remote = _parse_bool(
