@@ -54,6 +54,7 @@ Finding status:
 | SHA-25 | Protect Web UI against XSS and unsafe content rendering with strict CSP, security headers, and sanitized notebook/repository/AI output. | High | Open |
 | SHA-26 | Verify the final signer certificate of every distributable APK variant against the fixed existing Android OAuth SHA-1 before artifact publication. | High | Open |
 | SHA-27 | Verify pinned cryptographic digests/signatures for Flutter, Android SDK tools, Gradle distributions, wrapper JARs, and build dependencies before execution. | High | Open |
+| SHA-28 | Publish Colab-hosted MCP only through a supported authenticated HTTPS endpoint; prohibit credential sharing, unauthenticated tunnels, and undocumented reachability assumptions. | High | Open |
 
 ## Security design decisions
 
