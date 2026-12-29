@@ -84,4 +84,4 @@ Reuse the existing project and OAuth clients. Do not create replacement Android/
 - Web OAuth client: `Colab Manager Web`
 - Existing Android signing SHA-1: `D4:61:2F:51:53:85:01:80:93:93:2D:AB:2F:CE:F5:95:FB:F3:59:6B`
 
-This SHA-1 is the registered signing-certificate fingerprint, not one of the `SHA-NN` audit work-item identifiers. A future build must verify its actual signing certificate matches the existing registration and fail closed on mismatch. The audit has not independently queried Google Cloud Console; these values are preserved from the established project configuration.
+This SHA-1 is the registered signing-certificate fingerprint, not one of the `SHA-NN` audit work-item identifiers. The canonical existing debug keystore is `/content/drive/MyDrive/colab-projects/google-colab-manager/keys/debug.keystore`; do not generate a replacement if it is missing. A future build must use only that existing key and verify both the keystore and final APK certificate match the registered fingerprint, failing closed on any mismatch. The audit has not independently queried Google Cloud Console; these values are preserved from the established project configuration.
