@@ -20,10 +20,11 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **CORE-01** Shared Python package skeleton, typed errors, immutable contracts, and service protocols merged to `develop`; isolated install and 5 tests passed.
 
 ### In Progress
+- **CORE-02** Secret-free validated settings, explicit DI container, and ordered lifecycle manager merged to `develop`; 9 tests pass. Static analysis and Python 3.10/Chaquopy compatibility remain open.
 - **CORE-03** Versioned SQLite schema, repositories, transaction handling, and account/project integrity constraints merged to `develop`; 9 storage tests pass. Platform compatibility remains open.
 - **CORE-04** Shared StorageProvider contract and bounded root-confined local adapter merged to `develop`; 6 file tests pass; combined 29-test suite, editable install, and compileall pass. Google Drive and platform-native providers remain open.
-- **CORE-02** Secret-free validated settings, explicit DI container, and ordered lifecycle manager merged to `develop`; 9 tests pass. Static analysis and Python 3.10/Chaquopy compatibility remain open.
-- **CORE-03** Versioned SQLite schema, repositories, transaction handling, and account/project integrity constraints are being implemented on `feature/core-sqlite-repositories`; 9 storage tests pass in an isolated Python 3.13.5 workspace.
+- **CORE-05** Pydantic v1 request/response contracts and compatibility policy are in progress on `feature/core-api-contracts`; 9 API tests and combined 38-test suite pass in an isolated Python 3.13.5 workspace.
+
 - **SEC-01** Threat model and 18-case security test plan owner-reviewed. Android local execution and Colab runtime/Drive exposure accepted as explicit risks; NAT/CGNAT traversal is a mandatory connectivity requirement. Implementation and executable verification remain open.
 - **SEC-02** Cross-platform authentication architecture and 15 negative-test scenarios documented; OAuth implementation and live verification remain open.
 
