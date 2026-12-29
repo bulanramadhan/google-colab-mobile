@@ -212,7 +212,12 @@ class _ColabProjectExecutionPageState extends State<ColabProjectExecutionPage> {
           _finished = true;
         });
       }
-      if (error is ColabApiException || error is SocketException) {
+      final recoverableTransportFailure = error is SocketException ||
+          (error is ColabApiException &&
+              (error.statusCode == null ||
+                  error.statusCode == 404 ||
+                  error.statusCode! >= 500));
+      if (recoverableTransportFailure) {
         await _tryRecoverConnection(selected);
       }
     } finally {
