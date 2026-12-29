@@ -71,6 +71,10 @@ class ColabDriveStorage:
     def _url(self, connection: ColabRuntimeConnection, suffix: str, path: str, query=None) -> str:
         base = urlsplit(connection.url)
         host = (base.hostname or "").lower()
+        try:
+            port_is_safe = base.port in (None, 443)
+        except ValueError:
+            port_is_safe = False
         if (
             base.scheme != "https"
             or not (host.endswith(".google.com") or host == "google.com"
@@ -79,7 +83,7 @@ class ColabDriveStorage:
             or base.password is not None
             or base.query
             or base.fragment
-            or base.port not in (None, 443)
+            or not port_is_safe
         ):
             raise BackendError(ErrorCode.PERMISSION_DENIED, "Runtime proxy URL is not trusted.")
         encoded = "/".join(quote(part, safe="") for part in path.split("/") if part)
@@ -88,6 +92,8 @@ class ColabDriveStorage:
 
     def _request(self, method: str, endpoint: str, path: str, *, query=None, body=None) -> bytes:
         connection = self._connection_provider(self._runtime_name)
+        if not isinstance(connection.token, str) or not connection.token or len(connection.token) > 8192:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Runtime proxy credentials are invalid.")
         try:
             expiry = datetime.fromisoformat(connection.expires_at.replace("Z", "+00:00"))
             if expiry.tzinfo is None or expiry <= datetime.now(timezone.utc):

@@ -71,10 +71,14 @@ class JupyterKernelClient:
             host == "google.com" or host.endswith(".google.com")
             or host == "googleusercontent.com" or host.endswith(".googleusercontent.com")
         )
+        try:
+            port_is_safe = parsed.port in (None, 443)
+        except ValueError:
+            port_is_safe = False
         if (
             parsed.scheme != "https" or not allowed
             or parsed.username is not None or parsed.password is not None
-            or parsed.query or parsed.fragment or parsed.port not in (None, 443)
+            or parsed.query or parsed.fragment or not port_is_safe
         ):
             raise BackendError(ErrorCode.PERMISSION_DENIED, "Runtime proxy URL is not trusted.")
         return parsed

@@ -98,6 +98,15 @@ class GoogleColabRuntimeProviderTests(unittest.TestCase):
         self.assertEqual(json.loads(calls[0].data), {"runtimeSpec": {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}})
         self.assertEqual(calls[1].get_method(), "GET")
 
+    def test_runtime_create_rejects_invalid_spec_before_network_call(self):
+        provider = GoogleColabRuntimeProvider(
+            lambda _account: "token",
+            opener=lambda *_a, **_k: self.fail("network must not be called for invalid runtime spec"),
+        )
+        with self.assertRaises(BackendError) as raised:
+            provider.create_runtime("account", {"variant": "CPU"}, request_id="request-1")
+        self.assertEqual(raised.exception.code, ErrorCode.INVALID_ARGUMENT)
+
     def test_runtime_connection_credentials_are_ephemeral_and_url_is_validated(self) -> None:
         from datetime import datetime, timedelta, timezone
         from colab_manager.core.contracts import ColabRuntimeConnection

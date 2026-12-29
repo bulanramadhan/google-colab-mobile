@@ -187,11 +187,19 @@ class GoogleColabRuntimeProvider:
         url = info.get("url")
         token = info.get("token")
         expires_at = info.get("expireTime")
-        if not all(isinstance(value, str) and value.strip() for value in (url, token, expires_at)):
+        if (
+            not all(isinstance(value, str) and value.strip() for value in (url, token, expires_at))
+            or len(url) > 2048
+            or len(token) > 8192
+        ):
             raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime connection information is incomplete.")
         parsed = urlsplit(url)
         host = (parsed.hostname or "").lower()
         allowed_host = host == "google.com" or host.endswith(".google.com") or host == "googleusercontent.com" or host.endswith(".googleusercontent.com")
+        try:
+            port_is_safe = parsed.port in (None, 443)
+        except ValueError:
+            port_is_safe = False
         if (
             parsed.scheme != "https"
             or not allowed_host
@@ -199,7 +207,7 @@ class GoogleColabRuntimeProvider:
             or parsed.password is not None
             or parsed.query
             or parsed.fragment
-            or (parsed.port not in (None, 443))
+            or not port_is_safe
         ):
             raise BackendError(ErrorCode.PERMISSION_DENIED, "Colab returned an untrusted runtime proxy URL.")
         try:
@@ -235,10 +243,13 @@ class GoogleColabRuntimeProvider:
         accelerator = runtime_spec.get("accelerator")
         shape = runtime_spec.get("shape")
         if (
-            variant not in {"VARIANT_CPU", "VARIANT_GPU", "VARIANT_TPU"}
+            not isinstance(variant, str)
+            or variant not in {"VARIANT_CPU", "VARIANT_GPU", "VARIANT_TPU"}
             or not isinstance(accelerator, str)
             or not accelerator.strip()
+            or not isinstance(shape, str)
             or shape not in {"SHAPE_STANDARD", "SHAPE_HIGHMEM"}
+            or set(runtime_spec) - {"variant", "accelerator", "shape"}
             or (variant == "VARIANT_CPU" and accelerator != "NONE")
         ):
             raise BackendError(

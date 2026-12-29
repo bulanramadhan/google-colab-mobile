@@ -1,0 +1,163 @@
+"""Production composition root for the shared backend and local API host."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, Iterable
+
+from fastapi import FastAPI
+
+from colab_manager.api.app import create_app
+from colab_manager.core.config import BackendSettings
+from colab_manager.core.contracts import ColabRuntimeConnection, ProjectSummary
+from colab_manager.core.lifecycle import BackendLifecycle, LifecycleComponent
+from colab_manager.observability.events import SqliteEventJournal
+from colab_manager.runtime.google_colab import GoogleColabRuntimeProvider
+from colab_manager.security.google_oidc_factory import build_google_oidc_verifier
+from colab_manager.security.principal import Principal
+from colab_manager.services.colab_execution import ColabExecutionAdapter
+from colab_manager.services.drive import ColabDriveService
+from colab_manager.services.local import LocalAccountService, LocalExecutionService, LocalProjectService
+from colab_manager.services.runtime import LocalRuntimeService
+from colab_manager.services.runtime_lifecycle import ColabRuntimeLifecycleService
+from colab_manager.services.source_loader import ProjectSourceLoader, ProjectStorageFactory
+from colab_manager.services.worker import (
+    ExecutionAdapter,
+    ExecutionWorker,
+    ExecutionWorkerLoop,
+    ModeDispatchExecutionAdapter,
+)
+from colab_manager.storage.colab_drive import ColabDriveStorage
+from colab_manager.storage.database import SqliteDatabase
+from colab_manager.storage.files import StorageProvider
+from colab_manager.storage.repositories import (
+    AccountRepository,
+    ExecutionRepository,
+    ProjectRepository,
+)
+from colab_manager.storage.runtime_repository import RuntimeRepository
+
+
+AccessTokenProvider = Callable[[str], str | None]
+PrincipalResolver = Callable[[str], Principal | None]
+
+
+@dataclass(slots=True)
+class BackendRuntime:
+    """Owned backend resources; API lifespan starts and stops lifecycle components."""
+
+    app: FastAPI
+    database: SqliteDatabase
+    lifecycle: BackendLifecycle
+    worker_loop: ExecutionWorkerLoop
+    colab_provider: GoogleColabRuntimeProvider
+
+    def start(self) -> None:
+        self.lifecycle.start()
+
+    def close(self) -> None:
+        try:
+            self.lifecycle.stop()
+        finally:
+            self.database.close()
+
+    def __enter__(self) -> "BackendRuntime":
+        self.start()
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.close()
+
+
+def create_backend_runtime(
+    settings: BackendSettings,
+    *,
+    principal_resolver: PrincipalResolver,
+    colab_access_token_for_account: AccessTokenProvider,
+    project_storage_factory: ProjectStorageFactory,
+    local_execution_adapter: ExecutionAdapter,
+    allowed_origins: Iterable[str] = (),
+    max_request_bytes: int = 1024 * 1024,
+    worker_id: str = "backend-worker",
+) -> BackendRuntime:
+    """Wire storage, OAuth, Colab, Drive, execution, events, and the local API.
+
+    Google access tokens remain in the platform credential store and are fetched
+    on demand. Google ID-token verification authenticates API callers separately.
+    """
+    if not settings.api_enabled:
+        raise ValueError("GCM_API_ENABLED must be true to create the backend API runtime.")
+    database = SqliteDatabase(settings.data_dir / "state.sqlite3")
+    try:
+        database.initialize()
+        accounts = AccountRepository(database)
+        projects = ProjectRepository(database)
+        executions = ExecutionRepository(database)
+        runtime_repository = RuntimeRepository(database)
+        events = SqliteEventJournal(database)
+
+        token_verifier = build_google_oidc_verifier(settings, principal_resolver)
+        colab_provider = GoogleColabRuntimeProvider(colab_access_token_for_account)
+
+        account_service = LocalAccountService(accounts)
+        project_service = LocalProjectService(projects)
+        execution_service = LocalExecutionService(executions, projects)
+        runtime_service = LocalRuntimeService(runtime_repository, colab_provider)
+        runtime_lifecycle_service = ColabRuntimeLifecycleService(
+            runtime_repository, colab_provider
+        )
+
+        def drive_storage_factory(account_id: str, runtime_id: str) -> StorageProvider:
+            return ColabDriveStorage(
+                runtime_id,
+                lambda name: colab_provider.get_runtime_connection(account_id, name),
+            )
+
+        drive_service = ColabDriveService(runtime_repository, drive_storage_factory)
+        source_loader = ProjectSourceLoader(projects, project_storage_factory)
+        colab_execution_adapter = ColabExecutionAdapter(
+            source_loader,
+            lambda account_id, runtime_id: colab_provider.get_runtime_connection(
+                account_id, runtime_id
+            ),
+        )
+        dispatch = ModeDispatchExecutionAdapter(
+            local_execution_adapter,
+            colab_execution_adapter,
+        )
+        worker = ExecutionWorker(executions, dispatch, event_journal=events)
+        worker_loop = ExecutionWorkerLoop(worker, worker_id)
+        lifecycle = BackendLifecycle()
+        lifecycle.register(
+            LifecycleComponent(
+                name="execution-worker",
+                start=worker_loop.start,
+                stop=worker_loop.stop,
+            )
+        )
+
+        app = create_app(
+            settings,
+            allowed_origins=allowed_origins,
+            lifecycle=lifecycle,
+            token_verifier=token_verifier,
+            event_journal=events,
+            account_service=account_service,
+            project_service=project_service,
+            execution_service=execution_service,
+            runtime_service=runtime_service,
+            runtime_lifecycle_service=runtime_lifecycle_service,
+            drive_service=drive_service,
+            max_request_bytes=max_request_bytes,
+        )
+        return BackendRuntime(
+            app=app,
+            database=database,
+            lifecycle=lifecycle,
+            worker_loop=worker_loop,
+            colab_provider=colab_provider,
+        )
+    except Exception:
+        database.close()
+        raise
