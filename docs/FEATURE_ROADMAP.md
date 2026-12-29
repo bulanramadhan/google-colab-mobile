@@ -16,7 +16,7 @@ This roadmap is the source of truth for feature progress. Work item IDs must rem
 
 ## Phase 0 — Architecture and project governance
 
-Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions for PLAN-AUD-01..18 are documented, but the phase is **not audit-cleared**. See [PLAN Audit Report](PLAN_AUDIT_REPORT.md) and [Architecture Security Decisions](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). All findings are pending independent review; none is closed. Do not begin security implementation work or feature implementation until a second-pass review records PASS.
+Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions for PLAN-AUD-01..18 are documented, but the phase is **not audit-cleared**. See [PLAN Audit Report](PLAN_AUDIT_REPORT.md) and [Architecture Security Decisions](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). PLAN-AUD-01..10 are still pending review and PLAN-AUD-11..18 remain open; none is closed. Do not begin security implementation work or feature implementation until a second-pass review records PASS.
 
 - [x] **PLAN-01** Define the no-VPS, multi-platform architecture baseline.
 - [x] **PLAN-02** Define shared Python core, platform adapters, API, CLI, and MCP boundaries.
@@ -27,7 +27,7 @@ Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions
 ## Phase 1 — Security foundation
 
 - [ ] **SEC-01** Threat model: assets, trust boundaries, attacker model, abuse cases, and data-flow diagrams.
-- [ ] **SEC-02** Authentication architecture: Google OAuth per platform, PKCE where applicable, and no duplicate token persistence.
+- [ ] **SEC-02** Authentication architecture: Google OAuth per platform, mandatory Authorization Code + PKCE S256 for the browser public-client flow, and no duplicate token persistence.
 - [ ] **SEC-03** Authorization: server-side RBAC/capabilities scoped by account, project, task, and operation.
 - [ ] **SEC-04** Secret storage adapters for Android Keystore, Windows Credential Manager, macOS Keychain, and Linux Secret Service.
 - [ ] **SEC-05** MCP credential lifecycle: separate credentials, scoped permissions, expiry, rotation, and revocation.
@@ -192,7 +192,15 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] Independently verify remediation for PLAN-AUD-08 — Freeze existing Google Cloud OAuth clients and signing SHA-1 as compatibility constraints.
 - [ ] Independently verify remediation for PLAN-AUD-09 — Decide repository branch/commit integrity policy.
 - [ ] Independently verify remediation for PLAN-AUD-10 — Define actor/resource/operation capability and approval matrix.
-- [ ] Perform independent second-pass review; record PASS/FAIL and evidence.
+- [ ] Independently review PLAN-AUD-11 — Local Android and Colab execution trust boundary; sandbox claims and user consent.
+- [ ] Independently review PLAN-AUD-12 — Colab runtime credential and mounted Drive exposure to notebook code.
+- [ ] Independently review PLAN-AUD-13 — Mandatory authenticated encryption and peer identity/key lifecycle.
+- [ ] Independently review PLAN-AUD-14 — Immutable recovery source, dependency lock, and artifact provenance verification.
+- [ ] Independently review PLAN-AUD-15 — Retire the legacy main.py / colab_manager.py wrapper workflow consistently.
+- [ ] Independently review PLAN-AUD-16 — Canonical separation of SEC roadmap IDs and SHA control-register IDs.
+- [ ] Independently review PLAN-AUD-17 — Complete browser OAuth transaction, callback, and session binding.
+- [ ] Independently review PLAN-AUD-18 — Phase 0 scope and distinction between existing Android baseline and new multi-platform plan.
+- [ ] Perform final adversarial second-pass review; record PASS/FAIL and evidence.
 
 No feature implementation is authorized while any gate item remains unchecked.
 
