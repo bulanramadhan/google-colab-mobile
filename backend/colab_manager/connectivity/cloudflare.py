@@ -126,6 +126,12 @@ class CloudflareTurnRelayProvider:
                 retryable=True,
             ) from exc
 
+        if len(response.body) > 64 * 1024:
+            raise BackendError(
+                ErrorCode.UNAVAILABLE,
+                "Managed TURN credential response exceeded the size limit.",
+                retryable=True,
+            )
         if response.status_code != 201:
             raise BackendError(
                 ErrorCode.UNAVAILABLE,
@@ -158,13 +164,24 @@ class CloudflareTurnRelayProvider:
                 for value in urls
                 if isinstance(value, str)
                 and value.startswith(("stun:", "turn:", "turns:"))
+                and len(value) <= 512
+                and "@" not in value
                 and not any(character.isspace() for character in value)
             )
             if not safe_urls:
                 continue
             username = item.get("username", "")
             credential = item.get("credential", "")
-            if not isinstance(username, str) or not isinstance(credential, str):
+            if (
+                not isinstance(username, str)
+                or not isinstance(credential, str)
+                or len(username) > 512
+                or len(credential) > 512
+                or "\n" in username
+                or "\r" in username
+                or "\n" in credential
+                or "\r" in credential
+            ):
                 continue
             servers.append(
                 IceServer(
