@@ -6,40 +6,43 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 
 ## Project Kanban — `mcp-server-colab`
 
-> Board diperbarui bersama `docs/FEATURE_ROADMAP.md`. ID adalah referensi tetap; status hanya berubah setelah bukti implementasi/tes dicatat. **Belum ada implementasi fitur baru dari roadmap ini.**
+> Board ini adalah ringkasan status resmi. Detail, acceptance criteria, dan riwayat pekerjaan ada di `docs/FEATURE_ROADMAP.md`. Jangan mengubah status menjadi Done tanpa kode dan bukti verifikasi.
 
-### Done — Fondasi yang sudah ada
-- [x] **BASE-01** Flutter Android foundation, Google account integration, SQLite, Projects workspace, dan Colab/Jupyter execution baseline.
-- [x] **BASE-02** Multi-account runtime listing dan account-scoped Colab API foundation.
-- [x] **REC-01** Guarded Colab session recovery foundation: refresh existing runtime connection; replacement compute requires explicit opt-in.
-- [x] **PLAN-01–PLAN-03** Architecture baseline, feature roadmap, and status/ID convention documented.
+### Done
+- [x] **BASE-01** Existing Flutter Android foundation, Google account integration, SQLite, Projects workspace, and Colab/Jupyter execution baseline.
+- [x] **BASE-02** Multi-account runtime listing and account-scoped Colab API foundation.
+- [x] **REC-01** Guarded Colab session recovery foundation; replacement compute requires explicit opt-in.
+- [x] **PLAN-01–PLAN-03** Architecture blueprint, roadmap, stable work-item IDs, SHA audit register, and Kanban governance documented.
 
-### Ready — Siap dikerjakan setelah rancangan ditinjau
-- [ ] **SHA-01–SHA-18** Threat model and security hardening baseline.
+### In Progress
+- None. This branch is currently at the planning baseline; no new feature implementation is active.
+
+### Ready
+- [ ] **PLAN-04** Review architecture feasibility and confirm implementation boundaries before coding.
+
+### Backlog
+- [ ] **SHA-01–SHA-18** Security threat model and hardening requirements.
 - [ ] **CORE-01–CORE-07** Shared Python backend core and service interfaces.
 - [ ] **API-01–API-04** Versioned REST/WebSocket API and health endpoints.
-- [ ] **OBS-01–OBS-05** Event contracts, live logs, tracing, metrics, and durable journal.
-- [ ] **CLI-01–CLI-07** Standalone user CLI.
-
-### Backlog — Tahap berikutnya
 - [ ] **ACC-01–ACC-05** Multi-account policy and safe failover.
 - [ ] **COLAB-01–COLAB-05** Shared Colab adapter and runtime capabilities.
+- [ ] **OBS-01–OBS-05** Real-time event stream, logs, tracing, metrics, and durable journal.
 - [ ] **DBG-01–DBG-08** Colab preflight, error diagnosis, repair, and verification.
 - [ ] **WD-01–WD-08** Independent watchdog, peer monitoring, incident journal, and recovery.
 - [ ] **MCP-01–MCP-08** Authenticated MCP server and AI client integration.
+- [ ] **CLI-01–CLI-07** Standalone user CLI.
 - [ ] **PLAT-01–PLAT-08** Android, Windows, Linux, macOS, Desktop, and Web runtime adapters.
 - [ ] **QA-01–QA-07** Cross-platform quality, security audit, and release.
 
 ### Blocked / Constraint
-- [ ] **WD-08 / MCP-08** AI cannot wake a Colab-hosted MCP endpoint after Colab stops unless an independent authorized device/control path is reachable. No VPS is planned; local/LAN and explicitly reachable peer paths are the supported initial scope. Universal internet P2P reachability is not assumed.
+- [ ] **WD-08 / MCP-08** AI cannot wake a Colab-hosted MCP endpoint after Colab stops unless an independent authorized device/control path is reachable. No VPS is planned; initial support targets local/LAN and explicitly reachable peers. Universal internet P2P reachability is not assumed.
 
 ### Current execution pointer
-- **Current phase:** Planning baseline completed; implementation not started from this roadmap.
-- **Next work item:** PLAN-04 — review architecture feasibility, then SHA-01 — threat model.
+- **Current phase:** Planning baseline completed; feature implementation not started.
+- **Next item:** PLAN-04, followed by SHA-01 threat modeling.
 - **Active implementation:** None.
 - **Last progress update:** 2026-12-29.
-- **Rule:** Before ending a coding batch, update this board, `docs/FEATURE_ROADMAP.md`, and the progress log with commit SHA and verification evidence.
-
+- **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
 
 See also: [Architecture Blueprint](docs/ARCHITECTURE_BLUEPRINT.md) · [Feature Roadmap](docs/FEATURE_ROADMAP.md) · [Security SHA Register](docs/SECURITY_SHA_REGISTER.md).
 
