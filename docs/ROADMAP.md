@@ -1,4 +1,6 @@
-# Development roadmap
+# Historical Android baseline roadmap
+
+> This document records work completed before the current multi-platform Phase 0 plan. Its checked items describe the existing Android/Colab baseline only; they do not certify the new architecture/security plan, authorize new work, or override the current gate in `FEATURE_ROADMAP.md` and `PLAN_AUDIT_REPORT.md`.
 
 ## Milestone 1 — Android foundation
 - [x] [RETIRED — historical only] Legacy interactive Termux CLI companion (not a supported operator workflow)
