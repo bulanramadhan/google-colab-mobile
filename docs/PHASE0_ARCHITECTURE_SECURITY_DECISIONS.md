@@ -2,7 +2,7 @@
 
 Status: **Remediation draft — pending independent review**
 Date: 2026-12-29
-Scope: PLAN-AUD-01 through PLAN-AUD-26
+Scope: PLAN-AUD-01 through PLAN-AUD-27
 Rule: This document records design constraints only. It does not implement or authorize application features.
 
 ## 1. Android service boundary (PLAN-AUD-01)
@@ -303,7 +303,7 @@ All documentation must label these entrypoints as retired/non-supported, includi
 
 ## 20. Review status and limitations
 
-These decisions remediate design gaps on paper only. They have not been implemented, tested against a running app, or validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-10 and PLAN-AUD-13..PLAN-AUD-17, PLAN-AUD-19, and PLAN-AUD-20 are **Remediated — Pending Review**; PLAN-AUD-11, PLAN-AUD-12, PLAN-AUD-18, and PLAN-AUD-21..PLAN-AUD-26 remain open pending explicit residual-risk and design resolution. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
+These decisions remediate design gaps on paper only. They have not been implemented, tested against a running app, or validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-10 and PLAN-AUD-13..PLAN-AUD-17, PLAN-AUD-19, and PLAN-AUD-20 are **Remediated — Pending Review**; PLAN-AUD-11, PLAN-AUD-12, PLAN-AUD-18, and PLAN-AUD-21..PLAN-AUD-27 remain open pending explicit residual-risk and design resolution. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
 
 
 
@@ -410,6 +410,18 @@ The Web UI must assume all repository content, notebook cells/output, Colab stdo
 Deploy a restrictive Content-Security-Policy with nonces/hashes for required scripts, no `unsafe-eval`, no broad `unsafe-inline`, and narrowly allowlisted connect/image/font sources. Add appropriate security headers (frame restrictions, MIME sniffing protection, referrer policy, and permissions policy). Do not load executable code from notebook output or repository files. Keep frontend dependencies pinned and reviewed.
 
 Acceptance: tests cover stored/reflected XSS, malicious Markdown links, HTML attributes, SVG payloads, notebook outputs, DOM clobbering, and CSP violations; verify that rendered output cannot read session cookies or invoke privileged APIs.
+
+
+## 29. Release APK signing identity consistency (PLAN-AUD-27)
+
+The existing Android OAuth client and registered signing fingerprint are fixed compatibility inputs. A release build must not bypass the fingerprint check merely because it uses `android/key.properties` instead of the debug keystore.
+
+- Verify the final APK signer certificate for every distributable build type, debug and release, against the fixed registered SHA-1.
+- Fail the build before artifact publication if the certificate is missing, ambiguous, or mismatched.
+- Do not add a new SHA-1 to Google Cloud Console, create a replacement OAuth client, or silently change the release signing key.
+- If a distinct release signing identity is required in the future, stop and request an explicit owner-approved OAuth/signing migration; that migration is outside this plan.
+
+Acceptance: tests cover debug/release signer match, missing signer, mismatched release key, and APK re-signing after verification. The checksum and artifact publication must occur only after signer validation succeeds.
 
 ## Normative references used for this design review
 
