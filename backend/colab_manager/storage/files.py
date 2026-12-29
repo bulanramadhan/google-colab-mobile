@@ -42,10 +42,11 @@ class StorageProvider(Protocol):
 
 
 class LocalFileStorage:
-    """Root-confined local storage with bounded I/O and no symlink traversal.
+    """Root-confined local storage with bounded I/O and no recursive deletion.
 
-    The root is selected by a trusted platform adapter. This class does not
-    follow symlinks and intentionally does not provide recursive deletion.
+    Observed symlinks are rejected and resolved paths are checked against the
+    configured root. This is not an OS-level sandbox or a guarantee against a
+    hostile process racing path checks; platform adapters must protect the root.
     """
 
     def __init__(
