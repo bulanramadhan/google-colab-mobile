@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Provision Flutter, Java 17 and Android SDK on a fresh Colab/Linux VM."""
 from __future__ import annotations
-import os, shutil, stat, subprocess, sys, tarfile, tempfile, urllib.request, zipfile
+import hashlib, json, os, shutil, stat, subprocess, sys, tarfile, tempfile, urllib.request, zipfile
 from pathlib import Path
 
-FLUTTER_VERSION = os.environ.get("COLAB_FLUTTER_VERSION", "3.32.8")
+FLUTTER_VERSION = "3.32.8"
+FLUTTER_FRAMEWORK_REVISION = "edada7c56edf4a183c1735310e123c7f923584f1"
+FLUTTER_SHA256 = "c2c7d75f9be53f10f3fdba2f7e042b2ef0852cc088392b374bcec34c6204ed8c"
 ANDROID_HOME = Path(os.environ.get("ANDROID_HOME", os.environ.get("ANDROID_SDK_ROOT", "/content/android-sdk"))).expanduser()
 FLUTTER_HOME = Path(os.environ.get("FLUTTER_HOME", "/content/flutter")).expanduser()
 JAVA17_HOME = Path("/usr/lib/jvm/java-17-openjdk-amd64")
@@ -39,22 +41,52 @@ def ensure_java17(env: dict[str, str]) -> None:
     env["JAVA_HOME"] = str(JAVA17_HOME)
     env["PATH"] = str(JAVA17_HOME / "bin") + os.pathsep + env.get("PATH", "")
 
+def verify_flutter(flutter: str, env: dict[str, str]) -> None:
+    result = subprocess.run(
+        [flutter, "--version", "--machine"],
+        env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        check=True,
+    )
+    try:
+        metadata = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise RuntimeError("Flutter tidak menghasilkan metadata versi yang valid.") from error
+    if (
+        metadata.get("frameworkVersion") != FLUTTER_VERSION
+        or metadata.get("frameworkRevision") != FLUTTER_FRAMEWORK_REVISION
+    ):
+        raise RuntimeError(
+            "Flutter toolchain tidak cocok dengan versi/revisi yang dipatok. "
+            f"Expected={FLUTTER_VERSION}/{FLUTTER_FRAMEWORK_REVISION}; "
+            f"actual={metadata.get('frameworkVersion')}/{metadata.get('frameworkRevision')}"
+        )
+
+
 def ensure_flutter(env: dict[str, str]) -> None:
     existing = shutil.which("flutter", path=env.get("PATH"))
     if existing:
-        info(f"[INFO] Flutter tersedia: {existing}")
+        verify_flutter(existing, env)
+        info(f"[SUCCESS] Flutter pinned version verified: {existing}")
         return
+
     flutter = FLUTTER_HOME / "bin/flutter"
     if not flutter.is_file():
-        info(f"[INFO] Installing Flutter {FLUTTER_VERSION}...")
+        info(f"[INFO] Installing pinned Flutter {FLUTTER_VERSION}...")
         FLUTTER_HOME.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="gcm-flutter-") as temp:
             archive = Path(temp) / "flutter.tar.xz"
             download(FLUTTER_URL, archive)
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            if digest != FLUTTER_SHA256:
+                raise RuntimeError(
+                    "SHA-256 Flutter archive tidak cocok; ekstraksi dibatalkan. "
+                    f"Expected={FLUTTER_SHA256}; actual={digest}"
+                )
             with tarfile.open(archive, "r:xz") as bundle:
                 bundle.extractall("/content", filter="data")
     if not flutter.is_file():
         raise RuntimeError(f"Flutter tidak ditemukan setelah instalasi: {flutter}")
+    verify_flutter(str(flutter), env)
     env["PATH"] = str(FLUTTER_HOME / "bin") + os.pathsep + env.get("PATH", "")
 
 def ensure_android_sdk(env: dict[str, str]) -> None:
