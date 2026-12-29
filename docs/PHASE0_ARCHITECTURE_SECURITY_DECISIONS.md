@@ -2,7 +2,7 @@
 
 Status: **Remediation draft — pending independent review**
 Date: 2026-12-29
-Scope: PLAN-AUD-01 through PLAN-AUD-27
+Scope: PLAN-AUD-01 through PLAN-AUD-28
 Rule: This document records design constraints only. It does not implement or authorize application features.
 
 ## 1. Android service boundary (PLAN-AUD-01)
@@ -422,6 +422,21 @@ The existing Android OAuth client and registered signing fingerprint are fixed c
 - If a distinct release signing identity is required in the future, stop and request an explicit owner-approved OAuth/signing migration; that migration is outside this plan.
 
 Acceptance: tests cover debug/release signer match, missing signer, mismatched release key, and APK re-signing after verification. The checksum and artifact publication must occur only after signer validation succeeds.
+
+
+## 30. Build-toolchain and Gradle distribution integrity (PLAN-AUD-28)
+
+HTTPS transport alone does not prove that a downloaded toolchain archive is authentic or unmodified. The current bootstrap downloads Flutter and Android command-line tools without verifying a trusted digest; the checked-in Gradle wrapper properties pin a version but do not include `distributionSha256Sum`.
+
+Before any build is authorized:
+- Pin exact Flutter, Android command-line tools, platform/build-tools, NDK, Java, and Gradle versions in a reviewed toolchain manifest.
+- Obtain expected SHA-256 digests or signed release metadata from the official publisher over an independently trusted channel; verify each archive before extraction or execution.
+- Add Gradle `distributionSha256Sum` for the exact wrapper distribution and verify the wrapper JAR using a trusted digest/signature.
+- Fail closed when a digest is missing, mismatched, or cannot be verified. Never silently update a toolchain version or checksum from the downloaded artifact itself.
+- Record toolchain version, archive digests, wrapper digest, dependency lock digest, and source commit in the build provenance record.
+- Keep package manager signature verification enabled and review the trust root/metadata used by Android SDK Manager.
+
+Acceptance: tampered Flutter/Android/Gradle archives and wrapper JARs are rejected before execution; a clean build records the complete verified toolchain manifest.
 
 ## Normative references used for this design review
 
