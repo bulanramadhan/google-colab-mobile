@@ -67,6 +67,8 @@ class StorageRepositoryTests(unittest.TestCase):
             state=ExecutionState.QUEUED,
             created_at="2026-12-29T00:00:00Z",
             updated_at="2026-12-29T00:00:00Z",
+            idempotency_key="intent-1",
+            request_fingerprint="fingerprint-1",
         )
         self.executions.save(execution)
         self.assertEqual(self.executions.get("execution-1"), execution)
@@ -78,6 +80,8 @@ class StorageRepositoryTests(unittest.TestCase):
             state=ExecutionState.RUNNING,
             created_at=execution.created_at,
             updated_at="2026-12-29T00:01:00Z",
+            idempotency_key=execution.idempotency_key,
+            request_fingerprint=execution.request_fingerprint,
         )
         self.executions.save(updated)
         self.assertEqual(self.executions.get("execution-1"), updated)
