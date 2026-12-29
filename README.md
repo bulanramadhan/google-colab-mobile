@@ -24,10 +24,11 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **API-02** Authenticated reconnectable WebSocket event stream with one-time tickets, account filtering, cursor replay, and redacted SQLite event journal; 15 event/ticket/WebSocket tests passed.
 
 ### In Progress
-- **API-01** Authenticated account/project/execution routes are implemented over SEC-03 services; 10 API route tests pass. A real Google OAuth TokenVerifier and runtime execution engine remain open.
+- **API-01** Authenticated account/project/execution routes are implemented over SEC-03 services; 10 API route tests pass. Runtime inventory list/detail routes are now implemented on the backend feature branch with account-scoped provider access; real Google OAuth and the concrete Colab provider remain open.
 - **API-03 / API-04** Local FastAPI health/readiness, lifecycle, loopback-only binding, exact CORS allowlist, request-size limits, request IDs, and security headers implemented; remote TLS and rate limits remain open.
 - **CORE-02** Secret-free validated settings, explicit DI container, and ordered lifecycle manager merged to `develop`; 9 tests pass. Static analysis and Python 3.10/Chaquopy compatibility remain open.
 - **CORE-03** Versioned SQLite schema, repositories, transaction handling, and account/project integrity constraints merged to `develop`; 9 storage tests pass. Platform compatibility remains open.
+- **COLAB-05 (partial)** Backend feature branch adds persisted account-owned runtime inventory and authenticated list/detail API routes. Provider contract is defined; official Colab API adapter and live OAuth integration are not yet implemented or verified.
 - **CORE-04** Shared StorageProvider contract and bounded root-confined local adapter merged to `develop`; 6 file tests pass; combined 29-test suite, editable install, and compileall pass. Google Drive and platform-native providers remain open.
 - **SEC-03** Service-level scopes/account ownership and idempotent execution request fingerprints implemented; role/approval/MCP policy work remains open.
 - **SEC-07** Free direct P2P policy: direct path first, STUN-assisted ICE second, and no TURN/relay fallback. Policy tests cover rejection of relay paths; concrete WebRTC transport, signaling/pairing, and live CGNAT verification remain open.
@@ -56,8 +57,8 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 
 ### Current execution pointer
 - **Current phase:** Phase 3 — API and platform runtime integration.
-- **Next item:** Implement concrete WebRTC DataChannel transport, signaling, and secure peer pairing for direct-only P2P; then run carrier CGNAT tests and document unreachable network classes.
-- **Active work:** `feature/p2p-only-connectivity` (direct P2P + STUN-only policy; no data relay).
+- **Next item:** Implement the concrete Colab runtime provider behind the new runtime inventory contract, then connect execution orchestration to that provider.
+- **Active work:** `feature/backend-core-completion` (authorized runtime inventory API and persistence).
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
 

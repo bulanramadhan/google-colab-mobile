@@ -1,6 +1,6 @@
 # Feature Roadmap
 
-Status: **Phase 0 audit PASS; Phase 1 security baseline documented; CORE-01 package foundation in progress**
+Status: **Phase 0 audit PASS; Phase 1 security baseline documented; backend API/runtime integration in progress**
 Canonical integration baseline: `develop` (task work remains on scoped branches)
 Last reviewed: 2026-12-29
 
@@ -82,7 +82,7 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 - [ ] **COLAB-02** Runtime lifecycle operations with explicit account ownership.
 - [ ] **COLAB-03** Jupyter execution, stdin, cancellation, and output streaming through shared services.
 - [ ] **COLAB-04** Drive mount and file operations with bounded streaming and resumable transfers.
-- [ ] **COLAB-05** Colab runtime capability and environment discovery.
+- [ ] **COLAB-05** Colab runtime capability and environment discovery. (Runtime inventory persistence and API surface partially implemented; concrete Colab provider and capability discovery remain open.)
 
 ## Phase 5 — Real-time observability and Colab AI debugging
 
@@ -179,6 +179,9 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
 
 ## Progress log
+
+| 2026-12-29 | COLAB-05 / API-01 | Added SQLite v5 account-owned runtime inventory, provider interface, authorization-enforcing runtime service, and authenticated REST list/detail routes. Added runtime service and API isolation tests; automated execution is pending because this GitHub-only editing session has no repository test runner. Concrete Google Colab provider, live OAuth, and runtime lifecycle operations remain open. | `feature/backend-core-completion` |
+
 
 | 2026-12-29 | SEC-07 managed relay | Added Cloudflare Realtime TURN credential adapter using the official generate-ice-servers endpoint, short-lived credentials, response validation, and mandatory TURN/TLS-443. 10 provider tests and combined 112-test suite pass; editable `[api,test]` install and compileall pass in isolated Python 3.13.5 workspace. Secret-store adapter and real WebRTC/CGNAT transport remain open. | `feature/cloudflare-turn-provider` |
 

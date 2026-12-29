@@ -12,6 +12,7 @@ from colab_manager.core.contracts import (
     AccountSummary,
     ExecutionMode,
     ProjectSummary,
+    RuntimeSummary,
 )
 from colab_manager.security.principal import Principal
 from colab_manager.services.local import (
@@ -19,12 +20,14 @@ from colab_manager.services.local import (
     LocalExecutionService,
     LocalProjectService,
 )
+from colab_manager.services.runtime import LocalRuntimeService
 from colab_manager.storage.database import SqliteDatabase
 from colab_manager.storage.repositories import (
     AccountRepository,
     ExecutionRepository,
     ProjectRepository,
 )
+from colab_manager.storage.runtime_repository import RuntimeRepository
 
 
 class FakeTokenVerifier:
@@ -35,6 +38,13 @@ class FakeTokenVerifier:
         if access_token not in self.principals:
             raise ValueError("invalid token")
         return self.principals[access_token]
+
+
+class FakeRuntimeProvider:
+    def list_runtimes(self, account_id: str):
+        if account_id == "account-1":
+            return (RuntimeSummary("runtime-1", account_id, "idle", "Primary"),)
+        return (RuntimeSummary("runtime-2", account_id, "busy", "Secondary"),)
 
 
 class ApiDomainRouteTests(unittest.TestCase):
@@ -56,6 +66,7 @@ class ApiDomainRouteTests(unittest.TestCase):
                 "executions:create",
                 "executions:read",
                 "executions:cancel",
+                "runtimes:read",
             }
         )
         self.principal_one = Principal("user-1", frozenset({"account-1"}), scopes)
@@ -72,6 +83,7 @@ class ApiDomainRouteTests(unittest.TestCase):
             account_service=LocalAccountService(self.accounts),
             project_service=LocalProjectService(self.projects),
             execution_service=LocalExecutionService(self.executions, self.projects),
+            runtime_service=LocalRuntimeService(RuntimeRepository(self.database), FakeRuntimeProvider()),
         )
         self.client = TestClient(self.app)
 
@@ -125,6 +137,33 @@ class ApiDomainRouteTests(unittest.TestCase):
         self.assertEqual(listed.status_code, 200)
         self.assertEqual([item["project_id"] for item in listed.json()["data"]], ["project-1"])
         self.assertEqual(fetched.status_code, 200)
+
+    def test_runtime_inventory_is_authenticated_and_account_scoped(self) -> None:
+        response = self.client.get(
+            "/api/v1/runtimes",
+            params={"account_id": "account-1"},
+            headers=self.auth(),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["data"][0]["runtime_id"], "runtime-1")
+
+    def test_runtime_inventory_rejects_cross_account_access(self) -> None:
+        response = self.client.get(
+            "/api/v1/runtimes",
+            params={"account_id": "account-2"},
+            headers=self.auth(),
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["code"], "permission_denied")
+
+    def test_runtime_detail_is_scoped_to_account(self) -> None:
+        response = self.client.get(
+            "/api/v1/runtimes/runtime-1",
+            params={"account_id": "account-1"},
+            headers=self.auth(),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["data"]["state"], "idle")
 
     def test_execution_submission_is_idempotent(self) -> None:
         first = self.client.post(
