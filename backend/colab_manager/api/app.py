@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import uuid
 from contextlib import asynccontextmanager
 from typing import Callable, Iterable
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Header, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -15,6 +16,9 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from colab_manager.api.v1.contracts import API_VERSION
 from colab_manager.core.config import BackendSettings
 from colab_manager.core.lifecycle import BackendLifecycle
+from colab_manager.observability.events import EventJournal
+from colab_manager.security.principal import TokenVerifier
+from colab_manager.security.tickets import ConnectionTicketStore
 
 
 class RequestTooLargeError(Exception):
@@ -36,6 +40,14 @@ class LocalApiSecurityMiddleware:
         self.max_request_bytes = max_request_bytes
 
     async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] == "websocket":
+            headers = {key.lower(): value for key, value in scope.get("headers", [])}
+            origin = headers.get(b"origin")
+            if origin is not None and origin.decode("latin-1") not in self.allowed_origins:
+                await send({"type": "websocket.close", "code": 4403})
+                return
+            await self.app(scope, receive, send)
+            return
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
@@ -110,6 +122,9 @@ def create_app(
     allowed_origins: Iterable[str] = (),
     readiness_check: Callable[[], bool] | None = None,
     lifecycle: BackendLifecycle | None = None,
+    token_verifier: TokenVerifier | None = None,
+    event_journal: EventJournal | None = None,
+    ticket_store: ConnectionTicketStore | None = None,
     max_request_bytes: int = 1024 * 1024,
 ) -> FastAPI:
     """Create the local API app; network serving remains the host's responsibility."""
@@ -124,6 +139,7 @@ def create_app(
         )
 
     origins = frozenset(allowed_origins)
+    tickets = ticket_store or ConnectionTicketStore()
     if "*" in origins:
         raise ValueError("Wildcard CORS origins are not permitted.")
     for origin in origins:
@@ -164,6 +180,85 @@ def create_app(
         max_request_bytes=max_request_bytes,
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
+
+
+    @app.post("/api/v1/events/ticket")
+    async def create_event_ticket(authorization: str | None = Header(default=None)):
+        if token_verifier is None or event_journal is None:
+            return JSONResponse(
+                {"detail": "Authenticated event streaming is not configured."},
+                status_code=503,
+            )
+        scheme, separator, access_token = (authorization or "").partition(" ")
+        if not separator or scheme.lower() != "bearer" or not access_token.strip():
+            return JSONResponse({"detail": "Bearer authentication is required."}, status_code=401)
+        try:
+            principal = token_verifier.verify(access_token.strip())
+        except Exception:
+            return JSONResponse({"detail": "Authentication failed."}, status_code=401)
+        if "events:read" not in principal.scopes:
+            return JSONResponse({"detail": "Event read permission is required."}, status_code=403)
+        ticket = tickets.issue(principal)
+        return {"ticket": ticket, "expires_in_seconds": tickets.ttl_seconds}
+
+    @app.websocket("/api/v1/events")
+    async def event_stream(websocket: WebSocket) -> None:
+        if token_verifier is None or event_journal is None:
+            await websocket.close(code=1013)
+            return
+        ticket = websocket.query_params.get("ticket", "")
+        principal = tickets.consume(ticket)
+        if principal is None:
+            await websocket.close(code=4401)
+            return
+        if "events:read" not in principal.scopes:
+            await websocket.close(code=4403)
+            return
+        try:
+            cursor = int(websocket.query_params.get("cursor", "0"))
+        except ValueError:
+            await websocket.close(code=4400)
+            return
+        if cursor < 0:
+            await websocket.close(code=4400)
+            return
+
+        await websocket.accept()
+        idle_cycles = 0
+        try:
+            while True:
+                records = event_journal.read_after(
+                    cursor,
+                    limit=100,
+                    account_ids=tuple(sorted(principal.account_ids)),
+                )
+                for event in records:
+                    await websocket.send_json(
+                        {
+                            "cursor": event.cursor,
+                            "event_id": event.event_id,
+                            "timestamp": event.timestamp,
+                            "event_type": event.event_type,
+                            "severity": event.severity.value,
+                            "source_id": event.source_id,
+                            "account_id": event.account_id,
+                            "trace_id": event.trace_id,
+                            "payload": event.payload,
+                        }
+                    )
+                    cursor = event.cursor
+                try:
+                    message = await asyncio.wait_for(websocket.receive_text(), timeout=0.5)
+                    if message == "ping":
+                        await websocket.send_json({"type": "pong", "cursor": cursor})
+                    idle_cycles = 0
+                except asyncio.TimeoutError:
+                    idle_cycles += 1
+                    if idle_cycles >= 40:
+                        await websocket.send_json({"type": "heartbeat", "cursor": cursor})
+                        idle_cycles = 0
+        except WebSocketDisconnect:
+            return
 
     @app.get("/api/v1/health/live")
     async def live() -> dict[str, str]:
