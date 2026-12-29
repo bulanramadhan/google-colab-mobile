@@ -364,12 +364,12 @@ class DirectPeerDataChannel {
       value.startsWith('stun:') &&
       value.length <= 512 &&
       !value.contains('@') &&
-      !RegExp(r'\\s').hasMatch(value);
+      !RegExp(r'\s').hasMatch(value);
 
   static bool isRelayCandidate(String candidate) =>
-      RegExp(r'\\btyp\\s+relay\\b', caseSensitive: false).hasMatch(candidate);
+      RegExp(r'\btyp\s+relay\b', caseSensitive: false).hasMatch(candidate);
 
   static bool containsRelayCandidate(String sdp) => sdp
-      .split(RegExp(r'\\r?\\n'))
+      .split(RegExp(r'\r?\n'))
       .any((line) => line.startsWith('a=candidate:') && isRelayCandidate(line));
 }
