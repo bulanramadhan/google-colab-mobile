@@ -82,6 +82,12 @@ MIGRATIONS = (
             "CREATE UNIQUE INDEX idx_executions_account_idempotency ON executions(account_id, idempotency_key) WHERE idempotency_key IS NOT NULL",
         ),
     ),
+    Migration(
+        version=4,
+        statements=(
+            "ALTER TABLE executions ADD COLUMN request_fingerprint TEXT NOT NULL DEFAULT ''",
+        ),
+    ),
 )
 
 
