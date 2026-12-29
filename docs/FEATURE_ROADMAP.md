@@ -31,8 +31,8 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 **Current status:** SEC-01 owner review accepted; threat model/test plan and SEC-02..SEC-12 architecture/control contracts are merged to `develop`. Security implementation and executable verification remain open.
 
 - [x] **SEC-01** Threat model: assets, trust boundaries, attacker model, abuse cases, and data-flow diagrams. Owner risk review recorded; executable abuse-case verification and implementation controls remain open.
-- [ ] **SEC-02** Authentication architecture: Google OAuth per platform, mandatory Authorization Code + PKCE S256 for the browser public-client flow, and no duplicate token persistence. **Architecture documented; implementation, owner review of detailed flows, and live OAuth verification remain open.**
-- [ ] **SEC-03** Authorization: server-side RBAC/capabilities scoped by account, project, task, and operation. **In Progress** — service-level scope/account ownership enforcement and idempotent execution submission implemented; 9 service tests and combined 79-test suite pass in isolated Python 3.13.5 workspace. Role templates, approvals, AI/MCP allowlists, and full policy versioning remain open.
+- [ ] **SEC-02** Authentication architecture: Google OAuth per platform, mandatory Authorization Code + PKCE S256 for the browser public-client flow, and no duplicate token persistence. **Partial implementation:** Google OIDC RS256 ID-token verification, issuer/audience/time validation, configured existing OAuth audiences, and injected subject-to-principal resolver are implemented. Platform-specific PKCE/account-linking integration, live Google verification, and secure credential-store adapters remain open.
+- [ ] **SEC-03** Authorization: server-side RBAC/capabilities scoped by account, project, task, and operation. **Partial implementation** — service-level scope/account ownership enforcement, idempotent execution submission, fenced worker claims, and account-scoped runtime/file services are implemented. Prior service tests passed in earlier isolated runs; the new lifecycle/Drive/worker tests have not been executed. Role templates, approvals, AI/MCP allowlists, and policy versioning remain open.
 - [ ] **SEC-04** Secret storage adapters for Android Keystore, Windows Credential Manager, macOS Keychain, and Linux Secret Service.
 - [ ] **SEC-05** MCP credential lifecycle: separate credentials, scoped permissions, expiry, rotation, and revocation.
 - [ ] **SEC-06** Local API hardening: loopback-only defaults, origin/CSRF controls where relevant, request limits, and safe CORS. **Partial** — loopback app factory, Host/Origin, CORS, request-size limits, and security headers implemented; auth middleware, rate limits, and production listener controls remain open.
@@ -46,19 +46,19 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 ## Phase 2 — Shared Python backend core
 
-**Current status:** Shared Python core, validated configuration/DI/lifecycle, SQLite repositories, local storage abstraction, versioned API contracts, framework-independence checks, FastAPI loopback host, authenticated domain routes, event WebSocket, and account-owned runtime inventory API are implemented across scoped branches. On `feature/backend-core-completion`, execution request metadata is now persisted (schema v6) and an atomic single-attempt worker claim protocol with fencing tokens is implemented (schema v7). The concrete Colab provider, live OAuth verifier, Colab lifecycle/execution adapter, Drive adapter, and executable integration verification remain open.
+**Current status:** Shared Python core, validated configuration/DI/lifecycle, SQLite repositories, local storage abstraction, versioned API contracts, framework-independence checks, loopback FastAPI host, authenticated domain/file routes, event WebSocket, Google OIDC verifier boundary, Colab runtime inventory/lifecycle provider, Jupyter execution adapter, Drive storage adapter, and backend composition root are implemented on scoped branches. SQLite schema v6/v7 persists complete execution payloads and fenced worker claims. Full tests have not yet been executed; live Google account mapping, Colab runtime/Jupyter, Drive acceptance, and platform integration remain open.
 
 - [x] **CORE-01** Create importable backend package and stable service interfaces. Package metadata, immutable contracts, typed errors, service Protocols, editable install, 5 unit tests, and syntax compilation verified in an isolated Python 3.13.5 workspace. Android/Chaquopy compatibility remains open.
 - [ ] **CORE-02** Configuration, dependency injection, typed errors, and lifecycle management. **In Progress** — secret-free validated settings, explicit lazy service container with cycle detection, ordered startup/shutdown with rollback, and 9 additional tests pass; editable installation, combined 14-test suite, and compileall pass in an isolated Python 3.13.5 workspace. Static analysis and platform checks remain pending.
-- [ ] **CORE-03** SQLite repositories and schema migration framework. **In Progress** — versioned schema, parameterized account/project/execution repositories, transaction rollback, foreign-key ownership constraints, and 9 storage tests authored; 23 combined tests pass, editable install and compileall pass in isolated Python 3.13.5 workspace.
-- [ ] **CORE-04** File/storage abstraction for Android, desktop, Colab Local, and Google Drive. **In Progress** — common StorageProvider contract and bounded local filesystem adapter implemented; 6 file tests, combined 29-test suite, editable install, and compileall pass in isolated Python 3.13.5 workspace. Google Drive and platform-specific providers remain follow-up adapters.
+- [ ] **CORE-03** SQLite repositories and schema migration framework. **In Progress** — versioned schema v7, parameterized repositories, transaction rollback, foreign-key ownership constraints, durable execution payloads, and atomic fenced worker claims implemented. New migration/worker tests are authored but not executed in this session.
+- [ ] **CORE-04** File/storage abstraction for Android, desktop, Colab Local, and Google Drive. **In Progress** — common StorageProvider contract, bounded local filesystem adapter, and Colab Jupyter contents/files adapter with account-scoped service/API are implemented. Transfers are currently bounded to 40 MiB and buffered in memory; resumable/chunked transfers and platform-specific secure roots remain open. New Drive tests are authored but not executed.
 - [x] **CORE-05** Versioned Pydantic API contracts and compatibility policy. Strict v1 request models, forward-tolerant response models, generic envelopes, stable error contract, and optional Pydantic API extra; 9 API tests, combined 38-test suite, editable install with `[api]`, and compileall pass in isolated Python 3.13.5 workspace.
 - [x] **CORE-06** Unit tests proving core services run without Flutter or FastAPI. Fresh subprocess blocks Flutter/FastAPI/Pydantic imports while exercising settings, SQLite repositories, local file storage, DI, and lifecycle; combined 39-test suite passes in isolated Python 3.13.5 workspace.
 - [x] **CORE-07** Platform runtime adapter interface and capability discovery. Explicit RuntimeAdapter Protocol, platform registry, and capability requirement resolver; 8 runtime tests, combined 47-test suite, editable install with `[api]`, and compileall pass in isolated Python 3.13.5 workspace. No concrete Android/Desktop/Colab runtime adapter is claimed implemented.
 
 ## Phase 3 — API and platform runtime
 
-- [ ] **API-01** FastAPI REST API under `/api/v1`. **In Progress** — local app factory, health/version routes, authenticated account/project/execution endpoints, service-level authorization, safe error envelopes, and idempotent execution submission implemented. Runtime APIs and real OAuth verifier remain open.
+- [ ] **API-01** FastAPI REST API under `/api/v1`. **In Progress** — local app factory, health/version routes, authenticated account/project/execution/runtime/file endpoints, service-level authorization, safe error envelopes, idempotent execution submission, and Google OIDC verifier implementation are present. Live account-principal resolver integration and full API suite execution remain open.
 - [x] **API-02** Authenticated WebSocket event stream with reconnect cursors. Durable SQLite event journal, central credential redaction, short-lived single-use connection tickets, scope/account filtering, and cursor-based WebSocket replay; 15 event/ticket/WebSocket tests pass. Concrete OAuth TokenVerifier integration remains SEC-02 work.
 - [ ] **API-03** Health/readiness endpoints and graceful shutdown. **In Progress** — live/ready/version routes and lifecycle integration implemented.
 - [ ] **API-04** Local API binds to loopback by default and rejects unauthorized origins/clients. **In Progress** — loopback-only host gate, TrustedHost, exact CORS allowlist, body-size limit, request ID, and security headers implemented.
@@ -78,17 +78,17 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 - [ ] **ACC-03** Same-account token refresh before account failover.
 - [ ] **ACC-04** Failover only for eligible authentication/availability failures; never bypass quotas, rate limits, suspension, or enforcement.
 - [ ] **ACC-05** Account/runtime/project ownership checks and cross-account isolation tests.
-- [ ] **COLAB-01** Extract Colab API and Jupyter execution logic into backend adapters.
-- [ ] **COLAB-02** Runtime lifecycle operations with explicit account ownership.
-- [ ] **COLAB-03** Jupyter execution, stdin, cancellation, and output streaming through shared services.
-- [ ] **COLAB-04** Drive mount and file operations with bounded streaming and resumable transfers.
-- [ ] **COLAB-05** Colab runtime capability and environment discovery. (Runtime inventory persistence and API surface partially implemented; concrete Colab provider and capability discovery remain open.)
+- [ ] **COLAB-01** Extract Colab API and Jupyter execution logic into backend adapters. **Partial** — GoogleColabRuntimeProvider and JupyterKernelClient/ColabExecutionAdapter are implemented; live runtime acceptance remains open.
+- [ ] **COLAB-02** Runtime lifecycle operations with explicit account ownership. **Partial** — list/get/create/delete provider and authorized REST/service layer implemented; live lifecycle verification remains open.
+- [ ] **COLAB-03** Jupyter execution, stdin, cancellation, and output streaming through shared services. **Partial** — `.py`/`.ipynb` execution, stdin callback, output callback, and one-attempt worker implemented; API streaming, cancellation, and live runtime tests remain open.
+- [ ] **COLAB-04** Drive mount and file operations with bounded streaming and resumable transfers. **Partial** — account-scoped `/content` list/read/write/mkdir/delete service/API and bounded 40 MiB adapter implemented; mount orchestration, streaming/resume, and large-file acceptance remain open.
+- [ ] **COLAB-05** Colab runtime capability and environment discovery. **Partial** — concrete runtime inventory and lifecycle adapter implemented; accelerator/capability discovery and live acceptance remain open.
 
 ## Phase 5 — Real-time observability and Colab AI debugging
 
-- [ ] **OBS-01** Structured event envelope and correlation IDs across account/project/task/runtime.
-- [ ] **OBS-02** Structured logs, redaction, bounded buffering, and persistent event journal.
-- [ ] **OBS-03** Live stdout/stderr/progress/kernel event stream from Colab.
+- [ ] **OBS-01** Structured event envelope and correlation IDs across account/project/task/runtime. **Partial** — durable worker lifecycle events include account and execution trace correlation; full API/runtime/Drive correlation remains open.
+- [ ] **OBS-02** Structured logs, redaction, bounded buffering, and persistent event journal. **Partial** — SQLite event journal and credential redactor exist; worker lifecycle events are integrated, but all adapter logs and buffering policies remain open.
+- [ ] **OBS-03** Live stdout/stderr/progress/kernel event stream from Colab. **Partial** — Jupyter output callback exists; safe output persistence and authenticated live output streaming remain open.
 - [ ] **OBS-04** Trace spans and timing for API, runtime, execution, and recovery operations.
 - [ ] **OBS-05** Resource telemetry: RAM, disk, GPU/VRAM when available, and process state.
 - [ ] **DBG-01** Colab preflight checker for Python, pip, dependencies, imports, filesystem, and hardware capabilities.
@@ -180,6 +180,7 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 
 ## Progress log
 
+| 2026-12-29 | SEC-02/03, CORE-03/04, API-01, COLAB-01..05, OBS-01 partial | Added Google OIDC verifier/factory, Colab v1beta runtime inventory/lifecycle provider, Jupyter `.py`/`.ipynb` executor, scoped Drive file service/API, complete backend composition root, and lifecycle-managed fenced worker with event-journal checkpoints. Tests authored but not executed; live Google/Colab/Drive verification remains open. | `3c56d5712bd00b1a2b492cbe1c9a00d512c6e238` |
 | 2026-12-29 | COLAB-05 / API-01 | Added SQLite v5 account-owned runtime inventory, provider interface, authorization-enforcing runtime service, and authenticated REST list/detail routes. Added runtime service and API isolation tests; automated execution is pending because this GitHub-only editing session has no repository test runner. Concrete Google Colab provider, live OAuth, and runtime lifecycle operations remain open. | `feature/backend-core-completion` |
 | 2026-12-29 | CORE-03 / SEC-03 / COLAB-03 partial | Added SQLite migrations v6/v7 to persist source URI/mode and fence atomic worker claims. Added single-attempt worker orchestration: proven failures become failed, ambiguous failures become unknown, and no automatic replay occurs. Added repository and worker tests plus queue semantics documentation. Tests not executed in this GitHub-only session; Colab execution transport and reconciliation remain open. | `5a58ed694283997a5c15c9cbafb29ff4909a4c5c` |
 
@@ -264,7 +265,7 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [x] Independently review PLAN-AUD-30 — Prevent direct AI clients from bypassing app authorization and approval for privileged Colab tools.
 - [x] Complete internal adversarial second-pass review; all 30 findings closed at plan level (2026-12-29).
 
-No feature implementation is authorized while any gate item remains unchecked.
+The Phase 0 design gate is closed. Feature implementation is proceeding on scoped branches; each feature still must satisfy its implementation, security, and verification Definition of Done before it can be marked Done.
 
 | Date | Work item(s) | Change / evidence | Commit |
 |---|---|---|---|

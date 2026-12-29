@@ -19,3 +19,11 @@ ColabDriveStorage implements the shared StorageProvider contract over the authen
 ## Verification boundary
 
 Provider, lifecycle, Drive, API, and OIDC tests are present in the repository. They have not yet been executed in the current GitHub-only implementation session. Live Google OAuth, actual account-principal mapping, real Colab runtime creation/deletion, and Drive transfer acceptance must be verified before this backend increment can be considered complete.
+
+## Composition root
+
+`colab_manager.bootstrap.create_backend_runtime` wires the shared repositories, Google OIDC verifier, host-owned Colab access-token callback, Colab runtime provider, runtime lifecycle service, Drive storage/service, project source loader, local/Colab execution dispatcher, durable event journal, worker loop, and loopback FastAPI app. The host must inject the principal resolver, secure Colab access-token provider, project storage factory, and platform-local execution adapter. This avoids duplicating OAuth secrets or introducing a VPS. The worker loop is registered with BackendLifecycle and never requeues a running attempt after process restart.
+
+Runtime IDs exposed by the REST API are the final resource-name segment; the Google provider converts them to the canonical `runtimes/{runtimeId}` resource name. Runtime proxy credentials remain ephemeral.
+
+File uploads are bounded by the storage adapter to 40 MiB. The API request-body limit defaults to 1 MiB; a host that deliberately enables larger uploads must set `max_request_bytes` explicitly, never above the deployment's memory budget. Current transfers are buffered in memory and are not resumable.

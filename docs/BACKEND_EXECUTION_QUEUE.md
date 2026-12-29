@@ -18,4 +18,4 @@ Every newly submitted execution stores its account, project, source URI, executi
 
 ## Current boundary
 
-The queue, claim fencing, and one-attempt worker orchestration are implemented. Concrete Google Colab execution transport, live OAuth verification, and runtime-side reconciliation remain separate integration work. Do not describe the backend as complete until those adapters and the executable integration suite are verified.
+The queue, claim fencing, one-attempt worker orchestration, lifecycle-managed polling loop, and worker event-journal checkpoints are implemented. The Colab execution adapter now runs Python scripts and notebook code cells over Jupyter WebSocket, with stdin/output callbacks; it never resubmits an ambiguous request. Runtime-side reconciliation, cancellation, safe live output streaming, and actual Colab acceptance remain separate integration work. Do not describe the backend as complete until the full suite and live integration gates are verified.
