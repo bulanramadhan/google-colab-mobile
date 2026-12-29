@@ -58,7 +58,7 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 ## Phase 3 — API and platform runtime
 
 - [ ] **API-01** FastAPI REST API under `/api/v1`. **In Progress** — local app factory, health/version routes, authenticated account/project/execution endpoints, service-level authorization, safe error envelopes, and idempotent execution submission implemented. Runtime APIs and real OAuth verifier remain open.
-- [ ] **API-02** Authenticated WebSocket event stream with reconnect cursors. **In Progress** — durable SQLite event journal, central credential redaction, short-lived single-use connection tickets, scope/account filtering, and cursor-based WebSocket replay implemented; verification pending.
+- [x] **API-02** Authenticated WebSocket event stream with reconnect cursors. Durable SQLite event journal, central credential redaction, short-lived single-use connection tickets, scope/account filtering, and cursor-based WebSocket replay; 15 event/ticket/WebSocket tests pass. Concrete OAuth TokenVerifier integration remains SEC-02 work.
 - [ ] **API-03** Health/readiness endpoints and graceful shutdown. **In Progress** — live/ready/version routes and lifecycle integration implemented.
 - [ ] **API-04** Local API binds to loopback by default and rejects unauthorized origins/clients. **In Progress** — loopback-only host gate, TrustedHost, exact CORS allowlist, body-size limit, request ID, and security headers implemented.
 - [ ] **PLAT-01** Android embedded-Python feasibility spike and supported dependency matrix.
