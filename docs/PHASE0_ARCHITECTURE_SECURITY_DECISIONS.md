@@ -314,7 +314,7 @@ All documentation must label these entrypoints as retired/non-supported, includi
 
 ## 20. Review status and limitations
 
-These decisions remediate design gaps on paper only. The signing-guard scripts and retired wrapper entrypoints received narrowly scoped security hardening; the architecture decisions have not been implemented or tested against a running app and have not been validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-29 are **Remediated — Pending Review**; PLAN-AUD-30 remains open. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
+These decisions remediate design gaps on paper only. The signing-guard scripts and retired wrapper entrypoints received narrowly scoped security hardening; the architecture decisions have not been implemented or tested against a running app and have not been validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-29 are **Remediated — Pending Review**; PLAN-AUD-30 is **Remediated — Pending Review**. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
 
 
 
