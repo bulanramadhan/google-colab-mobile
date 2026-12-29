@@ -10,6 +10,7 @@ EXPECTED_ANDROID_SHA1="D4:61:2F:51:53:85:01:80:93:93:2D:AB:2F:CE:F5:95:FB:F3:59:
 NORMALIZED_EXPECTED_SHA1="$(tr -d ':' <<< "$EXPECTED_ANDROID_SHA1" | tr '[:lower:]' '[:upper:]')"
 NORMALIZED_KEY_SHA1=""
 EXPECTED_GRADLE_WRAPPER_JAR_SHA256="2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046"
+EXPECTED_GRADLE_DISTRIBUTION_SHA256="2ab88d6de2c23e6adae7363ae6e29cbdd2a709e992929b48b6530fd0c7133bd6"
 
 case "$MODE" in
   debug|release) ;;
@@ -97,6 +98,12 @@ if [[ ! -f android/gradle/wrapper/gradle-wrapper.jar || ! -f android/gradlew ]];
   trap - EXIT
 fi
 
+GRADLE_WRAPPER_PROPERTIES="android/gradle/wrapper/gradle-wrapper.properties"
+if ! grep -Fxq 'distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10.2-all.zip' "$GRADLE_WRAPPER_PROPERTIES" \
+  || ! grep -Fxq "distributionSha256Sum=$EXPECTED_GRADLE_DISTRIBUTION_SHA256" "$GRADLE_WRAPPER_PROPERTIES"; then
+  echo "[ERROR] Gradle wrapper URL/checksum does not match the pinned baseline." >&2
+  exit 1
+fi
 GRADLE_WRAPPER_JAR="android/gradle/wrapper/gradle-wrapper.jar"
 if [[ ! -f "$GRADLE_WRAPPER_JAR" ]]; then
   echo "[ERROR] Gradle wrapper JAR tidak ditemukan: $GRADLE_WRAPPER_JAR" >&2
