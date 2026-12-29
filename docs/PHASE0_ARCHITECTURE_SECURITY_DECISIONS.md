@@ -2,7 +2,7 @@
 
 Status: **Remediation draft — pending independent review**
 Date: 2026-12-29
-Scope: PLAN-AUD-01 through PLAN-AUD-20
+Scope: PLAN-AUD-01 through PLAN-AUD-23
 Rule: This document records design constraints only. It does not implement or authorize application features.
 
 ## 1. Android service boundary (PLAN-AUD-01)
@@ -303,7 +303,7 @@ All documentation must label these entrypoints as retired/non-supported, includi
 
 ## 20. Review status and limitations
 
-These decisions remediate design gaps on paper only. They have not been implemented, tested against a running app, or validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-10 and PLAN-AUD-13..PLAN-AUD-17, PLAN-AUD-19, and PLAN-AUD-20 are **Remediated — Pending Review**; PLAN-AUD-11, PLAN-AUD-12, and PLAN-AUD-18 remain open pending explicit residual-risk and scope resolution. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
+These decisions remediate design gaps on paper only. They have not been implemented, tested against a running app, or validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-10 and PLAN-AUD-13..PLAN-AUD-17, PLAN-AUD-19, and PLAN-AUD-20 are **Remediated — Pending Review**; PLAN-AUD-11, PLAN-AUD-12, PLAN-AUD-18, and PLAN-AUD-21..PLAN-AUD-23 remain open pending explicit residual-risk and design resolution. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
 
 
 
@@ -337,6 +337,45 @@ Default policy:
 - AI tool access to read project files and AI permission to transmit file contents are two independent capabilities.
 
 Acceptance: tests prove that content is not transmitted without a matching, unexpired approval; revoked/expired approvals fail closed; redaction occurs before outbound serialization; and the audit trail records the data category and recipient.
+
+
+## 23. Backend outbound network and SSRF boundary (PLAN-AUD-21)
+
+Privileged backend/control-plane HTTP clients must not fetch arbitrary URLs supplied by Colab runtime data, notebook output, repositories, AI tool arguments, webhook fields, or user-controlled metadata.
+
+- Use explicit per-integration destination allowlists (scheme, hostname, port, and path prefix where practical) for Google identity/API, Colab/Jupyter, GitHub, and other approved services.
+- Reject URL userinfo, unsupported schemes, nonstandard ports, IP-literal destinations unless explicitly required, and redirects outside the original allowlist. Revalidate every redirect target.
+- Resolve and validate all A/AAAA results; block loopback, private, link-local, multicast, reserved, and cloud metadata destinations. Defend against DNS rebinding and validate the connected peer address, not only the pre-resolution hostname.
+- Do not allow untrusted data to choose OAuth issuer/authorization-server metadata, MCP Protected Resource Metadata, callback URLs, or credential-bearing endpoints. Trust roots and issuers are configuration, not tool arguments.
+- Apply connection/read timeouts, response size limits, content-type checks, redirect limits, and egress audit events.
+- Explicit user-run notebook code may have arbitrary internet egress if the provider runtime permits it; this is a separate, consented execution capability and must not be confused with privileged backend egress.
+
+Acceptance: tests cover redirects to private IPs, DNS rebinding, IPv4/IPv6 literals, cloud metadata targets, encoded URL tricks, and malicious runtime-supplied URLs.
+
+## 24. Operation approval binding and replay resistance (PLAN-AUD-22)
+
+An approval is a narrowly scoped authorization for one exact operation, not a reusable "yes" flag.
+
+Each approval record must bind a cryptographically unpredictable approval identifier to: actor, account, project, task, resource, operation, normalized argument digest, risk classification, creation time, expiry, and single-use state. The canonical digest must include all security-relevant parameters and selected targets. Any argument, target, account, or scope change invalidates the approval and requires a new user confirmation.
+
+At execution time, the policy engine must atomically consume the approval, re-check current ownership/capabilities and task state, and reject expired, revoked, replayed, mismatched, or already-consumed approvals. A UI confirmation cannot authorize a later different action. The audit journal records the approval decision and resulting operation without copying secrets into the approval record.
+
+Acceptance: regression tests prove replay fails, parameter mutation invalidates consent, cross-account reuse fails, expiry is enforced, and concurrent requests cannot consume one approval twice.
+
+## 25. Local database, project file, and temporary data protection (PLAN-AUD-23)
+
+The event-journal encryption policy does not automatically protect SQLite, project source files, imported repository content, staging archives, temporary build inputs, or desktop sidecar files.
+
+Before release, classify each local store and define:
+- which fields/files are confidential or sensitive, including account metadata, private repository content, user scripts, notebook cells, and cached outputs;
+- the protection provided by Android app-private storage and OS full-disk encryption on each supported desktop platform, including limitations when a device is unlocked or compromised;
+- whether application-level encryption is required for particularly sensitive SQLite columns, local project files, or export bundles, and how keys are provisioned, rotated, and deleted;
+- secure temporary-file creation, restrictive permissions, cleanup after success/failure/cancellation, and no secrets in crash dumps or build logs;
+- backup/export encryption and clear user disclosure where backups are outside the app's control.
+
+Do not claim that app-private storage or an encrypted device protects data against malicious code running with the app's own permissions. If a platform cannot provide the promised protection, disable the sensitive persistence path or disclose the residual risk and obtain owner acceptance.
+
+Acceptance: tests inspect file permissions, temporary cleanup, backup/export protection, key-loss behavior, and unauthorized cross-user access assumptions.
 
 ## Normative references used for this design review
 
