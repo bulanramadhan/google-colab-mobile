@@ -17,7 +17,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **PLAN-05** Batch status checklist added to the roadmap to keep implementation, tests, Kanban, progress log, and commit evidence synchronized.
 
 ### In Progress
-- **PLAN-AUDIT-01..PLAN-AUDIT-10** Phase 0 audit in progress; findings remain open. Feature implementation is prohibited.
+- **PLAN-AUDIT-01..PLAN-AUDIT-10** Remediation decisions documented; independent review pending. Feature implementation remains prohibited.
 
 ### Ready
 - None. Security work and feature implementation are held until the Phase 0 plan audit passes.
@@ -46,7 +46,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
 
-See also: [Architecture Blueprint](docs/ARCHITECTURE_BLUEPRINT.md) · [Feature Roadmap](docs/FEATURE_ROADMAP.md) · [Security SHA Register](docs/SECURITY_SHA_REGISTER.md) · [Phase 0 Plan Audit](docs/PLAN_AUDIT_REPORT.md).
+See also: [Architecture Blueprint](docs/ARCHITECTURE_BLUEPRINT.md) · [Feature Roadmap](docs/FEATURE_ROADMAP.md) · [Security SHA Register](docs/SECURITY_SHA_REGISTER.md) · [Phase 0 Plan Audit](docs/PLAN_AUDIT_REPORT.md) · [Architecture Security Decisions](docs/PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md).
 
 ## Features in this branch
 
@@ -89,7 +89,7 @@ Configured Google Cloud project: `fourth-fact-515800-c7`.
 - Colab scope: `https://www.googleapis.com/auth/colaboratory`.
 - Web OAuth Client ID is a public identifier and is configured as the build script default. No client secret is stored in this repository.
 
-The Web client ID can be overridden for another Google Cloud project using `GOOGLE_SERVER_CLIENT_ID`. For Android Google Sign-In, the Android OAuth client must match both package name `com.bulanramadhan.googlecolabmanager` and the SHA-1 printed during the build. If account selection returns `GoogleSignInExceptionCode.canceled` immediately after choosing an account, verify this Android client registration and confirm the Web client ID belongs to the same Google Cloud project. The plugin may report configuration errors as cancellation. Do not register the Web client ID as an Android client or vice versa.
+The Web client ID is a public identifier and must refer to the existing `Colab Manager Web` client in project `fourth-fact-515800-c7`. For Android Google Sign-In, the existing Android client must match package `com.bulanramadhan.googlecolabmanager` and the already registered signing-certificate SHA-1 `D4:61:2F:51:53:85:01:80:93:93:2D:AB:2F:CE:F5:95:FB:F3:59:6B`. A build must calculate the actual certificate fingerprint and stop on mismatch; it must not generate or silently substitute a new keystore. Do not create replacement OAuth clients. If account selection returns `GoogleSignInExceptionCode.canceled`, verify the existing client registration and that the Web client belongs to the same project.
 
 ## Build and Colab workflow note
 
