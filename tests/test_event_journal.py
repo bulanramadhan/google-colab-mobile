@@ -90,7 +90,7 @@ class EventJournalTests(unittest.TestCase):
 
     def test_rejects_oversized_or_non_json_payloads(self) -> None:
         with self.assertRaises(BackendError) as oversized:
-            EventRedactor.redact({"large": "x" * 17000})
+            EventRedactor.redact({key: "x" * 4096 for key in ("a", "b", "c", "d", "e")})
         self.assertEqual(oversized.exception.code, ErrorCode.INVALID_ARGUMENT)
         with self.assertRaises(BackendError):
             EventRedactor.redact({"unsupported": object()})
