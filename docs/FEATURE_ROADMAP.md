@@ -220,4 +220,4 @@ No feature implementation is authorized while any gate item remains unchecked.
 | 2026-12-29 | PLAN-AUD-01..PLAN-AUD-10 | Initial document audit; 6 High and 4 Medium findings recorded in PLAN_AUDIT_REPORT.md. No feature code changed; gate closed pending remediation. | See audit-report commit |
 
 
-| 2026-12-29 | PLAN-AUD-01..PLAN-AUD-28 | Expanded adversarial review to execution, network egress, approval replay, data-at-rest, account lifecycle, task idempotency, and Web XSS; added corresponding decision drafts and SHA controls. Legacy wrappers retired; existing signing guard hardened. Audit remains FAIL pending review, owner risk decisions, and controlled verification. | See commits through current branch head |
+| 2026-12-29 | PLAN-AUD-01..PLAN-AUD-29 | Expanded adversarial review to execution, network egress, approval replay, data-at-rest, account lifecycle, task idempotency, and Web XSS; added corresponding decision drafts and SHA controls. Legacy wrappers retired; existing signing guard hardened. Audit remains FAIL pending review, owner risk decisions, and controlled verification. | See commits through current branch head |
