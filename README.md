@@ -2,7 +2,7 @@
 
 Standalone Android application for managing Google Colab accounts, runtimes, Google Drive workflows, and remote tasks.
 
-> **Development status:** This branch carries the existing Android/Colab foundation and guarded recovery baseline. The shared Python core package is being established; the API host, MCP, CLI, watchdog, and AI debugging integrations are not implemented yet. Existing Flutter analysis, automated tests, real-account verification, Android build, and device verification remain subject to the verification status in the roadmap.
+> **Development status:** This branch carries the existing Android/Colab foundation and guarded recovery baseline. The shared Python core and API foundations are present; Google-managed Colab MCP client integration is in progress, while the app-facing MCP server, CLI, watchdog, and AI debugging integrations remain open. Existing Flutter analysis, automated tests, real-account verification, Android build, and device verification remain subject to the verification status in the roadmap.
 
 ## Project Kanban — `develop`
 
@@ -46,7 +46,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [ ] **OBS-01–OBS-05** Real-time event stream, logs, tracing, metrics, and durable journal.
 - [ ] **DBG-01–DBG-08** Colab preflight, error diagnosis, repair, and verification.
 - [ ] **WD-01–WD-08** Independent watchdog, peer monitoring, incident journal, and recovery.
-- [ ] **MCP-01–MCP-08** Google-managed Colab MCP integration and app-specific policy adapter.
+- **MCP-02 (partial)** Google-managed Colab MCP client transport added on `feature/google-colab-managed-mcp-client`; live OAuth, Android token-provider wiring, executable tests, and full Streamable HTTP semantics remain unverified. App-facing MCP server and policy adapter remain open.
 - [ ] **CLI-01–CLI-07** Standalone user CLI.
 - [ ] **PLAT-01–PLAT-08** Android, Windows, Linux, macOS, Desktop, and Web runtime adapters.
 - [ ] **QA-01–QA-07** Cross-platform quality, security audit, and release.
@@ -55,9 +55,9 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [ ] **WD-08 / MCP-08** Peer connectivity uses direct IPv6/P2P plus STUN-assisted ICE only in free mode. Some CGNAT/symmetric-NAT/firewall combinations cannot be traversed without a relay; report an explicit unavailable state rather than silently routing data through a relay.
 
 ### Current execution pointer
-- **Current phase:** Phase 3 — API and platform runtime integration.
-- **Next item:** Implement concrete WebRTC DataChannel transport, signaling, and secure peer pairing for direct-only P2P; then run carrier CGNAT tests and document unreachable network classes.
-- **Active work:** `feature/p2p-only-connectivity` (direct P2P + STUN-only policy; no data relay).
+- **Current phase:** Phase 7 — MCP Server and AI client integration.
+- **Next item:** Complete MCP-02 by wiring the existing Google Identity token provider, execute transport tests, and verify live Google Colab MCP access; then implement MCP-01 app-facing server and SEC-03 approval enforcement.
+- **Active work:** `feature/google-colab-managed-mcp-client` (Google-managed Colab MCP client; no QR/P2P dependency).
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
 
