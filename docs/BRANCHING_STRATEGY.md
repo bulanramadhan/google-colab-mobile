@@ -87,7 +87,7 @@ After confirming the `develop` branch contains the expected files and history, t
 
 The existing branches `feature/android-app-foundation`, `feature/ai-self-healing-colab`, and `mcp-server-colab` are historical development lines. Their combined current state is the starting point of `develop`. Do not continue new work on those old branch names. New work must use a fresh task-specific branch from `develop`.
 
-The branch `chore/repository-governance` contains this policy and its PR template; it is intended to merge into `develop`, not directly into `main`.
+The policy and PR template from `chore/repository-governance` have already been squash-merged into `develop`; that historical branch is not an active work branch.
 
 ## Required PR checklist
 
