@@ -32,6 +32,6 @@ NAT/CGNAT must not be treated as a design blocker: relay fallback is mandatory w
 
 ## Verification
 
-- 9 connectivity tests pass, including TURN/TLS-443 enforcement, expired credentials, relay outage, peer identity, and encryption checks.
-- Combined 98-test suite, editable [api,test] install, and Python compileall pass in isolated Python 3.13.5 workspace.
+- 12 connectivity tests pass, including TURN/TLS-443 enforcement, expired credentials, relay outage, peer identity, and encryption checks.
+- Combined 101-test suite, editable [api,test] install, and Python compileall pass in isolated Python 3.13.5 workspace.
 - No real network, carrier CGNAT, Android, Desktop, or Colab transport test has been run.
