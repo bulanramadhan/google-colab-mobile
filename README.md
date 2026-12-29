@@ -15,6 +15,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **PLAN-01–PLAN-03** Architecture blueprint, roadmap, stable work-item IDs, SHA audit register, and Kanban governance documented.
 - [x] **PLAN-04** Implementation-level architecture feasibility review approved; platform constraints, dependency gates, and acceptance criteria documented.
 - [x] **PLAN-05** Batch status checklist added to the roadmap to keep implementation, tests, Kanban, progress log, and commit evidence synchronized.
+- [x] **PLAN-AUD-01..PLAN-AUD-30** Phase 0 plan-level architecture/security audit passed; all 30 design findings closed.
 
 ### In Progress
 - None. Phase 0 plan audit is closed; no feature implementation has started.
@@ -23,7 +24,6 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - **Phase 1 / SEC-01–SEC-12** Security foundation implementation is eligible to start after the owner's next instruction; not started in this audit batch.
 
 ### Backlog
-- [ ] **SEC-01–SEC-12** Security foundation implementation backlog (not started; plan audit passed). The separate [SHA security control register](docs/SECURITY_SHA_REGISTER.md) contains SHA-01–SHA-29.
 - [ ] **CORE-01–CORE-07** Shared Python backend core and service interfaces.
 - [ ] **API-01–API-04** Versioned REST/WebSocket API and health endpoints.
 - [ ] **ACC-01–ACC-05** Multi-account policy and safe failover.
