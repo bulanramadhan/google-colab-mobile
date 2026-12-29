@@ -165,13 +165,14 @@ Do not create replacement clients, regenerate keystores, or rotate signing ident
 
 ## 9. Repository integrity and review policy (PLAN-AUD-09)
 
-Branch protection is not currently enforced on this branch. The project policy for protected release branches is:
-- Require pull-request review by a human project owner before merging to `main`.
-- Require all relevant automated checks to pass when CI is available; CI is advisory for feature branches and is not an auto-deploy mechanism.
+The repository policy is:
+- Require explicit human owner review of the complete diff and verification evidence before any merge to `main`.
+- Do not merge this feature branch to `main` as part of the current audit/remediation workflow.
+- Require signed commits where the GitHub integration and developer environment support them; the current GitHub integration creates unsigned commits, so do not claim cryptographic signature verification.
 - Disallow force-push and deletion of `main`; require linear, reviewable history where repository settings permit.
-- Feature branches may be updated directly by the authorized maintainer, but commits and diffs must be reviewed before merge.
-- Signed commits are preferred; unsigned commits are not treated as cryptographically verified. Record this as a residual repository risk until signing and branch rules are configured.
-- Do not claim branch protection is active until GitHub settings are queried and verified. Current observed state in the initial audit was unprotected and latest commit unsigned.
+- CI checks may be used when available, but no GitHub Actions auto-deploy workflow is required or authorized.
+- Repository state was queried during this review: both `main` and `mcp-server-colab` report `protected=false`, and the repository ruleset list is empty. The integration cannot create branch-protection rulesets. This is a known governance limitation, not a hidden claim of enforcement.
+- The owner has authorized direct commits to the feature branch for this work. The assistant must not merge to `main`; owner review remains a manual precondition.
 
 
 
