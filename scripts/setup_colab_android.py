@@ -118,7 +118,7 @@ def bootstrap_environment(base_env: dict[str, str] | None = None) -> dict[str, s
     ):
         raise RuntimeError(
             "Toolchain setup harus berjalan di runtime Google Colab, bukan Termux. "
-            "Dari Termux, jalankan scripts/build_android.py melalui scripts/colab_manager.py."
+            "Jalankan bootstrap ini langsung dari notebook/runtime Google Colab. Wrapper Termux/Colab CLI sudah dipensiunkan dan tidak didukung."
         )
     ensure_java17(env)
     ensure_flutter(env)
