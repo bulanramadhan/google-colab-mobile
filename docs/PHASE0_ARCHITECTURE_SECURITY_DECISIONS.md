@@ -177,7 +177,7 @@ Branch protection is not currently enforced on this branch. The project policy f
 
 ## 10. MCP HTTP authorization interoperability
 
-For an HTTP-based MCP server, follow the current MCP Authorization specification for the selected protocol version rather than inventing a parallel bearer-token convention. Treat the MCP server as a protected resource server with an explicit resource/audience identity. Validate token issuer, audience/resource, expiry, scope, and client binding where supported; reject tokens issued for a different API or MCP server. Never accept a Google OAuth access token as an MCP credential or forward an MCP token to Google APIs. Discovery metadata and authorization-server metadata must be served over HTTPS and must not cause the MCP server to trust arbitrary URLs supplied by an untrusted client. Use separate per-user/per-client grants, revocation, and tool-level authorization in addition to transport authentication.
+For an HTTP-based MCP server, pin and follow the current MCP Authorization specification (reviewed baseline: 2026-07-28) rather than inventing a parallel bearer-token convention. Re-evaluate this baseline when the MCP protocol version changes. Treat the MCP server as a protected resource server with an explicit resource/audience identity. Validate token issuer, audience/resource, expiry, scope, and client binding where supported; reject tokens issued for a different API or MCP server. Never accept a Google OAuth access token as an MCP credential or forward an MCP token to Google APIs. Implement OAuth 2.0 Protected Resource Metadata (RFC 9728) and Authorization Server Metadata (RFC 8414) as required by the selected MCP version; use Resource Indicators (RFC 8707) and validate the exact MCP resource audience. Discovery metadata must be served over HTTPS and must not cause the MCP server to trust arbitrary URLs supplied by an untrusted client. Validate the Origin header on every incoming Streamable HTTP connection and reject invalid origins with 403; enforce request size, rate, and timeout limits. Use separate per-user/per-client grants, revocation, and tool-level authorization in addition to transport authentication.
 
 The protocol transport authorization layer does not replace the project's actor/account/project/task/resource authorization checks or explicit approval for high-impact mutations.
 
@@ -326,7 +326,9 @@ No build-script code was changed during this audit. This finding remains open un
 
 - OAuth 2.0 Security Best Current Practice, RFC 9700: https://www.rfc-editor.org/rfc/rfc9700.html
 - Google OAuth 2.0 for Web Server Applications: https://developers.google.com/identity/protocols/oauth2/web-server
-- Model Context Protocol Authorization specification (HTTP transports): https://modelcontextprotocol.org/specification/2025-06-18/basic/authorization
+- Model Context Protocol Authorization specification (HTTP transports, reviewed baseline 2026-07-28): https://modelcontextprotocol.org/specification/2026-07-28/basic/authorization
+- Model Context Protocol Streamable HTTP transport: https://modelcontextprotocol.org/specification/2026-07-28/basic/transports
+- Model Context Protocol authorization security considerations: https://modelcontextprotocol.org/specification/2026-07-28/basic/authorization/security-considerations
 - OWASP OAuth 2.0 Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html
 
 These references inform design requirements only; they do not prove that the existing OAuth client, redirect URIs, app code, or runtime is configured securely.
