@@ -37,11 +37,11 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [ ] **QA-01–QA-07** Cross-platform quality, security audit, and release.
 
 ### Blocked / Constraint
-- [ ] **WD-08 / MCP-08** AI cannot wake a Colab-hosted MCP endpoint after Colab stops unless an independent authorized device/control path is reachable. No VPS is planned; initial support targets local/LAN and explicitly reachable peers. Universal internet P2P reachability is not assumed.
+- [ ] **WD-08 / MCP-08** The Google-managed Colab MCP endpoint remains available when a Colab runtime stops and can list/create/reuse runtimes. The app-specific adapter/watchdog still needs an authorized active peer; if all peers and AI clients are offline, no wakeup is possible. No VPS or hidden relay is planned; arbitrary NAT/P2P reachability is not assumed.
 
 ### Current execution pointer
-- **Current phase:** Phase 0 — Architecture and project governance — audit in progress (PLAN-01..PLAN-05 are authored but not audit-cleared).
-- **Next item:** Close PLAN-AUD-01..PLAN-AUD-30, reconcile every repository document, and pass the final adversarial review. SHA/security work and all feature implementation remain on hold.
+- **Current phase:** Phase 0 — Architecture and project governance — audit in progress; all 30 findings have remediation decisions, pending final second-pass closure.
+- **Next item:** Complete the final plan-level second-pass review. No feature implementation has started; SHA/security controls remain an implementation backlog after audit clearance.
 - **Active implementation:** None.
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
@@ -72,7 +72,7 @@ The native bridge also clears an individual rejected token from Google's cache a
 
 ## Requirements
 
-- Flutter 3.32 or newer (Dart 3.8+).
+- Flutter 3.32.8 (Dart 3.8.1) is the pinned Colab build toolchain; upgrade only with a reviewed checksum/revision change.
 - Android 7.0 (API 24) or newer, required by Google Play services Auth 22.0.0; Android SDK and Java 17.
 - Google Cloud project with the Colab API enabled.
 - Android OAuth client registration and a Web application OAuth client ID.
@@ -84,7 +84,7 @@ Configured Google Cloud project: `fourth-fact-515800-c7`.
 - Android package: `com.bulanramadhan.googlecolabmanager`.
 - Android OAuth client: existing `Colab Manager Android`. Reuse the already registered signing certificate SHA-1; do not create a new OAuth client or signing identity. The build must validate the actual keystore fingerprint against the existing registration and stop on mismatch.
 - Web OAuth client: `Colab Manager Web`.
-- Colab API: enabled.
+- Colab API: existing project configuration; verify MCP server enablement and supported OAuth authentication before integration. Do not create a new OAuth client or project.
 - OAuth audience: External / Testing, with the owner's Google account added as a test user.
 - Colab scope: `https://www.googleapis.com/auth/colaboratory`.
 - Web OAuth Client ID is a public identifier and is configured as the build script default. No client secret is stored in this repository.
