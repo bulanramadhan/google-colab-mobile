@@ -19,10 +19,10 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **AUDIT-HARDENING** Retired legacy Colab wrappers, enforced existing Android signing identity for debug/release APKs, and pinned/verified build-toolchain archives; no application features added.
 
 ### In Progress
-- **SEC-01** Threat model and 18-case security test plan drafted; owner review and executable verification remain open. No application code controls have been implemented in this batch.
+- **SEC-01** Threat model and 18-case security test plan owner-reviewed. Android local execution and Colab runtime/Drive exposure accepted as explicit risks; NAT/CGNAT traversal is a mandatory connectivity requirement. Implementation and executable verification remain open.\n- **SEC-02** Cross-platform authentication architecture and 15 negative-test scenarios documented; OAuth implementation and live verification remain open.
 
 ### Ready
-- **SEC-02–SEC-12** Remaining security foundation work; dependencies and acceptance criteria are documented in the roadmap.
+- **SEC-03–SEC-12** Security control contracts documented; implementation and executable verification remain open.
 
 ### Backlog
 - [ ] **CORE-01–CORE-07** Shared Python backend core and service interfaces.
@@ -38,7 +38,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [ ] **QA-01–QA-07** Cross-platform quality, security audit, and release.
 
 ### Blocked / Constraint
-- [ ] **WD-08 / MCP-08** The Google-managed Colab MCP endpoint remains available when a Colab runtime stops and can list/create/reuse runtimes. The app-specific adapter/watchdog still needs an authorized active peer; if all peers and AI clients are offline, no wakeup is possible. No VPS or hidden relay is planned; arbitrary NAT/P2P reachability is not assumed.
+- [ ] **WD-08 / MCP-08** The Google-managed Colab MCP endpoint remains available when a Colab runtime stops and can list/create/reuse runtimes. App peer connectivity must use layered IPv6/direct paths, ICE/STUN hole punching, and authenticated relay fallback for NAT/CGNAT; no self-hosted VPS is required. If all peers and relay routes are unavailable, no wakeup is possible.
 
 ### Current execution pointer
 - **Current phase:** Phase 1 — Security foundation.
