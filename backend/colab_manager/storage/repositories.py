@@ -175,7 +175,7 @@ class ExecutionRepository:
         with self._database.transaction() as connection:
             changed = connection.execute(
                 """UPDATE executions SET state=?, updated_at=?, claim_nonce=NULL
-                WHERE execution_id=? AND state=? AND claim_token=?""",
+                WHERE execution_id=? AND state=? AND claim_nonce=?""",
                 (state.value, now, execution_id, ExecutionState.RUNNING.value, claim_token),
             ).rowcount
             if changed != 1:
@@ -191,7 +191,7 @@ class ExecutionRepository:
         now = datetime.now(timezone.utc).isoformat()
         with self._database.transaction() as connection:
             changed = connection.execute(
-                """UPDATE executions SET state=?, updated_at=?, claim_token=NULL
+                """UPDATE executions SET state=?, updated_at=?, claim_nonce=NULL
                 WHERE execution_id=? AND state=? AND claim_token=?""",
                 (ExecutionState.UNKNOWN.value, now, execution_id,
                  ExecutionState.RUNNING.value, claim_token),

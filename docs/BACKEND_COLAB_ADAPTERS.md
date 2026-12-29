@@ -1,0 +1,21 @@
+# Backend Colab adapter boundary
+
+## OAuth identity
+
+The API host accepts a Bearer Google OpenID Connect ID token through the injectable TokenVerifier contract. GoogleOidcTokenVerifier validates RS256 using Google's published signing keys, validates issuer, audience, expiry, issue time, and signing-key ID, then delegates subject-to-application-principal mapping to an explicit resolver. The resolver is the authorization source of truth; token claims do not grant account IDs or application scopes. Configure only the existing registered OAuth audiences. The Colab OAuth access token is a separate credential and must never be used as the API identity token.
+
+## Colab runtime API
+
+GoogleColabRuntimeProvider uses the documented Colab v1beta REST API for runtime inventory, get, create (request-ID protected long-running operation), and delete. Tokens are requested from the host platform for the exact account on every API call and are not cached by this provider. Runtime creation requires a stable request ID. A polling timeout is ambiguous: reconcile the same operation/request ID before considering another create.
+
+## Runtime proxy credentials
+
+The runtime connection-info adapter fetches the short-lived proxy token from runtimes.get on demand. ColabRuntimeConnection hides the token from repr and is an ephemeral in-memory contract; it must not be persisted, logged, sent to clients, or included in observability payloads. Proxy URLs must use HTTPS and an allowed Google-owned host.
+
+## Colab filesystem adapter
+
+ColabDriveStorage implements the shared StorageProvider contract over the authenticated Jupyter contents/files endpoints. It refreshes runtime connection info for each operation, rejects path traversal, checks expiry and redirect host, and bounds in-memory uploads/downloads to 40 MiB. Downloads use the raw /files endpoint; metadata and writes use /api/contents. Parent directories must already exist. Resumable/chunked transfers, background transfer workers, and large-file streaming remain open.
+
+## Verification boundary
+
+Provider, lifecycle, Drive, API, and OIDC tests are present in the repository. They have not yet been executed in the current GitHub-only implementation session. Live Google OAuth, actual account-principal mapping, real Colab runtime creation/deletion, and Drive transfer acceptance must be verified before this backend increment can be considered complete.
