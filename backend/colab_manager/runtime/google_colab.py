@@ -229,8 +229,22 @@ class GoogleColabRuntimeProvider:
         A timeout does not mean creation failed. Retain the request ID and
         reconcile before attempting another create; this method never retries.
         """
-        if not isinstance(runtime_spec, dict) or not runtime_spec:
+        if not isinstance(runtime_spec, dict):
             raise BackendError(ErrorCode.INVALID_ARGUMENT, "A runtime specification is required.")
+        variant = runtime_spec.get("variant")
+        accelerator = runtime_spec.get("accelerator")
+        shape = runtime_spec.get("shape")
+        if (
+            variant not in {"VARIANT_CPU", "VARIANT_GPU", "VARIANT_TPU"}
+            or not isinstance(accelerator, str)
+            or not accelerator.strip()
+            or shape not in {"SHAPE_STANDARD", "SHAPE_HIGHMEM"}
+            or (variant == "VARIANT_CPU" and accelerator != "NONE")
+        ):
+            raise BackendError(
+                ErrorCode.INVALID_ARGUMENT,
+                "Runtime specification must include a supported variant, accelerator, and shape.",
+            )
         if not request_id or not request_id.strip() or len(request_id) > 128:
             raise BackendError(ErrorCode.INVALID_ARGUMENT, "A stable runtime creation request ID is required.")
         if timeout_seconds <= 0 or poll_interval_seconds <= 0:

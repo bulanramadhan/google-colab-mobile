@@ -46,14 +46,14 @@ class RuntimeLifecycleServiceTests(unittest.TestCase):
         self.other = Principal("other", frozenset({"account-2"}), frozenset({"runtimes:create", "runtimes:delete"}))
 
     def test_create_checks_scope_and_persists_account_owned_runtime(self):
-        runtime = self.service.create_runtime(self.owner, "account-1", {"variant": "CPU"}, "request-1")
+        runtime = self.service.create_runtime(self.owner, "account-1", {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}, "request-1")
         self.assertEqual(runtime.account_id, "account-1")
         self.assertEqual(self.repo.get("account-1", "runtime-1"), runtime)
-        self.assertEqual(self.provider.created, [("account-1", {"variant": "CPU"}, "request-1")])
+        self.assertEqual(self.provider.created, [("account-1", {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}, "request-1")])
 
     def test_create_rejects_cross_account_before_provider_call(self):
         with self.assertRaises(BackendError) as raised:
-            self.service.create_runtime(self.other, "account-1", {"variant": "CPU"}, "request-1")
+            self.service.create_runtime(self.other, "account-1", {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}, "request-1")
         self.assertEqual(raised.exception.code, ErrorCode.PERMISSION_DENIED)
         self.assertEqual(self.provider.created, [])
 

@@ -216,7 +216,7 @@ class ApiDomainRouteTests(unittest.TestCase):
             "/api/v1/runtimes",
             json={
                 "account_id": "account-1",
-                "runtime_spec": {"variant": "CPU"},
+                "runtime_spec": {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"},
                 "request_id": "runtime-create-intent-1",
             },
             headers=self.auth(),
@@ -225,7 +225,7 @@ class ApiDomainRouteTests(unittest.TestCase):
         self.assertEqual(response.json()["data"]["runtime_id"], "runtime-created")
         self.assertEqual(
             self.runtime_lifecycle.created,
-            [("user-1", "account-1", {"variant": "CPU"}, "runtime-create-intent-1")],
+            [("user-1", "account-1", {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}, "runtime-create-intent-1")],
         )
 
     def test_runtime_creation_rejects_cross_account(self) -> None:
@@ -233,7 +233,7 @@ class ApiDomainRouteTests(unittest.TestCase):
             "/api/v1/runtimes",
             json={
                 "account_id": "account-2",
-                "runtime_spec": {"variant": "CPU"},
+                "runtime_spec": {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"},
                 "request_id": "runtime-create-intent-1",
             },
             headers=self.auth(),

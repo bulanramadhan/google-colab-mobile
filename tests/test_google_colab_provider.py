@@ -88,14 +88,14 @@ class GoogleColabRuntimeProviderTests(unittest.TestCase):
             sleeper=lambda seconds: clock_value.__setitem__(0, clock_value[0] + seconds),
         )
         runtime = provider.create_runtime(
-            "account", {"variant": "CPU"}, request_id="stable-request-id",
+            "account", {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}, request_id="stable-request-id",
             timeout_seconds=10, poll_interval_seconds=1,
         )
         self.assertEqual(runtime.runtime_id, "new-runtime")
         self.assertEqual(len(calls), 2)
         self.assertEqual(calls[0].get_method(), "POST")
         self.assertIn("requestId=stable-request-id", calls[0].full_url)
-        self.assertEqual(json.loads(calls[0].data), {"runtimeSpec": {"variant": "CPU"}})
+        self.assertEqual(json.loads(calls[0].data), {"runtimeSpec": {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}})
         self.assertEqual(calls[1].get_method(), "GET")
 
     def test_runtime_connection_credentials_are_ephemeral_and_url_is_validated(self) -> None:
