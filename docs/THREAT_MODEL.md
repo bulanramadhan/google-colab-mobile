@@ -186,7 +186,7 @@ SEC-01 can be marked Done only when:
 - [ ] Each Critical/High abuse case has a corresponding test plan or tracked verification issue before implementation sign-off.
 - [ ] Implementation controls are delivered by their owning SEC work items; documentation alone does not close those controls.
 
-The first five items establish the threat-model artifact. The remaining review/verification gates must be satisfied before SEC-01 is marked Done. No source-code controls are claimed as implemented by this document.
+The written abuse-case test matrix is maintained in [SECURITY_TEST_PLAN.md](SECURITY_TEST_PLAN.md). The remaining owner review/verification gates must be satisfied before SEC-01 is marked Done. No source-code controls are claimed as implemented by this document.
 
 ## 10. Change history
 
