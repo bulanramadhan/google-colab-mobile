@@ -74,9 +74,9 @@ class EventRedactor:
         "api_key",
         "client_key",
     )
-    _BEARER_PATTERN = re.compile(r"(?i)\\bbearer\\s+[A-Za-z0-9._~+/=-]+")
+    _BEARER_PATTERN = re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]+")
     _ASSIGNMENT_PATTERN = re.compile(
-        r"(?i)\\b(access_token|refresh_token|api_key|client_secret|password)\\s*[:=]\\s*[^\\s&,;]+"
+        r"(?i)\b(access_token|refresh_token|api_key|client_secret|password)\s*[:=]\s*[^\s&,;]+"
     )
 
     @classmethod
@@ -85,7 +85,7 @@ class EventRedactor:
         if not isinstance(redacted, dict):
             raise BackendError(ErrorCode.INVALID_ARGUMENT, "Event payload must be an object.")
         try:
-            encoded = json.dumps(redacted, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            encoded = json.dumps(redacted, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
         except (TypeError, ValueError) as exc:
             raise BackendError(ErrorCode.INVALID_ARGUMENT, "Event payload must contain JSON values.") from exc
         if len(encoded) > max_bytes:
@@ -96,7 +96,7 @@ class EventRedactor:
     def _redact_value(cls, value: object, *, depth: int) -> object:
         if depth > 8:
             return "[TRUNCATED]"
-        if isinstance(value, dict):
+        if isinstance(value, Mapping):
             result: dict[str, object] = {}
             for index, (key, item) in enumerate(value.items()):
                 if index >= 100:
@@ -125,7 +125,7 @@ class SqliteEventJournal:
         self._database = database
 
     def append(self, event: EventInput) -> EventRecord:
-        if not event.event_type.strip() or not event.source_id.strip():
+        if (not event.event_type.strip() or len(event.event_type) > 128 or not event.source_id.strip() or len(event.source_id) > 128):
             raise BackendError(ErrorCode.INVALID_ARGUMENT, "Event type and source ID are required.")
         payload = EventRedactor.redact(event.payload)
         payload_json = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
