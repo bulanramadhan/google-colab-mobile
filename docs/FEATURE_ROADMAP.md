@@ -179,7 +179,7 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 
 ## Progress log
 
-| 2026-12-29 | CORE-01 | Added Python package metadata, platform-neutral immutable contracts, typed backend errors, service Protocols, and initial unittest coverage. Runtime tests and embedded-Python compatibility have not yet been executed. | `feature/core-python-package` |
+| 2026-12-29 | CORE-01 | Added Python package metadata, platform-neutral immutable contracts, typed backend errors, service Protocols, and initial unittest coverage. 5 unit tests passed in an isolated Python 3.13.5 workspace using the exact branch source contents. Editable installation, static analysis, and embedded-Python compatibility remain unverified. | `feature/core-python-package` |
 
 | 2026-12-29 | PHASE1-SECURITY-BASELINE | Consolidated SEC-02 authentication architecture and SEC-03..SEC-12 control contracts onto a fresh branch from current develop; owner-approved SEC-01 risk review and NAT/CGNAT traversal requirement carried forward. Documentation only. | Pending PR |
 
