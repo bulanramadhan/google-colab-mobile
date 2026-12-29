@@ -22,6 +22,7 @@ from colab_manager.api.v1.contracts import (
     ApiResponse,
     ExecutionCreateRequest,
     ExecutionResponse,
+    ExecutionReconciliationRequest,
     ProjectResponse,
     RuntimeResponse,
     RuntimeSpecResponse,
@@ -32,6 +33,7 @@ from colab_manager.api.v1.contracts import (
 )
 from colab_manager.core.config import BackendSettings
 from colab_manager.core.lifecycle import BackendLifecycle
+from colab_manager.core.contracts import ExecutionState
 from colab_manager.core.errors import BackendError, ErrorCode
 from colab_manager.services.protocols import AccountService, ExecutionService, ProjectService, RuntimeService, RuntimeLifecycleService, DriveService, AccountLinkService
 from colab_manager.observability.events import EventJournal
@@ -634,6 +636,29 @@ def create_app(
         return ApiResponse[ExecutionResponse](
             request_id=request.state.request_id,
             data=ExecutionResponse.from_domain(execution),
+        )
+
+    @app.post(
+        "/api/v1/executions/{execution_id}/reconcile",
+        response_model=ApiResponse[ExecutionResponse],
+    )
+    def reconcile_execution(
+        execution_id: str,
+        payload: ExecutionReconciliationRequest,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if execution_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Execution service is not configured.")
+        result = execution_service.reconcile_unknown(
+            principal,
+            execution_id,
+            ExecutionState(payload.outcome),
+            payload.evidence,
+        )
+        return ApiResponse[ExecutionResponse](
+            request_id=request.state.request_id,
+            data=ExecutionResponse.from_domain(result),
         )
 
     @app.post(

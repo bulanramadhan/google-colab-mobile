@@ -24,3 +24,7 @@ The queue, claim fencing, one-attempt worker orchestration, lifecycle-managed po
 ## Output and interactive stdin
 
 Colab Jupyter output callbacks append bounded execution.output events to the durable event journal. Text output is split into 1,800-character chunks; oversized non-text output is represented by a truncated preview to stay within the journal's 16 KiB payload limit. Telemetry failures do not alter kernel execution. The authenticated /api/v1/events WebSocket accepts stdin commands only for principals with executions:stdin scope and account ownership. Interactive prompts emit execution.stdin_requested events with prompts capped at 1,800 characters. Input values are bounded to 64 KiB, are not written to the event journal, and expire after 120 seconds. Cancellation wakes a pending stdin request and interrupts the kernel. The UI must reconnect with its event cursor and resend input only when a matching prompt is still pending; the backend never replays code.
+
+## Evidence-backed UNKNOWN reconciliation
+
+An UNKNOWN execution can be reconciled by an authenticated principal with executions:reconcile scope and account ownership. The caller must provide one terminal outcome (succeeded, failed, or cancelled) and 8–2,048 characters of evidence. The backend records the actor, account, outcome, evidence, and timestamp in execution_reconciliations, then changes UNKNOWN to the selected terminal state in one SQLite transaction. Repeated or conflicting decisions are rejected. This API does not offer a retry or requeue operation.

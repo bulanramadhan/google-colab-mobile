@@ -130,6 +130,7 @@ class ApiDomainRouteTests(unittest.TestCase):
                 "executions:create",
                 "executions:read",
                 "executions:cancel",
+                "executions:reconcile",
                 "runtimes:read",
                 "runtimes:create",
                 "runtimes:delete",
@@ -152,12 +153,13 @@ class ApiDomainRouteTests(unittest.TestCase):
         self.runtime_lifecycle = FakeRuntimeLifecycleService()
         self.drive = FakeDriveService()
         self.account_links = FakeAccountLinkService()
+        self.execution_service = LocalExecutionService(self.executions, self.projects)
         self.app = create_app(
             settings,
             token_verifier=self.verifier,
             account_service=LocalAccountService(self.accounts),
             project_service=LocalProjectService(self.projects),
-            execution_service=LocalExecutionService(self.executions, self.projects),
+            execution_service=self.execution_service,
             runtime_service=LocalRuntimeService(RuntimeRepository(self.database), FakeRuntimeProvider()),
             runtime_lifecycle_service=self.runtime_lifecycle,
             drive_service=self.drive,
@@ -393,6 +395,42 @@ class ApiDomainRouteTests(unittest.TestCase):
         response = self.client.post("/api/v1/executions", json=body, headers=self.auth())
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["code"], "invalid_argument")
+
+    def test_unknown_execution_can_only_be_manually_reconciled_with_evidence(self):
+        response = self.client.post(
+            "/api/v1/executions",
+            headers=self.auth("user-one-token"),
+            json={
+                "account_id": "account-1",
+                "project_id": "project-1",
+                "source_uri": "project://main.py",
+                "mode": "local",
+                "idempotency_key": "reconcile-intent",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        execution_id = response.json()["data"]["execution_id"]
+        claim = self.executions.claim_next("crashed-worker")
+        self.executions.mark_claim_unknown(execution_id, claim.claim_token)
+        reconciled = self.client.post(
+            f"/api/v1/executions/{execution_id}/reconcile",
+            headers=self.auth("user-one-token"),
+            json={
+                "outcome": "failed",
+                "evidence": "Verified failure in Colab execution history.",
+            },
+        )
+        self.assertEqual(reconciled.status_code, 200)
+        self.assertEqual(reconciled.json()["data"]["state"], "failed")
+        repeated = self.client.post(
+            f"/api/v1/executions/{execution_id}/reconcile",
+            headers=self.auth("user-one-token"),
+            json={
+                "outcome": "succeeded",
+                "evidence": "Conflicting second decision.",
+            },
+        )
+        self.assertEqual(repeated.status_code, 409)
 
     def test_execution_read_and_cancel_are_owner_scoped(self) -> None:
         created = self.client.post(

@@ -226,6 +226,43 @@ class ExecutionRepository:
             ).fetchone()
         return self._from_row(row)
 
+    def reconcile_unknown(
+        self,
+        execution_id: str,
+        outcome: ExecutionState,
+        reconciled_by: str,
+        evidence: str,
+    ) -> ExecutionSummary | None:
+        """Record an explicit operator decision; UNKNOWN work is never requeued."""
+        if outcome not in (ExecutionState.SUCCEEDED, ExecutionState.FAILED, ExecutionState.CANCELLED):
+            raise ValueError("Reconciliation outcome must be terminal.")
+        if not reconciled_by or not evidence:
+            raise ValueError("Reconciliation actor and evidence are required.")
+        now = datetime.now(timezone.utc).isoformat()
+        with self._database.transaction() as connection:
+            changed = connection.execute(
+                """UPDATE executions SET state=?, updated_at=?
+                WHERE execution_id=? AND state=?""",
+                (outcome.value, now, execution_id, ExecutionState.UNKNOWN.value),
+            ).rowcount
+            if changed != 1:
+                return None
+            row = connection.execute(
+                "SELECT account_id FROM executions WHERE execution_id=?",
+                (execution_id,),
+            ).fetchone()
+            connection.execute(
+                """INSERT INTO execution_reconciliations(
+                    execution_id, account_id, reconciled_by, outcome, evidence, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?)""",
+                (execution_id, row["account_id"], reconciled_by, outcome.value, evidence, now),
+            )
+            summary = connection.execute(
+                f"SELECT {self._COLUMNS} FROM executions WHERE execution_id=?",
+                (execution_id,),
+            ).fetchone()
+        return self._from_row(summary)
+
     def mark_orphaned_running_unknown(self) -> int:
         """Conservatively reconcile claims left by a previous single-process host."""
         now = datetime.now(timezone.utc).isoformat()

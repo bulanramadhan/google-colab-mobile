@@ -52,6 +52,8 @@ class ExecutionService(Protocol):
 
     def provide_input(self, principal: Principal, execution_id: str, value: str) -> ExecutionSummary: ...
 
+    def reconcile_unknown(self, principal: Principal, execution_id: str, outcome: ExecutionState, evidence: str) -> ExecutionSummary: ...
+
 
 class RuntimeLifecycleService(Protocol):
     def create_runtime(

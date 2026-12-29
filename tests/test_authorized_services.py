@@ -166,6 +166,24 @@ class AuthorizedServiceTests(unittest.TestCase):
             self.execution_service.cancel(self.principal, execution.execution_id)
         self.assertEqual(repeated.exception.code, ErrorCode.CONFLICT)
 
+    def test_unknown_execution_requires_authorized_manual_reconciliation(self):
+        submitted = self.execution_service.submit(self.principal, self.request())
+        claim = self.executions.claim_next("crashed-worker")
+        self.executions.mark_claim_unknown(submitted.execution_id, claim.claim_token)
+        reconciled = self.execution_service.reconcile_unknown(
+            self.principal,
+            submitted.execution_id,
+            ExecutionState.FAILED,
+            "Confirmed failure from runtime logs.",
+        )
+        self.assertEqual(reconciled.state, ExecutionState.FAILED)
+        with self.assertRaises(BackendError) as repeated:
+            self.execution_service.reconcile_unknown(
+                self.principal, submitted.execution_id, ExecutionState.SUCCEEDED,
+                "Conflicting later decision.",
+            )
+        self.assertEqual(repeated.exception.code, ErrorCode.CONFLICT)
+
     def test_interactive_stdin_requires_scope_account_and_running_state(self):
         class FakeInputBroker:
             def __init__(self):

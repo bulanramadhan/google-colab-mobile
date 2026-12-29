@@ -119,7 +119,7 @@ def create_backend_runtime(
         account_service = LocalAccountService(accounts)
         project_service = LocalProjectService(projects)
         execution_service = LocalExecutionService(
-            executions, projects, runtimes=runtime_repository, input_broker=input_broker
+            executions, projects, runtimes=runtime_repository, input_broker=input_broker, event_journal=events
         )
         runtime_service = LocalRuntimeService(runtime_repository, colab_provider)
         runtime_lifecycle_service = ColabRuntimeLifecycleService(

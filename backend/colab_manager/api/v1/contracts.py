@@ -186,6 +186,11 @@ class ExecutionCreateRequest(RequestModel):
         )
 
 
+class ExecutionReconciliationRequest(RequestModel):
+    outcome: Literal["succeeded", "failed", "cancelled"]
+    evidence: str = Field(min_length=8, max_length=2048)
+
+
 class ExecutionResponse(ResponseModel):
     execution_id: str = Field(min_length=1, max_length=128)
     account_id: str = Field(min_length=1, max_length=128)

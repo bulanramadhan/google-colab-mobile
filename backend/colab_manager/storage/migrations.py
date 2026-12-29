@@ -81,6 +81,19 @@ MIGRATIONS = (
         "CREATE INDEX idx_account_links_actor ON account_links(actor_id, linked_at)",
         "CREATE UNIQUE INDEX idx_account_links_account_unique ON account_links(account_id)",
     )),
+    Migration(9, (
+        """CREATE TABLE execution_reconciliations (
+            execution_id TEXT PRIMARY KEY,
+            account_id TEXT NOT NULL,
+            reconciled_by TEXT NOT NULL,
+            outcome TEXT NOT NULL CHECK (outcome IN ('succeeded', 'failed', 'cancelled')),
+            evidence TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (execution_id) REFERENCES executions(execution_id) ON DELETE CASCADE,
+            FOREIGN KEY (account_id) REFERENCES accounts(account_id) ON DELETE RESTRICT
+        )""",
+        "CREATE INDEX idx_execution_reconciliations_account ON execution_reconciliations(account_id, created_at)",
+    )),
 )
 
 

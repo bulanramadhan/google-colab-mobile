@@ -19,6 +19,7 @@ from colab_manager.core.contracts import (
     ProjectSummary,
 )
 from colab_manager.core.errors import BackendError, ErrorCode
+from colab_manager.observability.events import EventInput, EventJournal, EventSeverity
 from colab_manager.security.policy import AuthorizationPolicy
 from colab_manager.security.principal import Principal
 from colab_manager.services.inputs import ExecutionInputBroker
@@ -89,6 +90,7 @@ class LocalExecutionService:
         running_canceller: Callable[[str], bool] | None = None,
         runtimes: RuntimeRepository | None = None,
         input_broker: ExecutionInputBroker | None = None,
+        event_journal: EventJournal | None = None,
     ) -> None:
         self._executions = executions
         self._projects = projects
@@ -96,6 +98,7 @@ class LocalExecutionService:
         self._running_canceller = running_canceller
         self._runtimes = runtimes
         self._input_broker = input_broker
+        self._events = event_journal
 
     def set_running_canceller(self, callback: Callable[[str], bool]) -> None:
         self._running_canceller = callback
@@ -247,3 +250,45 @@ class LocalExecutionService:
         except ValueError as exc:
             raise BackendError(ErrorCode.INVALID_ARGUMENT, str(exc)) from exc
         return execution
+
+
+    def reconcile_unknown(
+        self,
+        principal: Principal,
+        execution_id: str,
+        outcome: ExecutionState,
+        evidence: str,
+    ) -> ExecutionSummary:
+        self._policy.require_scope(principal, "executions:reconcile")
+        execution = self._executions.get(execution_id)
+        if execution is None:
+            raise BackendError(ErrorCode.NOT_FOUND, "Execution was not found.")
+        self._policy.require_account_access(principal, execution.account_id)
+        if execution.state is not ExecutionState.UNKNOWN:
+            raise BackendError(ErrorCode.CONFLICT, "Only UNKNOWN executions can be reconciled.")
+        if outcome not in (ExecutionState.SUCCEEDED, ExecutionState.FAILED, ExecutionState.CANCELLED):
+            raise BackendError(ErrorCode.INVALID_ARGUMENT, "Reconciliation outcome must be terminal.")
+        if not isinstance(evidence, str) or not 8 <= len(evidence.strip()) <= 2048:
+            raise BackendError(ErrorCode.INVALID_ARGUMENT, "Reconciliation evidence must contain 8 to 2048 characters.")
+        result = self._executions.reconcile_unknown(
+            execution_id, outcome, principal.actor_id, evidence.strip()
+        )
+        if result is None:
+            raise BackendError(ErrorCode.CONFLICT, "Execution state changed before reconciliation.")
+        if self._events is not None:
+            try:
+                self._events.append(EventInput(
+                    event_type="execution.reconciled",
+                    severity=EventSeverity.WARNING,
+                    source_id="execution-reconciliation",
+                    account_id=execution.account_id,
+                    trace_id=execution_id,
+                    payload={
+                        "execution_id": execution_id,
+                        "outcome": outcome.value,
+                        "reconciled_by": principal.actor_id,
+                    },
+                ))
+            except Exception:
+                pass
+        return result

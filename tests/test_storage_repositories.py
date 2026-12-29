@@ -46,11 +46,39 @@ class StorageRepositoryTests(unittest.TestCase):
     def test_migrations_apply_once_and_set_foreign_keys(self) -> None:
         self._seed()
         with self.database.connection() as connection:
-            self.assertEqual(current_schema_version(connection), 8)
+            self.assertEqual(current_schema_version(connection), 9)
             self.assertEqual(connection.execute("PRAGMA foreign_keys").fetchone()[0], 1)
         self.database.initialize()
         with self.database.connection() as connection:
-            self.assertEqual(connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0], 8)
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0], 9)
+
+    def test_unknown_execution_reconciliation_is_audited_and_never_requeued(self):
+        self._seed()
+        execution = self._execution()
+        execution = ExecutionSummary(
+            execution.execution_id, execution.account_id, execution.project_id,
+            ExecutionState.UNKNOWN, execution.created_at, execution.updated_at,
+            runtime_id=execution.runtime_id, idempotency_key=execution.idempotency_key,
+            request_fingerprint=execution.request_fingerprint,
+            source_uri=execution.source_uri, mode=execution.mode,
+        )
+        self.executions.save(execution)
+        reconciled = self.executions.reconcile_unknown(
+            execution.execution_id,
+            ExecutionState.SUCCEEDED,
+            "operator-1",
+            "Confirmed completed in Colab runtime history.",
+        )
+        self.assertEqual(reconciled.state, ExecutionState.SUCCEEDED)
+        self.assertIsNone(self.executions.claim_next("worker-after-reconcile"))
+        with self.database.connection() as connection:
+            audit = connection.execute(
+                "SELECT reconciled_by, outcome, evidence FROM execution_reconciliations WHERE execution_id=?",
+                (execution.execution_id,),
+            ).fetchone()
+        self.assertEqual(audit["reconciled_by"], "operator-1")
+        self.assertEqual(audit["outcome"], "succeeded")
+        self.assertIn("Colab runtime history", audit["evidence"])
 
     def test_account_and_project_round_trip(self) -> None:
         self._seed()
