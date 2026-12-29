@@ -102,7 +102,7 @@ Android implementation must validate the selected embedded Python runtime and pa
 ## 7. Multi-account model
 
 - Each Google account has a stable internal account ID and separately managed authorization state.
-- Google access tokens remain in supported platform credential/identity facilities; never store them in ordinary SQLite rows, preferences, logs, or MCP configuration.
+- Google access tokens remain in supported platform credential/identity facilities; never store them in ordinary SQLite rows, preferences, logs, or MCP configuration. Local sign-out, backend-session revocation, local credential-cache clearing, account unlink, and provider-side OAuth revocation are separate user-visible actions.
 - Session/runtime ownership is explicit. A runtime belonging to Account A is not assumed accessible from Account B.
 - Primary/backup priority is user-configurable.
 - Refresh the same account's session before considering a different account.
@@ -150,7 +150,7 @@ Read-only tools can be enabled separately from mutation tools. High-impact opera
 - SQLite stores local metadata, task state, event cursors, and audit references. Classify and protect SQLite, local project files, temporary staging data, and sidecar state at rest; do not assume event-journal encryption covers them.
 - JSONL event journal supports append-only diagnostics and export.
 - Google Drive is an optional user-controlled persistence target for project data and selected checkpoints, not a backend host or always-on monitor.
-- Checkpoints include task identity, immutable source commit/tree digest, verified dependency-lock digest, bootstrap/artifact provenance, inputs reference, last confirmed stage, and side-effect status. Recovery fails closed if source or dependency integrity cannot be verified.
+- Checkpoints include task identity, immutable source commit/tree digest, verified dependency-lock digest, bootstrap/artifact provenance, inputs reference, last confirmed stage, and side-effect status. Task submissions use durable state transitions and per-intent idempotency keys so uncertain transport outcomes cannot create duplicate execution. Recovery fails closed if source or dependency integrity cannot be verified.
 - Secrets and live proxy credentials are excluded from checkpoints.
 - A recovered runtime is a new execution environment; in-memory kernel state and temporary `/content` files are not presumed recoverable.
 
@@ -162,7 +162,11 @@ Colab is also not a security sandbox for user code. Notebook code shares the run
 
 No code may execute automatically during clone, pull, import, preview, diagnosis, repair planning, or recovery. Before execution, show the target runtime, project/file identity, account, and relevant permissions. Tests must cover path/symlink escape, unauthorized data access assumptions, resource exhaustion, and execution cancellation. If isolation cannot be proven, retain the explicit same-permissions warning and obtain owner acceptance of the residual risk.
 
-## 13. Proposed repository layout
+## 13. Web content security
+
+The Web UI renders repository files, notebook output, Colab logs, diagnostics, and AI output as untrusted content. Render as text by default; sanitize any required Markdown/HTML with strict allowlists. Deploy a restrictive CSP and security headers, prohibit unsafe script execution, and never execute code embedded in user content. Add XSS/CSP regression tests.
+
+## 14. Proposed repository layout
 
 ```text
 backend/                 Shared Python business logic and API
@@ -181,7 +185,7 @@ tests/
   unit/ integration/ security/ platform/
 ```
 
-## 14. Architecture acceptance criteria
+## 15. Architecture acceptance criteria
 
 - [ ] Core business logic imports and runs without Flutter, Colab, or a network server.
 - [ ] Native supported platforms can start and stop their local backend independently of the UI.
@@ -196,11 +200,11 @@ tests/
 - [ ] Limitations around NAT, all-peers-offline, Android lifecycle, and Colab shutdown are documented and tested.
 
 
-## 15. Implementation-level feasibility review (PLAN-04)
+## 16. Implementation-level feasibility review (PLAN-04)
 
 Review outcome: **Approved with explicit constraints and staged feasibility gates.** This approves the architecture boundaries and acceptance criteria; it does not claim that any platform adapter, backend service, or security control has already been implemented.
 
-### 15.1 Feasibility decisions
+### 16.1 Feasibility decisions
 
 | Area | Decision | Feasibility condition / gate |
 |---|---|---|
@@ -217,7 +221,7 @@ Review outcome: **Approved with explicit constraints and staged feasibility gate
 | Live AI debugging/repair | Feasible in stages | Begin with read-only preflight/diagnostics. Mutating repairs need policy approval; destructive actions and non-idempotent resume require explicit user approval. |
 | Durable recovery | Feasible for recorded state only | Persist checkpoints/events outside Colab. A new runtime cannot restore volatile kernel memory or unbacked temporary files. Resume requires task-specific idempotency/side-effect checks. |
 
-### 15.2 Dependency and sequencing decisions
+### 16.2 Dependency and sequencing decisions
 
 1. Complete the security threat model and security contracts before exposing remote API or MCP mutation tools.
 2. Build the framework-independent Python core and its tests before extracting Flutter business logic.
@@ -229,7 +233,7 @@ Review outcome: **Approved with explicit constraints and staged feasibility gate
 8. Add Desktop and Web clients after API contracts stabilize; Web remains an API client.
 9. Treat cross-platform packaging and release signing as platform-specific deliverables, not assumptions inherited from Android.
 
-### 15.3 Approved acceptance criteria
+### 16.3 Approved acceptance criteria
 
 The criteria below are approved design gates. They remain unchecked until code and test evidence satisfy them.
 
@@ -246,7 +250,7 @@ The criteria below are approved design gates. They remain unchecked until code a
 - [ ] NAT, all-peers-offline, Android lifecycle, browser-hosting, and Colab shutdown limits are documented and tested.
 - [ ] Mutating repair, destructive actions, and non-idempotent resume are protected by explicit policy/approval.
 
-### 15.4 Explicit non-goals / constraints
+### 16.4 Explicit non-goals / constraints
 
 - No VPS, always-on relay, or mandatory third-party server.
 - No guarantee of global peer-to-peer reachability through arbitrary NAT/firewalls.
@@ -259,7 +263,7 @@ The criteria below are approved design gates. They remain unchecked until code a
 Review date: 2026-12-29.
 
 
-## 16. Phase 0 audit status
+## 17. Phase 0 audit status
 
 The initial document-level audit is recorded in [PLAN_AUDIT_REPORT.md](PLAN_AUDIT_REPORT.md), with remediation decisions in [PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). The architecture is **not audit-cleared**. PLAN-01..PLAN-05 describe authored planning artifacts, not permission to begin implementation. All feature implementation and the security-work phase remain held until every PLAN-AUD finding is closed and a second-pass review passes.
 
