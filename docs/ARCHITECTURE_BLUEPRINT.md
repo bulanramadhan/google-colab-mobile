@@ -1,6 +1,6 @@
 # Architecture Blueprint
 
-Status: **Architecture review approved — implementation not started**
+Status: **Feasibility review completed; Phase 0 audit NOT PASSED — implementation prohibited**
 Branch: `mcp-server-colab`
 Last reviewed: 2026-12-29
 
@@ -202,7 +202,7 @@ tests/
 
 ## 16. Implementation-level feasibility review (PLAN-04)
 
-Review outcome: **Approved with explicit constraints and staged feasibility gates.** This approves the architecture boundaries and acceptance criteria; it does not claim that any platform adapter, backend service, or security control has already been implemented.
+Feasibility review outcome: **Conditionally feasible with explicit constraints and staged feasibility gates.** This is not a security audit pass and does not authorize implementation. Architecture boundaries and acceptance criteria remain subject to the open Phase 0 findings; no platform adapter, backend service, or security control is claimed implemented by this review.
 
 ### 16.1 Feasibility decisions
 
