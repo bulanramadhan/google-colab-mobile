@@ -36,5 +36,6 @@ Depends on: CORE-01 shared package on `develop`; SEC-03/SEC-06/SEC-07 contracts.
 - [x] Lifecycle startup/shutdown ordering and rollback implemented.
 - [x] Unit tests and syntax compilation pass in isolated mirror.
 - [x] Editable package installation and full combined 14-test suite pass in an isolated Python 3.13.5 workspace using the branch source contents.
-- [x] Python compileall passes for package and tests.\n- [ ] Static analysis/type checking selected for the project passes.
+- [x] Python compileall passes for package and tests.
+- [ ] Static analysis/type checking selected for the project passes.
 - [ ] Python 3.10 compatibility and Chaquopy compatibility verified.
