@@ -29,6 +29,7 @@ LOCAL_DEBUG_KEYSTORE = ANDROID_USER_HOME / "debug.keystore"
 DRIVE_KEYSTORE_DIR = DRIVE_ROOT / "colab-projects/google-colab-manager/keys"
 DRIVE_DEBUG_KEYSTORE = DRIVE_KEYSTORE_DIR / "debug.keystore"
 EXPECTED_ANDROID_SHA1 = "D4:61:2F:51:53:85:01:80:93:93:2D:AB:2F:CE:F5:95:FB:F3:59:6B"
+EXPECTED_GRADLE_WRAPPER_JAR_SHA256 = "2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046"
 
 
 def info(message: str) -> None:
@@ -97,6 +98,12 @@ def ensure_gradle_wrapper(env: dict[str, str]) -> None:
     wrapper = ROOT / "android/gradle/wrapper/gradle-wrapper.jar"
     gradlew = ROOT / "android/gradlew"
     if wrapper.is_file() and gradlew.is_file():
+        actual = sha256(wrapper)
+        if actual != EXPECTED_GRADLE_WRAPPER_JAR_SHA256:
+            raise RuntimeError(
+                "Gradle wrapper JAR SHA-256 mismatch; refusing to execute it. "
+                f"Expected={EXPECTED_GRADLE_WRAPPER_JAR_SHA256}; actual={actual}"
+            )
         return
 
     info("[INFO] Generating Gradle wrapper from Flutter templates...")
@@ -118,6 +125,12 @@ def ensure_gradle_wrapper(env: dict[str, str]) -> None:
         shutil.copy2(source_gradlew, gradlew)
         shutil.copy2(source_wrapper, wrapper)
         gradlew.chmod(0o755)
+        actual = sha256(wrapper)
+        if actual != EXPECTED_GRADLE_WRAPPER_JAR_SHA256:
+            raise RuntimeError(
+                "Generated Gradle wrapper JAR SHA-256 mismatch; refusing to execute it. "
+                f"Expected={EXPECTED_GRADLE_WRAPPER_JAR_SHA256}; actual={actual}"
+            )
 
 
 def key_fingerprint(certificate: str, label: str) -> str:
