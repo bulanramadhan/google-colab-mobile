@@ -296,14 +296,14 @@ Do not assume the current OAuth client has these redirect/origin settings; they 
 
 ## 19. Legacy wrapper retirement and roadmap consistency (PLAN-AUD-15)
 
-The active operator workflow must not call `main.py` while it delegates to `scripts/colab_manager.py`, nor call `scripts/colab_manager.py`, `colab-manager.sh`, `colab exec`, or wrapper-based execution. Those files remain historical artifacts, but the user-facing `main.py` and `scripts/colab_manager.py` entrypoints now fail closed and cannot launch the legacy CLI workflow. Internal helper functions in the retired module are not supported APIs.
+The active operator workflow must not call `main.py`, `scripts/colab_manager.py`, `colab-manager.sh`, `colab exec`, or wrapper-based execution. Those files remain historical artifacts, but the user-facing `main.py` and `scripts/colab_manager.py` entrypoints now fail closed and cannot launch the legacy CLI workflow. Internal helper functions in the retired module are not supported APIs.
 
 All documentation must label these entrypoints as retired/non-supported, including the older development roadmap. A direct Python entrypoint is not automatically approved merely because it is Python; it must be inspected and tied to the currently supported native Colab notebook workflow. Do not claim a verified replacement build command until it has been tested in the actual supported environment.
 
 
 ## 20. Review status and limitations
 
-These decisions remediate design gaps on paper only. The two signing-guard scripts and retired wrapper entrypoints received narrowly scoped security hardening, but the architecture decisions have not been implemented or tested against a running app and have not been validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-10, PLAN-AUD-13..PLAN-AUD-20, and PLAN-AUD-27 are **Remediated — Pending Review**; PLAN-AUD-11, PLAN-AUD-12, PLAN-AUD-21..PLAN-AUD-26, and PLAN-AUD-28 remain open pending explicit residual-risk and design resolution. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
+These decisions remediate design gaps on paper only. The two signing-guard scripts and retired wrapper entrypoints received narrowly scoped security hardening, but the architecture decisions have not been implemented or tested against a running app and have not been validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-10, PLAN-AUD-13..PLAN-AUD-20, and PLAN-AUD-27 are **Remediated — Pending Review**; PLAN-AUD-11, PLAN-AUD-12, PLAN-AUD-21..PLAN-AUD-26 and PLAN-AUD-28..PLAN-AUD-29 remain open pending explicit residual-risk and design resolution. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
 
 
 
