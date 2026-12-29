@@ -4,11 +4,10 @@ import 'dart:typed_data';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:uuid/uuid.dart';
 
-/// Control-plane messages exchanged by an authenticated signaling service.
+/// Control-plane description exchanged out-of-band during local QR pairing.
 ///
-/// The signaling service must authenticate the caller, authorize the target
-/// peer, bind every message to [sessionId], enforce expiry/replay limits, and
-/// deliver messages only to [toPeerId]. It must never proxy DataChannel data.
+/// QR payloads are exchanged by scanning/showing codes on the two devices;
+/// no hosted signaling service or data relay is part of this transport.
 enum PeerSignalType { offer, answer, candidate }
 
 class PeerSignal {
@@ -35,9 +34,9 @@ class PeerSignal {
   final int? sdpMLineIndex;
 }
 
-/// Signaling is separate from the P2P data path and can be implemented by
-/// an authenticated WSS rendezvous service or an explicitly approved
-/// out-of-band pairing mechanism.
+/// Local signaling adapter. The approved product flow is out-of-band QR
+/// exchange; implementations must not silently introduce WSS, a hosted
+/// rendezvous service, Bluetooth, LAN discovery, or a data relay.
 abstract interface class PeerSignalingTransport {
   Stream<PeerSignal> get messages;
   Future<void> send(PeerSignal signal);
@@ -111,7 +110,9 @@ class DirectPeerDataChannel {
   bool get isDataChannelOpen =>
       _channel?.state?.toString().toLowerCase().contains('open') ?? false;
 
-  /// Starts an outgoing session and sends its SDP offer through signaling.
+  /// Starts an outgoing session and hands the SDP offer to the injected local
+  /// signaling adapter. The QR adapter must wait for ICE gathering to finish
+  /// and encode the complete SDP before displaying the offer code.
   Future<void> createOffer() async {
     _ensureOpen();
     if (_peer != null) throw StateError('Peer session has already started.');
