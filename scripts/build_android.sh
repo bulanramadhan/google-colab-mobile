@@ -42,8 +42,7 @@ if [[ "$MODE" == "release" && ! -f android/key.properties ]]; then
   exit 1
 fi
 
-# Create a dedicated, persistent debug keystore for this app. The key is
-# generated once in Drive and reused for every subsequent debug build.
+# Reuse only the existing canonical debug keystore; never generate a replacement.
 if [[ "$MODE" == "debug" ]]; then
   ANDROID_USER_HOME="${ANDROID_USER_HOME:-$HOME/.android}"
   LOCAL_DEBUG_KEYSTORE="$ANDROID_USER_HOME/debug.keystore"
