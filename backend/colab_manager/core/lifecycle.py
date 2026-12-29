@@ -19,7 +19,7 @@ class LifecycleState(str, Enum):
 class LifecycleError(RuntimeError):
     """Startup or shutdown failure with a safe component identifier."""
 
-    def __init__(self, phase: str, component: str, cause: BaseException) -> None:
+    def __init__(self, phase: str, component: str, cause: Exception) -> None:
         self.phase = phase
         self.component = component
         self.cause = cause
@@ -62,7 +62,7 @@ class BackendLifecycle:
             try:
                 component.start()
                 self._started.append(component)
-            except BaseException as exc:
+            except Exception as exc:
                 self._state = LifecycleState.FAILED
                 self._rollback()
                 raise LifecycleError("startup", component.name, exc) from exc
@@ -75,7 +75,7 @@ class BackendLifecycle:
             self._state = LifecycleState.STOPPED
             return
         self._state = LifecycleState.STOPPING
-        failures: list[tuple[str, BaseException]] = []
+        failures: list[tuple[str, Exception]] = []
         while self._started:
             component = self._started.pop()
             try:
@@ -92,6 +92,6 @@ class BackendLifecycle:
             component = self._started.pop()
             try:
                 component.stop()
-            except BaseException:
+            except Exception:
                 # Preserve the startup failure as the primary error.
                 continue
