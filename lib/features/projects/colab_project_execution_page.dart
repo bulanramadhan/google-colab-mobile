@@ -2,11 +2,13 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/models/colab_runtime.dart';
 import '../../core/models/connected_account.dart';
 import '../../core/repositories/account_repository.dart';
 import '../../core/services/colab_api_client.dart';
+import '../../core/services/colab_session_recovery_service.dart';
 import '../../core/services/google_identity_service.dart';
 import '../../core/services/jupyter_execution_service.dart';
 import 'python_input_dialog.dart';
@@ -27,10 +29,13 @@ class ColabProjectExecutionPage extends StatefulWidget {
 }
 
 class _ColabProjectExecutionPageState extends State<ColabProjectExecutionPage> {
+  static const _autoRecoverKey = 'auto_recover_colab_session';
+
   final _identity = GoogleIdentityService.instance;
   final _accounts = AccountRepository();
   late final ColabApiClient _api;
   late final JupyterExecutionService _execution;
+  late final ColabSessionRecoveryService _recovery;
   final _output = StringBuffer();
   List<_ProjectColabRuntime> _runtimes = const [];
   String? _selectedRuntimeName;
@@ -53,6 +58,13 @@ class _ColabProjectExecutionPageState extends State<ColabProjectExecutionPage> {
           _identity.invalidateColabAccessToken(token, accountId: id),
     );
     _execution = JupyterExecutionService(colabApi: _api);
+    _recovery = ColabSessionRecoveryService(
+      listRuntimes: (accountId) => _api.listRuntimes(accountId: accountId),
+      getRuntime: (runtimeName, accountId) =>
+          _api.getRuntime(runtimeName, accountId: accountId),
+      createRuntime: (spec, accountId) =>
+          _api.createRuntime(spec, accountId: accountId),
+    );
     _loadRuntimes();
   }
 
@@ -120,6 +132,50 @@ class _ColabProjectExecutionPageState extends State<ColabProjectExecutionPage> {
     );
   }
 
+  Future<void> _tryRecoverConnection(_ProjectColabRuntime selected) async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!(preferences.getBool(_autoRecoverKey) ?? true)) return;
+
+    final result = await _recovery.recover(
+      accountId: selected.account.id,
+      runtimeName: selected.runtime.name,
+    );
+    if (!mounted) return;
+
+    if (result.status == SessionRecoveryStatus.reconnected &&
+        result.runtime != null) {
+      final refreshed = result.runtime!;
+      setState(() {
+        _runtimes = _runtimes.map((item) {
+          if (item.account.id == selected.account.id &&
+              item.runtime.name == selected.runtime.name) {
+            return _ProjectColabRuntime(
+              account: item.account,
+              runtime: refreshed,
+            );
+          }
+          return item;
+        }).toList(growable: false);
+        _output.writeln(
+          '\n[Recovery] Runtime masih tersedia. Koneksi Colab berhasil diperbarui.',
+        );
+        _output.writeln(
+          '[Recovery] Periksa output di atas sebelum menjalankan ulang kode. Kode tidak dijalankan otomatis.',
+        );
+      });
+    } else {
+      final detail = result.message ?? 'Could not restore the Colab connection.';
+      setState(() {
+        _output.writeln('\n[Recovery] $detail');
+        if (result.status == SessionRecoveryStatus.runtimeMissing) {
+          _output.writeln(
+            '[Recovery] Runtime baru tidak dibuat otomatis. Buat sesi baru secara manual agar penggunaan kuota tetap dalam kendali Anda.',
+          );
+        }
+      });
+    }
+  }
+
   Future<void> _run() async {
     final selected = _selected;
     if (selected == null || _running) return;
@@ -155,6 +211,9 @@ class _ColabProjectExecutionPageState extends State<ColabProjectExecutionPage> {
           _output.writeln('\nERROR: $error');
           _finished = true;
         });
+      }
+      if (error is ColabApiException || error is SocketException) {
+        await _tryRecoverConnection(selected);
       }
     } finally {
       if (mounted) setState(() => _running = false);
