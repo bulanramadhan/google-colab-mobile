@@ -1,6 +1,6 @@
 # Feature Roadmap
 
-Status: **Phase 0 plan audit PASS — implementation gate cleared; no feature work started**
+Status: **Phase 0 audit PASS; Phase 1 security baseline documented; CORE-01 package foundation in progress**
 Canonical integration baseline: `develop` (task work remains on scoped branches)
 Last reviewed: 2026-12-29
 
@@ -28,7 +28,7 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 **Owner review (2026-12-29):** accepted the documented Android local-execution and Colab runtime/Drive exposure assumptions. NAT/CGNAT is not accepted as a design blocker: layered direct connectivity and authenticated relay fallback are mandatory. This approval does not claim implementation or universal reachability.
 
-**Current status:** SEC-01 owner review accepted; threat model and test plan are on `develop`. SEC-02 and SEC-03..SEC-12 architecture/control contracts are documented on the active consolidation branch; implementation and executable verification remain open.
+**Current status:** SEC-01 owner review accepted; threat model/test plan and SEC-02..SEC-12 architecture/control contracts are merged to `develop`. Security implementation and executable verification remain open.
 
 - [x] **SEC-01** Threat model: assets, trust boundaries, attacker model, abuse cases, and data-flow diagrams. Owner risk review recorded; executable abuse-case verification and implementation controls remain open.
 - [ ] **SEC-02** Authentication architecture: Google OAuth per platform, mandatory Authorization Code + PKCE S256 for the browser public-client flow, and no duplicate token persistence. **Architecture documented; implementation, owner review of detailed flows, and live OAuth verification remain open.**
@@ -45,7 +45,9 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 ## Phase 2 — Shared Python backend core
 
-- [ ] **CORE-01** Create importable backend package and stable service interfaces.
+**Current status:** CORE-01 package foundation is in progress; no FastAPI, persistence, auth, or runtime adapter is claimed implemented.
+
+- [ ] **CORE-01** Create importable backend package and stable service interfaces. **In Progress** — package metadata, platform-neutral contracts, typed errors, and initial tests authored on `feature/core-python-package`; execution/compatibility verification pending.
 - [ ] **CORE-02** Configuration, dependency injection, typed errors, and lifecycle management.
 - [ ] **CORE-03** SQLite repositories and schema migration framework.
 - [ ] **CORE-04** File/storage abstraction for Android, desktop, Colab Local, and Google Drive.
@@ -176,6 +178,8 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
 
 ## Progress log
+
+| 2026-12-29 | CORE-01 | Added Python package metadata, platform-neutral immutable contracts, typed backend errors, service Protocols, and initial unittest coverage. Editable installation succeeded and 5 unit tests passed in an isolated Python 3.13.5 workspace using the exact branch source contents. Static analysis and embedded-Python compatibility remain unverified. | `feature/core-python-package` |
 
 | 2026-12-29 | PHASE1-SECURITY-BASELINE | Consolidated SEC-02 authentication architecture and SEC-03..SEC-12 control contracts onto a fresh branch from current develop; owner-approved SEC-01 risk review and NAT/CGNAT traversal requirement carried forward. Documentation only. | Pending PR |
 

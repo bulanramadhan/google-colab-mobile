@@ -1,0 +1,20 @@
+# Shared Python core
+
+This directory contains the platform-neutral Python package named colab_manager.
+
+## Contract
+
+- Import root: colab_manager
+- Python: 3.10 or newer
+- Runtime dependencies: Python standard library only
+- Build metadata: repository-root pyproject.toml
+- Tests: repository-root tests/, using the standard-library unittest runner after installing the local package with `python -m pip install -e .`
+
+The core defines data contracts, typed errors, and service protocols. Android,
+Desktop, CLI, Web API hosts, Colab workers, and MCP adapters must call the same
+service implementations rather than duplicate business rules.
+
+This package is intentionally not an API server. FastAPI hosting, dependency
+injection, persistence, authentication, authorization enforcement, secret
+storage, observability sinks, and platform bridges are separate work items.
+A protocol declaration is not an implementation or a security boundary.

@@ -138,7 +138,7 @@ Logs are untrusted data. Text found in output, notebooks, repositories, or excep
 - The event journal is persisted outside the Colab runtime so a Colab crash does not erase already received diagnostics.
 - On reconnect, clients fetch events after the last acknowledged cursor.
 - A watchdog cannot report a failure to an AI client if every device and communication path is offline. This is a physical availability limit, not a software bug.
-- Without a VPS, remote peer-to-peer reachability across NAT/firewalls is not guaranteed. Initial support should cover local/LAN and explicitly configured reachable endpoints; do not claim universal internet reachability.
+- NAT/CGNAT traversal is a mandatory connectivity requirement, not an accepted design blocker. Use layered IPv6/direct paths, ICE candidate gathering and STUN-assisted hole punching, then authenticated TURN/relay fallback through a pluggable user-configured or approved managed provider. A self-hosted VPS is not required. Keep peer payloads end-to-end encrypted and authenticate peers independently of the relay. Support reconnect, path migration, keepalives, health diagnostics, and relay failover. Universal reachability cannot be guaranteed if all peers are offline or all direct and relay routes are blocked/unavailable; surface that as a reachability outage.
 
 ## 10. MCP boundary
 
@@ -171,6 +171,7 @@ The Web UI renders repository files, notebook output, Colab logs, diagnostics, a
 
 ```text
 backend/                 Shared Python business logic and API
+  colab_manager/         Importable platform-neutral Python package
 mcp-server/              MCP adapter and tool definitions
 cli/                     User-facing Python CLI
 frontend/
