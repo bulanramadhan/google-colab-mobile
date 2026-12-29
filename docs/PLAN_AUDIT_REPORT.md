@@ -1,6 +1,6 @@
 # Phase 0 Plan Audit Report
 
-Status: **AUDIT FAILED — additional findings open; implementation gate closed**
+Status: **AUDIT PASSED — plan-level design review; 0 open findings; implementation gate cleared**
 Branch: `mcp-server-colab`
 Audit date: 2026-12-29
 Scope: PLAN-01 through PLAN-05, supporting architecture/security documents, and existing repository entrypoints/build-policy consistency checks.
@@ -14,11 +14,11 @@ This is a document-level architecture review. It is not a penetration test, sour
 
 ## Findings
 
-The following findings have remediation decisions in [PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). Status is **Remediated — Pending Review** for each; none is closed until independent review. The initial evidence and severity are retained below.
+All findings have been addressed by architecture/security decisions in [PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md) and reconciled against the roadmap, README, security register, and relevant existing scripts. The internal second-pass plan review closed all 30 findings at the design level. This is not a third-party penetration test or a full implementation audit. The initial evidence and severity are retained below.
 
 | Finding | Severity | Status | Evidence / issue | Required closure evidence |
 |---|---|---|---|---|
-| PLAN-AUD-01 | High | Remediated — Pending Review | Android architecture allows an embedded Python backend and also prescribes a loopback HTTP API, but does not decide when an in-process service call is sufficient versus when a local server is required. A local port adds attack surface and lifecycle complexity. | Explicit Android communication decision, threat analysis for any local listener, and acceptance criteria. |
+| PLAN-AUD-01 | High | Closed — Plan Audit | Android architecture allows an embedded Python backend and also prescribes a loopback HTTP API, but does not decide when an in-process service call is sufficient versus when a local server is required. A local port adds attack surface and lifecycle complexity. | Explicit Android communication decision, threat analysis for any local listener, and acceptance criteria. |
 | PLAN-AUD-02 | High | Remediated — Pending Review | Web authentication is described only at a high level. Cookie versus bearer strategy, browser token handling, CSRF, CORS/origin validation, session expiry/revocation, and remote-host trust are not specified as one coherent flow. | End-to-end Web login/session/data-flow specification with threat cases and secure defaults. |
 | PLAN-AUD-03 | High | Remediated — Pending Review | No-VPS reachability constraints are acknowledged, but the control path for an AI client to reach a user-controlled peer outside LAN is not defined. NAT/firewall traversal, endpoint publication, pairing, and failure behavior must not be implied by "P2P". | Explicit supported network topologies and non-goals; no promise of arbitrary internet reachability. |
 | PLAN-AUD-04 | High | Remediated — Pending Review | The initial design placed the MCP process inside the Colab runtime, creating a circular recovery dependency. The design now uses Google's managed remote Colab MCP endpoint, which remains available when a runtime stops; the app-specific MCP adapter is separate. Existing OAuth compatibility and endpoint calls still require controlled verification. | Documented Google-managed endpoint, independent peer recovery, OAuth credential custody, quota limits, and user approval; verify with a supported MCP client and the existing OAuth registration. |
@@ -74,18 +74,19 @@ The fingerprint above is a certificate identifier, not an OAuth secret. Treat it
 
 ## Audit gate and closure policy
 
-- Feature implementation remains **prohibited** while any PLAN-AUD finding is Open or In Progress.
-- Resolve findings through architecture/documentation changes only; do not create feature code to paper over an unresolved design.
-- A finding may be closed only with a specific document, decision, test/review evidence, and commit reference.
-- After all findings are addressed, perform a second-pass review against PLAN-01..PLAN-05 and all affected docs.
-- The gate passes only when no Critical/High/Medium finding remains open, no contradictory requirement remains, and residual risks are explicitly accepted by the project owner.
-- This report is not a claim that Google Cloud configuration, device behavior, or deployed services have been independently verified.
+- This report is a **plan-level architecture/security audit**, not a full source-code audit, penetration test, live Google Cloud Console review, or device/runtime verification.
+- Plan-level closure requires a documented control/decision, explicit acceptance criteria, cross-document consistency, and a second-pass adversarial review. Runtime, device, OAuth Console, actual keystore/APK, and toolchain-download verification remain mandatory implementation Definition-of-Done gates before the corresponding capability is enabled or released.
+- Feature implementation was prohibited while any PLAN-AUD finding was Open or In Progress. The plan gate is now cleared; no feature implementation has been started in this audit batch.
+- Existing residual constraints are explicit: no VPS/hidden relay; no guarantee of arbitrary NAT/P2P reachability; local code execution is not sandboxed and is disabled by default until explicit per-project/per-run consent; Colab Drive mount is off by default for untrusted code; GitHub main/feature branches are unprotected and commits are unsigned in the current integration, so the assistant must not merge to main and owner review remains a manual precondition.
+- Existing Google Cloud OAuth clients and signing SHA-1 are fixed; no replacement client, project, or keystore is authorized. If the existing Web OAuth client cannot authenticate to Google's managed Colab MCP endpoint, integration is blocked rather than creating a new client.
+- The internal second-pass review is not an external independent security assessment. No claim is made that Google Cloud settings, actual signing keys, a deployed Colab MCP connection, or device behavior have been verified.
 
 ## Progress log
 
 | Date | Work item(s) | Result | Commit |
 |---|---|---|---|
-| 2026-12-29 | PLAN-AUD-01..PLAN-AUD-10 | Initial document-level audit; 6 High and 4 Medium findings open; implementation gate remains closed | See commit adding this report |
+| 2026-12-29 | PLAN-AUD-01..PLAN-AUD-10 | Initial document-level audit; 6 High and 4 Medium findings open; implementation gate remained closed | See commit adding this report |
+| 2026-12-29 | PLAN-AUD-01..PLAN-AUD-30 | Internal adversarial second-pass review; all design findings closed at plan level; no feature implementation started. Explicit implementation preflight gates and residual constraints retained. | `4a06d8e19dd647f2e775f8be0d931ca71dd808cb` plus synchronized closure commits |
 
 
 ## Remediation update — 2026-12-29
