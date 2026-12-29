@@ -114,7 +114,7 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 ## Phase 7 — MCP Server and AI client integration
 
 - [ ] **MCP-01** App-specific MCP adapter using the official Python MCP SDK, hosted only on an explicitly supported app platform (Android/Desktop/CLI).
-- [ ] **MCP-02** Authenticated client integration with Google's managed Colab MCP endpoint `https://colaboratory.googleapis.com/mcp`; no custom server deployment inside a Colab runtime.
+- [~] **MCP-02 (partial)** Added a bounded HTTPS JSON-RPC client for Google's managed Colab MCP endpoint `https://colaboratory.googleapis.com/mcp`, with per-account Colab-scope token-provider injection, strict endpoint allowlisting, redirect rejection, optional quota-project header, tool allowlist, and redacted failures. Android token-provider wiring, executed tests, live OAuth/endpoint verification, and full Streamable HTTP semantics remain open. See `docs/MCP_02_GOOGLE_COLAB_CLIENT.md`.
 - [ ] **MCP-03** Separate app MCP credentials, rotation/revocation, and tool-level authorization; Google OAuth remains separate.
 - [ ] **MCP-04** Read-only monitoring tools for account/runtime/task/log/incident state.
 - [ ] **MCP-05** Execution, file, recovery, and repair tools with per-tool permission policies and exact-action approval.
@@ -179,6 +179,9 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
 
 ## Progress log
+
+| 2026-12-29 | MCP-02 partial | Added Google-managed Colab MCP HTTPS JSON-RPC client with just-in-time account-scoped Colab OAuth token provider, strict endpoint allowlist, redirects disabled, optional quota project, tool allowlist, bounded JSON/SSE response handling, and safe error redaction. Focused tests authored; not executed in this GitHub-only editing session. Android token-provider wiring, live OAuth/Colab verification, app MCP server, and full Streamable HTTP semantics remain open. | `feature/google-colab-managed-mcp-client` |
+
 
 | 2026-12-29 | SEC-07 managed relay | Added Cloudflare Realtime TURN credential adapter using the official generate-ice-servers endpoint, short-lived credentials, response validation, and mandatory TURN/TLS-443. 10 provider tests and combined 112-test suite pass; editable `[api,test]` install and compileall pass in isolated Python 3.13.5 workspace. Secret-store adapter and real WebRTC/CGNAT transport remain open. | `feature/cloudflare-turn-provider` |
 
