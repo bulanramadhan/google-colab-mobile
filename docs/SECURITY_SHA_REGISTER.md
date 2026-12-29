@@ -1,0 +1,75 @@
+# Security Architecture and SHA Audit Register
+
+Status: **Baseline defined — security implementation/audit not yet complete**
+Branch: `mcp-server-colab`
+Last reviewed: 2026-12-29
+
+## Identifier convention
+
+Use stable identifiers in the form `SHA-NN` for **Security Hardening Audit** requirements and findings. The prefix is an audit ID, not a Git object hash and not the Android signing certificate's SHA-1 fingerprint.
+
+Keep identifiers stable when wording changes. Do not recycle IDs. Add new entries at the end of the relevant series. Link each finding to implementation, tests, evidence, and a commit.
+
+Severity:
+- **Critical:** credential compromise, arbitrary unauthorized execution, or cross-account data exposure.
+- **High:** authentication/authorization bypass, remote code execution outside intended consent, or security control failure with substantial impact.
+- **Medium:** defense-in-depth gap or constrained information disclosure.
+- **Low:** hardening/documentation issue with limited impact.
+
+Finding status:
+- **Open:** not fixed or not yet implemented.
+- **In Progress:** actively being addressed.
+- **Mitigated:** compensating control exists; permanent fix remains.
+- **Verified:** fix and regression test reviewed.
+- **Accepted Risk:** explicitly documented and approved by the project owner.
+
+## SHA audit checklist
+
+| ID | Requirement | Severity if violated | Initial status |
+|---|---|---:|---|
+| SHA-01 | Maintain a threat model and explicit trust boundaries for devices, backend, Colab, Drive, MCP, and AI clients. | High | Open |
+| SHA-02 | Keep Google OAuth credentials separate from backend session credentials and MCP credentials. | Critical | Open |
+| SHA-03 | Use supported OAuth flows (including PKCE where applicable); never collect Google passwords or embed client secrets in distributed clients. | Critical | Open |
+| SHA-04 | Store credentials only in platform secure stores; do not persist access/refresh tokens in ordinary SQLite, preferences, source, or logs. | Critical | Open |
+| SHA-05 | Enforce server-side least-privilege authorization by actor, account, project, task, and operation. | Critical | Open |
+| SHA-06 | Bind local APIs to loopback by default; require authenticated HTTPS/WSS for remote connections. | High | Open |
+| SHA-07 | Authenticate and pair peer devices explicitly; do not trust LAN presence or IP address as identity. | High | Open |
+| SHA-08 | Give MCP separate scoped, expiring, revocable credentials and per-tool authorization. | Critical | Open |
+| SHA-09 | Redact tokens, cookies, proxy credentials, personal data, and secrets from all logs/traces/events/diagnostic bundles. | Critical | Open |
+| SHA-10 | Validate file paths, archive entries, upload sizes, content types, and project boundaries to prevent traversal and unsafe writes. | High | Open |
+| SHA-11 | Treat Colab output, notebooks, repositories, package metadata, and AI-supplied content as untrusted input; prevent prompt injection from becoming tool authority. | High | Open |
+| SHA-12 | Require explicit approval for destructive actions, credential changes, account changes, runtime replacement, and risky repairs. | High | Open |
+| SHA-13 | Enforce rate limits, request bounds, replay protection, and safe timeout behavior on API and MCP transports. | High | Open |
+| SHA-14 | Maintain tamper-evident audit events for authentication, authorization, account switching, execution, repair, and recovery. | Medium | Open |
+| SHA-15 | Pin and review dependencies; scan vulnerabilities and protect build/release provenance. | High | Open |
+| SHA-16 | Verify account/runtime ownership and prevent failover from crossing account boundaries or bypassing provider restrictions. | Critical | Open |
+| SHA-17 | Define retention, encryption, access, and deletion rules for logs, checkpoints, and backups. | Medium | Open |
+| SHA-18 | Add regression tests for auth bypass, privilege escalation, cross-account access, secret leakage, path traversal, replay, and unsafe tool execution. | High | Open |
+
+## Security design decisions
+
+- No VPS or mandatory external always-on server.
+- Android/desktop/CLI/Colab are separate trust domains, even when owned by the same user.
+- Google identity tokens are not passed to AI clients or MCP tools.
+- MCP authentication is independent and revocable.
+- Account failover is for legitimate availability and authentication recovery only; it must not circumvent quotas, rate limits, suspensions, or enforcement.
+- Remote execution is inherently powerful. Execution permission must be explicit, scoped, logged, and revocable.
+- AI diagnosis can run automatically in read-only mode. Mutating repair actions require policy approval; destructive/high-impact actions require explicit user confirmation.
+- Logs and diagnostics are bounded, redacted, and treated as untrusted evidence.
+- If all devices and communication paths are offline, immediate notification is impossible without an independent always-on service. This design does not hide that limitation.
+
+## Audit evidence template
+
+For every SHA item, record:
+
+- ID and requirement;
+- affected component and data flow;
+- threat/scenario;
+- severity and likelihood;
+- implementation or mitigation;
+- regression test and result;
+- reviewer and review date;
+- evidence/commit SHA;
+- residual risk and approval, if any.
+
+Do not mark an item Verified based on documentation alone.
