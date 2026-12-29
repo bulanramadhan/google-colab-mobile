@@ -20,6 +20,8 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **CORE-01** Shared Python package skeleton, typed errors, immutable contracts, and service protocols merged to `develop`; isolated install and 5 tests passed.
 
 ### In Progress
+- **CORE-03** Versioned SQLite schema, repositories, transaction handling, and account/project integrity constraints are being implemented on `feature/core-sqlite-repositories`; 9 storage tests pass in an isolated Python 3.13.5 workspace.
+- **CORE-04** Shared StorageProvider contract and bounded root-confined local adapter are being implemented on `feature/core-file-storage`; 6 file-storage tests are authored, with combined suite validation pending.
 - **CORE-02** Secret-free validated settings, explicit DI container, and ordered lifecycle manager merged to `develop`; 9 tests pass. Static analysis and Python 3.10/Chaquopy compatibility remain open.
 - **CORE-03** Versioned SQLite schema, repositories, transaction handling, and account/project integrity constraints are being implemented on `feature/core-sqlite-repositories`; 9 storage tests pass in an isolated Python 3.13.5 workspace.
 - **SEC-01** Threat model and 18-case security test plan owner-reviewed. Android local execution and Colab runtime/Drive exposure accepted as explicit risks; NAT/CGNAT traversal is a mandatory connectivity requirement. Implementation and executable verification remain open.
@@ -46,8 +48,8 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 
 ### Current execution pointer
 - **Current phase:** Phase 2 — Shared Python backend core.
-- **Next item:** Complete CORE-03 repository/migration validation, then proceed to CORE-04 file and storage abstractions.
-- **Active work:** `feature/core-sqlite-repositories` (SQLite migrations and repositories).
+- **Next item:** Complete CORE-04 local storage validation, then proceed to CORE-05 API contracts and compatibility policy.
+- **Active work:** `feature/core-file-storage` (storage provider contract and local filesystem adapter).
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
 
