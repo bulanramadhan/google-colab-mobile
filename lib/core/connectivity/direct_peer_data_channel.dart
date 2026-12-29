@@ -363,10 +363,9 @@ class DirectPeerDataChannel {
       RegExp(r'^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$').hasMatch(value);
 
   static bool isStunUrl(String value) =>
-      value.startsWith('stun:') &&
       value.length <= 512 &&
-      !value.contains('@') &&
-      !RegExp(r'\s').hasMatch(value);
+      RegExp(r'^stuns?:([A-Za-z0-9.-]+|\[[0-9A-Fa-f:]+\])(?::[0-9]{1,5})?$')
+          .hasMatch(value);
 
   static bool isRelayCandidate(String candidate) =>
       RegExp(r'\btyp\s+relay\b', caseSensitive: false).hasMatch(candidate);
