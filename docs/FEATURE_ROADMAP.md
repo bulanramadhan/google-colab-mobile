@@ -1,6 +1,6 @@
 # Feature Roadmap
 
-Status: **Planning baseline — feature implementation has not started from this roadmap**
+Status: **Phase 0 planning complete — feature implementation has not started from this roadmap**
 Branch: `mcp-server-colab`
 Last reviewed: 2026-12-29
 
@@ -19,8 +19,8 @@ This roadmap is the source of truth for feature progress. Work item IDs must rem
 - [x] **PLAN-01** Define the no-VPS, multi-platform architecture baseline.
 - [x] **PLAN-02** Define shared Python core, platform adapters, API, CLI, and MCP boundaries.
 - [x] **PLAN-03** Define roadmap IDs, status semantics, and README Kanban convention.
-- [ ] **PLAN-04** Review and approve architecture acceptance criteria after implementation-level feasibility review.
-- [ ] **PLAN-05** Add a lightweight status update checklist so each implementation batch updates README and this roadmap.
+- [x] **PLAN-04** Review and approve architecture acceptance criteria after implementation-level feasibility review; constraints, sequencing, and platform feasibility gates recorded in the architecture blueprint.
+- [x] **PLAN-05** Add a lightweight status update checklist so each implementation batch updates README and this roadmap.
 
 ## Phase 1 — Security foundation
 
@@ -158,3 +158,27 @@ A work item may be checked only when:
 | Date | Work item(s) | Change / evidence | Commit |
 |---|---|---|---|
 | 2026-12-29 | PLAN-01..PLAN-03 | Architecture blueprint, feature roadmap, SHA audit register, and five-column README Kanban published; planning only, no new feature code | `654cf29`, `4fd38b0`, `e0bb1f8`, `c4a07f9` |
+
+
+## Batch status update checklist (PLAN-05)
+
+Use this checklist at the end of every coding, documentation, or audit batch. The repository is the source of truth; do not rely on chat history as the only progress record.
+
+- [ ] Confirm the active branch is `mcp-server-colab` and inspect the latest branch head before editing.
+- [ ] Restate the exact stable work-item IDs being changed; do not silently expand scope.
+- [ ] Check dependencies and acceptance criteria; mark blocked items with the blocking reason.
+- [ ] Implement the complete batch and add/update focused tests or review evidence.
+- [ ] Run the relevant automated checks; record commands, pass/fail, and any checks not run.
+- [ ] Review security implications, secret exposure, account/resource boundaries, and destructive side effects.
+- [ ] Update each work item's status here; Done requires implementation plus required verification, not documentation alone.
+- [ ] Update the README Kanban so its columns and current execution pointer match this roadmap.
+- [ ] Append a dated progress-log row with work-item IDs, summary, evidence/tests, limitations, and commit SHA.
+- [ ] Verify the final commit exists on this branch and that README/roadmap agree after the write.
+- [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
+
+### Progress log
+
+| Date | Work item(s) | Change / evidence | Commit |
+|---|---|---|---|
+| 2026-12-29 | PLAN-04 | Reviewed Android/desktop/web/CLI/Colab feasibility, dependency sequencing, operational constraints, and approved design acceptance gates; no implementation claim | Pending |
+| 2026-12-29 | PLAN-05 | Added repeatable batch checklist for branch verification, tests, security review, Kanban/roadmap synchronization, and honest reporting | Pending |
