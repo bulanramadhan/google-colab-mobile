@@ -250,7 +250,10 @@ def menu():
         input("\nTekan Enter untuk kembali ke menu...")
 
 def main():
-    parser = argparse.ArgumentParser(description="Termux launcher using the existing Colab CLI.")
+    info("[ERROR] scripts/colab_manager.py is retired and unsupported. Do not use colab exec or wrapper-based execution.")
+    return 2
+
+    parser = argparse.ArgumentParser(description="RETIRED: unsupported Termux Colab CLI wrapper.")
     parser.add_argument("file", nargs="?", help="Local .py or .sh file to execute on Colab")
     parser.add_argument("args", nargs=argparse.REMAINDER, help="Arguments passed to remote file")
     options = parser.parse_args()
