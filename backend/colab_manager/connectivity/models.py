@@ -15,8 +15,8 @@ class ConnectionPath(str, Enum):
 @dataclass(frozen=True, slots=True)
 class IceServer:
     urls: tuple[str, ...]
-    username: str = field(default="", repr=False)
-    credential: str = field(default="", repr=False)
+    username: str = field(repr=False)
+    credential: str = field(repr=False)
     expires_at: float
 
     @property
