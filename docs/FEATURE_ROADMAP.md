@@ -177,8 +177,6 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 
 ## Progress log
 
-| 2026-12-29 | PHASE1-SECURITY-BASELINE | Consolidated SEC-02 authentication architecture and SEC-03..SEC-12 control contracts; recorded owner approval of SEC-01 risk assumptions and mandatory NAT/CGNAT traversal with authenticated relay fallback. Documentation only. | Pending PR |
-
 | 2026-12-29 | PHASE1-SECURITY-BASELINE | Consolidated SEC-02 authentication architecture and SEC-03..SEC-12 control contracts onto a fresh branch from current develop; owner-approved SEC-01 risk review and NAT/CGNAT traversal requirement carried forward. Documentation only. | Pending PR |
 
 | 2026-12-29 | SEC-01 | Added threat-model draft and 18 mapped abuse-case test scenarios (ST-01..ST-18). Owner review and executable security tests remain open. | `995adb7`, `903703f` |
