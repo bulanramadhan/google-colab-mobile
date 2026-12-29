@@ -18,12 +18,13 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **PLAN-AUD-01..PLAN-AUD-30** Phase 0 plan-level architecture/security audit passed; all 30 design findings closed.
 - [x] **AUDIT-HARDENING** Retired legacy Colab wrappers, enforced existing Android signing identity for debug/release APKs, and pinned/verified build-toolchain archives; no application features added.
 - [x] **CORE-01** Shared Python package skeleton, typed errors, immutable contracts, and service protocols merged to `develop`; isolated install and 5 tests passed.
+- [x] **CORE-05** Versioned Pydantic v1 API contracts and compatibility policy; optional API dependency extra, 9 API tests, and combined 38-test suite passed in isolated Python 3.13.5 workspace.
 
 ### In Progress
 - **CORE-02** Secret-free validated settings, explicit DI container, and ordered lifecycle manager merged to `develop`; 9 tests pass. Static analysis and Python 3.10/Chaquopy compatibility remain open.
 - **CORE-03** Versioned SQLite schema, repositories, transaction handling, and account/project integrity constraints merged to `develop`; 9 storage tests pass. Platform compatibility remains open.
 - **CORE-04** Shared StorageProvider contract and bounded root-confined local adapter merged to `develop`; 6 file tests pass; combined 29-test suite, editable install, and compileall pass. Google Drive and platform-native providers remain open.
-- **CORE-05** Pydantic v1 request/response contracts and compatibility policy are in progress on `feature/core-api-contracts`; 9 API tests and combined 38-test suite pass in an isolated Python 3.13.5 workspace.
+- **CORE-06** Fresh-process isolation test is in progress on `feature/core-isolation-tests`; it blocks Flutter/FastAPI/Pydantic imports while exercising settings, SQLite, local storage, DI, and lifecycle.
 
 - **SEC-01** Threat model and 18-case security test plan owner-reviewed. Android local execution and Colab runtime/Drive exposure accepted as explicit risks; NAT/CGNAT traversal is a mandatory connectivity requirement. Implementation and executable verification remain open.
 - **SEC-02** Cross-platform authentication architecture and 15 negative-test scenarios documented; OAuth implementation and live verification remain open.
@@ -49,8 +50,8 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 
 ### Current execution pointer
 - **Current phase:** Phase 2 — Shared Python backend core.
-- **Next item:** Complete CORE-05 contract validation, then proceed to CORE-06 framework-independent service tests.
-- **Active work:** `feature/core-api-contracts` (Pydantic v1 request/response contracts and compatibility policy).
+- **Next item:** Complete CORE-06 isolation verification, then proceed to CORE-07 platform runtime adapter interface and capability discovery.
+- **Active work:** `feature/core-isolation-tests` (fresh-process proof that core works without Flutter, FastAPI, or Pydantic).
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
 
