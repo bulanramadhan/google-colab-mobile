@@ -26,7 +26,7 @@ class LocalFileStorageTests(unittest.TestCase):
     def test_rejects_absolute_and_traversal_paths(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             storage = LocalFileStorage(Path(directory) / "workspace")
-            for path in ("../outside.txt", "/etc/passwd", "folder/../../outside", r"folder\\..\\outside"):
+            for path in ("../outside.txt", "/etc/passwd", "folder/../../outside", r"folder\\..\\outside", "C:/Windows/win.ini"):
                 with self.subTest(path=path), self.assertRaises(BackendError) as raised:
                     storage.read_bytes(path)
                 self.assertEqual(raised.exception.code, ErrorCode.INVALID_ARGUMENT)
@@ -59,6 +59,8 @@ class LocalFileStorageTests(unittest.TestCase):
     def test_delete_is_non_recursive_and_cannot_delete_root(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             storage = LocalFileStorage(directory)
+            with self.assertRaises(BackendError):
+                storage.delete("")
             storage.make_directory("folder")
             storage.write_bytes("folder/file.txt", b"x")
             with self.assertRaises(BackendError) as raised:
