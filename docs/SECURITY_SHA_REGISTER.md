@@ -53,6 +53,7 @@ Finding status:
 | SHA-24 | Use durable task states and per-intent idempotency keys to deduplicate submissions and prevent unsafe duplicate execution after uncertain network outcomes. | High | Open |
 | SHA-25 | Protect Web UI against XSS and unsafe content rendering with strict CSP, security headers, and sanitized notebook/repository/AI output. | High | Open |
 | SHA-26 | Verify the final signer certificate of every distributable APK variant against the fixed existing Android OAuth SHA-1 before artifact publication. | High | Open |
+| SHA-27 | Verify pinned cryptographic digests/signatures for Flutter, Android SDK tools, Gradle distributions, wrapper JARs, and build dependencies before execution. | High | Open |
 
 ## Security design decisions
 
