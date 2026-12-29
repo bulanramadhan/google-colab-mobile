@@ -19,10 +19,16 @@ Branch: feature/peer-connectivity-fallback
 - Invalid connection results are closed before fallback continues.
 - No VPS or self-hosted relay is required by the architecture; a user-configured or approved managed relay provider can be plugged in.
 
+## Managed relay provider
+
+- Cloudflare Realtime TURN is the initial managed provider adapter. It requests ephemeral ICE credentials from Cloudflare's generate-ice-servers API and validates that TURN/TLS on TCP 443 is present.
+- The Cloudflare TURN key ID and secret are server-side only; the secret is supplied through an injected secret-store provider and never returned to clients. The current PR does not implement the secure-store adapter or contain a live key.
+- Cloudflare documents TURN/TLS on TCP 443 and a price of USD 0.05 per real-time GB outbound when not used with its Realtime SFU. Actual billing depends on relay traffic and the provider's current terms.
+
 ## Not yet implemented
 
 - A concrete WebRTC/ICE PeerTransport for Android, Desktop, and Colab.
-- A concrete managed/user-configured RelayProvider and credential issuance/rotation integration.
+- A secure secret-store adapter for the Cloudflare TURN key and credential rotation integration.
 - Peer pairing, public-key verification ceremony, mTLS/challenge-response, and replay protection.
 - Live tests across mobile carrier CGNAT, symmetric NAT, UDP-blocked networks, and restrictive enterprise firewalls.
 
