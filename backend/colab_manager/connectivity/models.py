@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from urllib.parse import urlsplit
 
 
 class ConnectionPath(str, Enum):
@@ -16,16 +15,21 @@ class ConnectionPath(str, Enum):
 @dataclass(frozen=True, slots=True)
 class IceServer:
     urls: tuple[str, ...]
-    username: str = field(repr=False)
-    credential: str = field(repr=False)
+    username: str = field(default="", repr=False)
+    credential: str = field(default="", repr=False)
     expires_at: float
 
     @property
     def supports_tls_tcp_443(self) -> bool:
         for url in self.urls:
             try:
-                parsed = urlsplit(url)
-                if parsed.scheme == "turns" and parsed.port == 443:
+                if not url.startswith("turns:"):
+                    continue
+                authority = url.split("?", 1)[0][len("turns:"):]
+                if authority.startswith("//"):
+                    authority = authority[2:]
+                host, separator, port = authority.rpartition(":")
+                if separator and host and port == "443":
                     return True
             except ValueError:
                 continue
