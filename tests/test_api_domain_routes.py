@@ -28,7 +28,7 @@ from colab_manager.storage.repositories import (
     ProjectRepository,
 )
 from colab_manager.storage.runtime_repository import RuntimeRepository
-from colab_manager.storage.files import StorageEntry, StorageKind
+from colab_manager.core.contracts import FileEntrySummary, FileKind
 
 
 class FakeTokenVerifier:
@@ -67,7 +67,7 @@ class FakeDriveService:
 
     def list_entries(self, principal, account_id, runtime_id, path="content"):
         self.calls.append(("list", principal.actor_id, account_id, runtime_id, path))
-        return (StorageEntry("content/example.txt", "example.txt", StorageKind.FILE, 7, ""),)
+        return (FileEntrySummary("content/example.txt", "example.txt", FileKind.FILE, 7, ""),)
 
     def read_file(self, principal, account_id, runtime_id, path):
         self.calls.append(("read", principal.actor_id, account_id, runtime_id, path))
@@ -75,7 +75,7 @@ class FakeDriveService:
 
     def write_file(self, principal, account_id, runtime_id, path, content):
         self.calls.append(("write", principal.actor_id, account_id, runtime_id, path, content))
-        return StorageEntry(path, path.rsplit("/", 1)[-1], StorageKind.FILE, len(content), "")
+        return FileEntrySummary(path, path.rsplit("/", 1)[-1], FileKind.FILE, len(content), "")
 
     def create_directory(self, principal, account_id, runtime_id, path):
         self.calls.append(("mkdir", principal.actor_id, account_id, runtime_id, path))

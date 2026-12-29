@@ -5,10 +5,11 @@ from __future__ import annotations
 from pathlib import PurePosixPath
 from typing import Callable, Sequence
 
+from colab_manager.core.contracts import FileEntrySummary, FileKind
 from colab_manager.core.errors import BackendError, ErrorCode
 from colab_manager.security.policy import AuthorizationPolicy
 from colab_manager.security.principal import Principal
-from colab_manager.storage.files import StorageEntry, StorageProvider
+from colab_manager.storage.files import StorageEntry, StorageKind, StorageProvider
 from colab_manager.storage.runtime_repository import RuntimeRepository
 
 
@@ -49,9 +50,9 @@ class ColabDriveService:
 
     def list_entries(
         self, principal: Principal, account_id: str, runtime_id: str, path: str = "content"
-    ) -> Sequence[StorageEntry]:
+    ) -> Sequence[FileEntrySummary]:
         storage = self._storage(principal, account_id, runtime_id, "files:read")
-        return storage.list_entries(self._path(path))
+        return tuple(self._entry(entry) for entry in storage.list_entries(self._path(path)))
 
     def read_file(
         self, principal: Principal, account_id: str, runtime_id: str, path: str
@@ -61,9 +62,9 @@ class ColabDriveService:
 
     def write_file(
         self, principal: Principal, account_id: str, runtime_id: str, path: str, content: bytes
-    ) -> StorageEntry:
+    ) -> FileEntrySummary:
         storage = self._storage(principal, account_id, runtime_id, "files:write")
-        return storage.write_bytes(self._path(path), content)
+        return self._entry(storage.write_bytes(self._path(path), content))
 
     def create_directory(
         self, principal: Principal, account_id: str, runtime_id: str, path: str
@@ -76,3 +77,13 @@ class ColabDriveService:
     ) -> None:
         storage = self._storage(principal, account_id, runtime_id, "files:delete")
         storage.delete(self._path(path))
+
+    @staticmethod
+    def _entry(entry: StorageEntry) -> FileEntrySummary:
+        return FileEntrySummary(
+            path=entry.path,
+            name=entry.name,
+            kind=FileKind.FILE if entry.kind is StorageKind.FILE else FileKind.DIRECTORY,
+            size_bytes=entry.size_bytes,
+            modified_at=entry.modified_at,
+        )

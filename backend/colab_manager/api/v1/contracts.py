@@ -14,9 +14,10 @@ from colab_manager.core.contracts import (
     ExecutionSummary,
     ProjectSummary,
     RuntimeSummary,
+    FileEntrySummary,
+    FileKind,
 )
 from colab_manager.core.errors import ErrorCode
-from colab_manager.storage.files import StorageEntry, StorageKind
 
 
 API_VERSION = "v1"
@@ -120,12 +121,12 @@ class RuntimeCreateRequest(RequestModel):
 class StorageEntryResponse(ResponseModel):
     path: str = Field(min_length=1, max_length=2048)
     name: str = Field(min_length=1, max_length=512)
-    kind: StorageKind
+    kind: FileKind
     size_bytes: int = Field(ge=0)
     modified_at: str = Field(default="", max_length=64)
 
     @classmethod
-    def from_domain(cls, entry: StorageEntry) -> "StorageEntryResponse":
+    def from_domain(cls, entry: FileEntrySummary) -> "StorageEntryResponse":
         return cls(
             path=entry.path,
             name=entry.name,

@@ -86,3 +86,17 @@ class ColabRuntimeConnection:
     url: str
     token: str = field(repr=False)
     expires_at: str
+
+
+class FileKind(str, Enum):
+    FILE = "file"
+    DIRECTORY = "directory"
+
+
+@dataclass(frozen=True, slots=True)
+class FileEntrySummary:
+    path: str
+    name: str
+    kind: FileKind
+    size_bytes: int
+    modified_at: str

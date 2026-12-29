@@ -11,12 +11,12 @@ from typing import Protocol, Sequence
 
 from colab_manager.security.principal import Principal
 
-from colab_manager.storage.files import StorageEntry
 
 from colab_manager.core.contracts import (
     AccountSummary,
     ExecutionRequest,
     ExecutionSummary,
+    FileEntrySummary,
     ProjectSummary,
     RuntimeSummary,
 )
@@ -57,11 +57,11 @@ class RuntimeLifecycleService(Protocol):
 
 
 class DriveService(Protocol):
-    def list_entries(self, principal: Principal, account_id: str, runtime_id: str, path: str = "content") -> Sequence[StorageEntry]: ...
+    def list_entries(self, principal: Principal, account_id: str, runtime_id: str, path: str = "content") -> Sequence[FileEntrySummary]: ...
 
     def read_file(self, principal: Principal, account_id: str, runtime_id: str, path: str) -> bytes: ...
 
-    def write_file(self, principal: Principal, account_id: str, runtime_id: str, path: str, content: bytes) -> StorageEntry: ...
+    def write_file(self, principal: Principal, account_id: str, runtime_id: str, path: str, content: bytes) -> FileEntrySummary: ...
 
     def create_directory(self, principal: Principal, account_id: str, runtime_id: str, path: str) -> None: ...
 
