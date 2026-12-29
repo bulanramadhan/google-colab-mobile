@@ -80,7 +80,7 @@ class BackendLifecycle:
             component = self._started.pop()
             try:
                 component.stop()
-            except BaseException as exc:
+            except Exception as exc:
                 failures.append((component.name, exc))
         self._state = LifecycleState.STOPPED
         if failures:
