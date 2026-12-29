@@ -451,18 +451,21 @@ Acceptance: tampered Flutter/Android/Gradle archives and wrapper JARs are reject
 
 ## 31. Colab MCP endpoint publication and reconnect contract (PLAN-AUD-29)
 
-A server bound to localhost inside a Colab VM is not automatically reachable by an external MCP client. The endpoint mechanism, identity/authentication flow, URL lifetime, and restart behavior must be proven before the Colab MCP deployment is considered feasible.
+Google provides a managed Colab remote MCP service with the global endpoint `https://colaboratory.googleapis.com/mcp`. The endpoint is hosted by Google, not inside the user's Colab VM, and exposes runtime/session management and code-execution tools. This removes the need to expose a custom HTTP server from a Colab runtime, use a port proxy, or operate a VPS.
 
-Required design constraints:
-- Evaluate only documented Google Colab/Jupyter port-proxy or other explicitly approved endpoint mechanisms. Do not introduce ngrok, Cloudflare Tunnel, third-party relays, rented VPS, or unauthenticated public port exposure as an implicit fallback.
-- Bind the MCP server to loopback inside the runtime. The external endpoint must provide HTTPS and the MCP HTTP authorization flow for the selected protocol version, with exact resource/audience validation and Origin checks.
-- Determine whether the chosen Colab proxy requires a Google-authenticated browser session and whether the target MCP client can complete that flow. Never copy Google cookies, Colab session cookies, or Google account credentials into MCP client configuration.
-- If an MCP client cannot authenticate to the documented Colab endpoint without sharing Google credentials or weakening access control, the external MCP connection is unsupported; do not expose an unauthenticated port to make it work.
-- Treat the endpoint URL as ephemeral and runtime-scoped. Persist only safe endpoint metadata, not bearer tokens or proxy secrets. On runtime replacement, invalidate the old endpoint and establish a new authenticated connection.
-- An independent paired Android/Desktop/CLI peer may detect failure and bootstrap a replacement runtime, but it cannot guarantee that the external AI client will discover/reconnect to a new URL automatically. Define the user-visible reconnection mechanism and require user action if no supported discovery channel exists.
-- If Colab and every authorized peer are offline, no recovery or AI wakeup is possible. State this as a hard availability limit, not an implementation bug.
+Architecture decision:
+- Use Google's managed Colab MCP endpoint for Colab runtime operations. Do not deploy a second custom MCP server inside the Colab runtime for the same runtime-control functions.
+- Keep the project's app-specific MCP adapter separate. It runs as a local/desktop/CLI integration or another explicitly approved app component and calls the Google Colab MCP endpoint as an authenticated MCP client. It exposes only the app-specific observability, policy, approval, and recovery functions not already provided by Google's service.
+- Reuse the existing Google Cloud project and existing `Colab Manager Web` OAuth client where the supported Google MCP OAuth flow permits. Do not create a new OAuth client, service account, or Cloud project as an automatic workaround. The user must authenticate to Google; no Google password or browser cookie is copied into the MCP client.
+- The project API must be enabled and the selected MCP client must support Google's documented OAuth/Authorization-header authentication method. If the existing Web client cannot be used without replacing it, stop and request owner approval rather than creating a new client.
+- Apply least privilege to the authenticated user/agent identity. Use read-only tools first. Require separate approval for runtime creation, session deletion, runtime deletion, file writes, and code execution. Never call `delete_runtime` unless the user explicitly asks or a narrowly scoped recovery policy permits deletion of a runtime created by this app.
+- Treat `get_runtime.connectionInfo.token` as a short-lived runtime proxy secret (approximately one-hour lifetime): keep it in memory only, never log/checkpoint/export it, and refresh through the official tool when expired.
+- For `create_runtime`, use a unique request UUID and reuse the identical request ID only to reattach after a timeout while creation is pending. For `execute_code`, use one UUID executionId per operation; after DEADLINE_EXCEEDED/UNAVAILABLE, repeat the identical call with the same session and executionId to reattach. Once a result has been returned, never reuse that executionId because it starts execution again.
+- Prefer explicit session IDs for stateful work. Close only sessions opened by this app. `delete_session` aborts the session's running execution but does not delete files or stop the runtime. A runtime may remain available when the notebook MCP client reconnects.
+- Google-managed Colab MCP remains reachable when a particular Colab runtime is stopped; the service can list existing runtimes and create/reuse one subject to Google quota and policy. It cannot bypass quota or usage restrictions, and multi-account fallback must not be used to evade enforcement.
+- No local Colab port proxy, public tunnel, relay, or VPS is required for the official endpoint. If a target AI client cannot complete Google's documented authentication flow, that client is unsupported; do not weaken authentication.
 
-Acceptance: prove from a clean external MCP client that it can discover, authenticate to, and call a read-only tool through the supported endpoint; prove unauthorized clients are rejected; restart the runtime and verify old URL/token rejection and the documented reconnect path. If this cannot be demonstrated, keep Colab-hosted MCP marked experimental/unavailable for external clients.
+Acceptance: configure the official endpoint from a clean MCP client using the existing OAuth registration; verify read-only discovery, least-privilege denial, runtime/session creation, executionId reattachment after timeout, token expiry refresh, and user-approved deletion. Confirm the service remains reachable after a runtime stops.
 
 ## Normative references used for this design review
 
@@ -471,6 +474,9 @@ Acceptance: prove from a clean external MCP client that it can discover, authent
 - Model Context Protocol Authorization specification (HTTP transports, reviewed baseline 2026-07-28): https://modelcontextprotocol.org/specification/2026-07-28/basic/authorization
 - Model Context Protocol Streamable HTTP transport: https://modelcontextprotocol.org/specification/2026-07-28/basic/transports
 - Model Context Protocol authorization security considerations: https://modelcontextprotocol.org/specification/2026-07-28/basic/authorization/security-considerations
+- Google Colab MCP reference: https://developers.google.com/colab/api/reference/mcp
+- Google Cloud MCP authentication: https://docs.cloud.google.com/mcp/authenticate-mcp
+- Google Cloud MCP server overview: https://docs.cloud.google.com/mcp/overview
 - OWASP OAuth 2.0 Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html
 
 These references inform design requirements only; they do not prove that the existing OAuth client, redirect URIs, app code, or runtime is configured securely.
