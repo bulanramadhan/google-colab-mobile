@@ -303,7 +303,7 @@ All documentation must label these entrypoints as retired/non-supported, includi
 
 ## 20. Review status and limitations
 
-These decisions remediate design gaps on paper only. They have not been implemented, tested against a running app, or validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-10 remain **Remediated — Pending Review**; PLAN-AUD-11..PLAN-AUD-18 remain open. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
+These decisions remediate design gaps on paper only. They have not been implemented, tested against a running app, or validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-10 and PLAN-AUD-13..PLAN-AUD-17, PLAN-AUD-19, and PLAN-AUD-20 are **Remediated — Pending Review**; PLAN-AUD-11, PLAN-AUD-12, and PLAN-AUD-18 remain open pending explicit residual-risk and scope resolution. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
 
 
 
@@ -320,7 +320,7 @@ Required remediation before any build is authorized:
 - Verify the final APK certificate against that same fixed fingerprint, not merely against whichever keystore happened to be used.
 - Do not create, delete, or replace Google OAuth clients, package IDs, or signing identities.
 
-No build-script code was changed during this audit. This finding remains open until the policy is enforced and a controlled verification proves that the existing keystore and APK certificate match the registered fingerprint.
+The Python and shell build scripts have been changed to require the canonical keystore and fail closed on a missing file or SHA-1 mismatch. Static review confirms the new guard logic and shell guard syntax; the complete build and actual keystore/APK fingerprint verification have not been run. This finding remains Remediated — Pending Review until controlled verification proves the existing keystore and APK certificate match the registered fingerprint.
 
 
 ## 22. External AI diagnostic data disclosure (PLAN-AUD-20)
