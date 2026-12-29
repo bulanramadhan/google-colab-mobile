@@ -33,7 +33,7 @@ Depends on: Phase 1 security architecture baseline on `develop`
 - [x] Typed error categories are stable string values.
 - [x] Account/project/runtime/execution Protocols are defined.
 - [x] Initial unit tests are authored.
-- [ ] Install package in a clean Python environment.
+- [x] Install package in an isolated Python 3.13.5 workspace using the exact branch source contents (`pip install --no-build-isolation -e .`).
 - [x] Execute the 5-case unittest suite in an isolated Python 3.13.5 workspace using the exact source files retrieved from this branch (5 passed).
 - [ ] Run static analysis/type checks selected for the project.
 - [ ] Verify Python 3.10+ compatibility and embedded Android runtime compatibility.
@@ -41,4 +41,4 @@ Depends on: Phase 1 security architecture baseline on `develop`
 
 ## Verification status
 
-The 5-case unittest suite passed in an isolated Python 3.13.5 workspace using the exact source contents retrieved from this branch. Editable package installation, static analysis, Colab run, Android/Chaquopy test, and device build have not been executed. Do not mark CORE-01 Done until the executable acceptance criteria pass.
+Editable installation and the 5-case unittest suite passed in an isolated Python 3.13.5 workspace using the exact source contents retrieved from this branch. Static analysis, Colab run, Android/Chaquopy test, and device build have not been executed. Do not mark CORE-01 Done until the executable acceptance criteria pass.
