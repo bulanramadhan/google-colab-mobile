@@ -6,6 +6,8 @@ MODE="${1:-debug}"
 # Public OAuth Web client ID. Override only when building against another
 # Google Cloud project; this value is not a client secret.
 GOOGLE_SERVER_CLIENT_ID="${GOOGLE_SERVER_CLIENT_ID:-447491041204-7rjftjddm6ej2t5apcuat5neh8n93ooa.apps.googleusercontent.com}"
+EXPECTED_ANDROID_SHA1="D4:61:2F:51:53:85:01:80:93:93:2D:AB:2F:CE:F5:95:FB:F3:59:6B"
+NORMALIZED_EXPECTED_SHA1="$(tr -d ':' <<< "$EXPECTED_ANDROID_SHA1" | tr '[:lower:]' '[:upper:]')"
 
 case "$MODE" in
   debug|release) ;;
@@ -48,7 +50,6 @@ if [[ "$MODE" == "debug" ]]; then
   LOCAL_DEBUG_KEYSTORE="$ANDROID_USER_HOME/debug.keystore"
   DRIVE_KEYSTORE_DIR="/content/drive/MyDrive/colab-projects/google-colab-manager/keys"
   DRIVE_DEBUG_KEYSTORE="$DRIVE_KEYSTORE_DIR/debug.keystore"
-  EXPECTED_ANDROID_SHA1="D4:61:2F:51:53:85:01:80:93:93:2D:AB:2F:CE:F5:95:FB:F3:59:6B"
 
   if [[ ! -d "/content/drive/MyDrive" ]]; then
     echo "[ERROR] Google Drive belum ter-mount; keystore harus disimpan permanen di Drive." >&2
@@ -110,35 +111,41 @@ echo "[INFO] Building $MODE APK..."
 flutter build apk "--$MODE" \
   --dart-define="GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID"
 
+BUILT_APK="build/app/outputs/flutter-apk/app-$MODE.apk"
+if [[ ! -f "$BUILT_APK" ]]; then
+  echo "[ERROR] APK hasil build tidak ditemukan: $BUILT_APK" >&2
+  exit 1
+fi
+
+# Verify the final signer for both debug and release before publishing any APK.
+APKSIGNER="$(find "${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/content/android-sdk}}/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
+if [[ -z "$APKSIGNER" ]]; then
+  echo "[ERROR] apksigner tidak ditemukan; sertifikat APK tidak dapat diverifikasi." >&2
+  exit 1
+fi
+APK_CERT_INFO="$("$APKSIGNER" verify --print-certs "$BUILT_APK" 2>&1)"
+APK_SHA1="$(awk -F': ' '/certificate SHA-1 digest:/{print toupper($2); exit}' <<< "$APK_CERT_INFO")"
+if [[ -z "$APK_SHA1" || "$APK_SHA1" != "$NORMALIZED_EXPECTED_SHA1" ]]; then
+  echo "[ERROR] APK signer tidak cocok dengan signing identity Google OAuth yang sudah terdaftar." >&2
+  echo "[ERROR] Expected=$EXPECTED_ANDROID_SHA1 Actual=$APK_SHA1" >&2
+  echo "$APK_CERT_INFO" >&2
+  exit 1
+fi
+if [[ "$MODE" == "debug" && "$APK_SHA1" != "$NORMALIZED_KEY_SHA1" ]]; then
+  echo "[ERROR] Sertifikat APK tidak cocok dengan keystore debug kanonis." >&2
+  echo "$APK_CERT_INFO" >&2
+  exit 1
+fi
+echo "[SUCCESS] APK signer matches the existing registered Android OAuth SHA-1."
+
 VERSION="$(awk '$1 == "version:" { print $2; exit }' pubspec.yaml)"
 mkdir -p dist
 OUTPUT="dist/GoogleColabManager-${VERSION}-${MODE}.apk"
-cp "build/app/outputs/flutter-apk/app-${MODE}.apk" "$OUTPUT"
-
+cp "$BUILT_APK" "$OUTPUT"
 echo
 echo "[SUCCESS] APK created:"
 echo "$OUTPUT"
 sha256sum "$OUTPUT" | tee "$OUTPUT.sha256"
-
-# Verify the certificate embedded in the APK matches the persistent keystore.
-if [[ "$MODE" == "debug" ]]; then
-  KEYSTORE_SHA1="$(keytool -list -v -keystore "$LOCAL_DEBUG_KEYSTORE" -storepass android -alias androiddebugkey | awk -F': ' '/SHA1:/{print $2; exit}')"
-  KEYSTORE_SHA256="$(keytool -list -v -keystore "$LOCAL_DEBUG_KEYSTORE" -storepass android -alias androiddebugkey | awk -F': ' '/SHA256:/{print $2; exit}')"
-  APKSIGNER="$(find "${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/content/android-sdk}}/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
-  if [[ -z "$APKSIGNER" ]]; then
-    echo "[ERROR] apksigner tidak ditemukan; sertifikat APK tidak dapat diverifikasi." >&2
-    exit 1
-  fi
-  APK_CERT_INFO="$("$APKSIGNER" verify --print-certs "$OUTPUT" 2>&1)"
-  APK_SHA1="$(awk -F': ' '/certificate SHA-1 digest:/{print toupper($2); exit}' <<< "$APK_CERT_INFO")"
-  NORMALIZED_KEY_SHA1="$(tr -d ':' <<< "$KEYSTORE_SHA1" | tr '[:lower:]' '[:upper:]')"
-  if [[ -z "$APK_SHA1" || "$APK_SHA1" != "$NORMALIZED_KEY_SHA1" || "$APK_SHA1" != "$NORMALIZED_EXPECTED_SHA1" ]]; then
-    echo "[ERROR] SHA-1 sertifikat APK tidak cocok dengan keystore." >&2
-    echo "$APK_CERT_INFO" >&2
-    exit 1
-  fi
-  echo "[SUCCESS] Verifikasi sertifikat APK: cocok dengan keystore."
-fi
 
 # Copy the APK to Drive and verify the bytes actually persisted. Keep a
 # timestamped snapshot as well, so users can distinguish a fresh build from
