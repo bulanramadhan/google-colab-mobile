@@ -22,7 +22,7 @@ In scope:
 Out of scope:
 
 - Security of Google's internal infrastructure and the correctness of Google-managed OAuth/Colab services.
-- Guaranteed connectivity across arbitrary NAT/CGNAT, firewalls, or offline devices.
+- Guaranteed connectivity while every peer is offline or all available direct and relay paths are blocked. NAT/CGNAT traversal is an explicit design requirement, not an accepted limitation.
 - A claim that arbitrary user code is sandboxed by the application.
 - A third-party penetration test or certification.
 
@@ -122,7 +122,7 @@ flowchart LR
 - Local Android Python execution currently runs with application permissions and is not an OS-enforced sandbox. The UI must clearly require trust and explicit execution consent.
 - Colab notebook code shares a powerful runtime context and may access mounted Drive, runtime files, environment variables, and credentials visible to that runtime. The application must not claim that ordinary notebook execution is isolated from those resources.
 - Google account compromise is outside the app's ability to prevent; the app must still scope and validate every operation.
-- Without an always-on relay/VPS, no recovery or notification is guaranteed when all peers are offline or no network route exists.
+- NAT/CGNAT must not be treated as an automatic peer-connectivity blocker. The design must attempt IPv6/direct connectivity, ICE-style candidate discovery and hole punching, and an authenticated relay fallback through a pluggable provider when direct paths fail. Relay use must be explicit/configurable, encrypted end-to-end, identity-authenticated, and never silently downgrade security. A hard guarantee is impossible if every peer is offline or all direct and relay routes are unavailable; surface that as a reachability outage rather than claiming success.
 
 ## 6. Abuse cases and required controls
 
@@ -192,4 +192,4 @@ The written abuse-case test matrix is maintained in [SECURITY_TEST_PLAN.md](SECU
 
 | Date | Change | Evidence |
 |---|---|---|
-| 2026-12-29 | Initial SEC-01 threat model draft based on the approved Phase 0 architecture/security decisions and the SHA security register. | Pending review on task branch |
+| 2026-12-29 | Initial SEC-01 threat model draft based on the approved Phase 0 architecture/security decisions and the SHA security register. | Pending review on task branch |\n| 2026-12-29 | Owner accepted Android local-execution and Colab runtime/Drive exposure assumptions; NAT/CGNAT traversal elevated to a mandatory connectivity requirement with layered direct and relay fallback. | Owner approval in project conversation; implementation and reachability tests pending |
