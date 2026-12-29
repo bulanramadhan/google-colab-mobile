@@ -108,15 +108,16 @@ class ExecutionRepository:
             connection.execute(
                 """
                 INSERT INTO executions(
-                    execution_id, account_id, project_id, runtime_id, state, created_at, updated_at, idempotency_key
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    execution_id, account_id, project_id, runtime_id, state, created_at, updated_at, idempotency_key, request_fingerprint
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(execution_id) DO UPDATE SET
                     account_id = excluded.account_id,
                     project_id = excluded.project_id,
                     runtime_id = excluded.runtime_id,
                     state = excluded.state,
                     updated_at = excluded.updated_at,
-                    idempotency_key = excluded.idempotency_key
+                    idempotency_key = excluded.idempotency_key,
+                    request_fingerprint = excluded.request_fingerprint
                 """,
                 (
                     execution.execution_id,
@@ -127,6 +128,7 @@ class ExecutionRepository:
                     execution.created_at,
                     execution.updated_at,
                     execution.idempotency_key,
+                    execution.request_fingerprint,
                 ),
             )
 
@@ -134,7 +136,7 @@ class ExecutionRepository:
         with self._database.connection() as connection:
             row = connection.execute(
                 """
-                SELECT execution_id, account_id, project_id, runtime_id, state, created_at, updated_at, idempotency_key
+                SELECT execution_id, account_id, project_id, runtime_id, state, created_at, updated_at, idempotency_key, request_fingerprint
                 FROM executions WHERE execution_id = ?
                 """,
                 (execution_id,),
@@ -154,6 +156,7 @@ class ExecutionRepository:
             created_at=row["created_at"],
             updated_at=row["updated_at"],
             idempotency_key=row["idempotency_key"],
+            request_fingerprint=row["request_fingerprint"],
         )
 
 
