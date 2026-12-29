@@ -526,3 +526,22 @@ Toolchain checksum references:
 **PLAN-AUD-30 policy requirements remain applicable** to the custom server: default-deny privileged tools, per-account/project/task/resource/operation authorization, read-only-first exposure, exact-action approval for code execution and mutations, idempotency/re-attachment safeguards, secret redaction, and durable audit records. Google-managed Colab MCP may be evaluated as an optional separate provider integration, but it is not the project's custom MCP Server.
 
 The prior PLAN-AUD-29 plan audit remains evidence that the earlier design was reviewed; it is not evidence that the newly selected custom-server transport, deployment, OAuth, or runtime behavior has been implemented or audited.
+
+
+## 34. Colab-hosted MCP acceptable-use and ingress gate
+
+**Status:** Blocking verification gate; no hosting permission or public ingress is assumed.
+
+The official Google Colab FAQ states that managed runtimes prohibit file hosting, media serving, or other web-service offerings not related to interactive compute with Colab. The official Google announcement for the Colab MCP Server describes installing the MCP process in the user's local environment (for example through `uvx`) and connecting an AI agent to a Colab notebook; it does not establish that a custom public MCP web service may be hosted inside a managed Colab runtime.
+
+References reviewed 2026-12-29:
+- https://research.google.com/colaboratory/faq.html
+- https://developers.googleblog.com/announcing-the-colab-mcp-server-connect-any-ai-agent-to-google-colab/
+
+Required action before implementation:
+1. Obtain authoritative confirmation that this project's MCP Server, whose purpose is to control/observe interactive Colab compute, is permitted to run as a network-facing service in a managed Colab runtime. Do not infer permission merely because the server is compute-related.
+2. Separately prove an authenticated HTTPS ingress mechanism reachable from each intended remote MCP client. A notebook-local process, localhost URL, or Colab runtime proxy URL is not proof of a public MCP endpoint.
+3. If either condition fails, do not deploy the service inside managed Colab. Return to the owner with the exact constraint and alternatives; do not silently introduce a tunnel, relay, VPS, or another hosting provider.
+4. Record current ChatGPT plan/workspace support and Gemini client transport/auth compatibility as separate client-side acceptance checks. Do not assume every ChatGPT plan can register custom remote MCP servers.
+
+This gate qualifies the owner-directed target; it does not reverse the decision to build a project-owned MCP Server. It prevents implementation on a hosting model that may violate Colab restrictions or cannot be reached securely.
