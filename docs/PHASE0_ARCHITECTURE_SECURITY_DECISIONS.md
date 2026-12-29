@@ -2,7 +2,7 @@
 
 Status: **Remediation draft — pending independent review**
 Date: 2026-12-29
-Scope: PLAN-AUD-01 through PLAN-AUD-10
+Scope: PLAN-AUD-01 through PLAN-AUD-18
 Rule: This document records design constraints only. It does not implement or authorize application features.
 
 ## 1. Android service boundary (PLAN-AUD-01)
@@ -201,6 +201,98 @@ Not every field applies to every operation; omitted dimensions must be explicitl
 - Storage exhaustion: bounded buffering, explicit degraded state, preserve security audit events preferentially without silently claiming complete telemetry.
 - Partial recovery: idempotency key and durable checkpoint required; otherwise stop and request user decision.
 
-## 12. Review status and limitations
 
-These decisions remediate design gaps on paper only. They have not been implemented, tested against a running app, or validated in Google Cloud Console. PLAN-AUD-01..10 therefore remain **Remediated — Pending Review**, not Closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
+## 13. Execution trust boundary and local code execution (PLAN-AUD-11)
+
+The current Android local Python runner is not a sandbox: code executes in the app process with the app's granted permissions. The product must not imply that project execution is isolated or safe for untrusted repositories.
+
+Before any new execution/AI feature is authorized:
+- Treat every imported, cloned, downloaded, edited, or AI-generated script/notebook as untrusted until the user explicitly chooses to run it.
+- Display the execution target, project identity, file identity, and relevant permissions before first run and whenever the target/permission scope changes.
+- Define separate policies for Android-local and Colab execution; never assume a Colab VM is a security sandbox for user data mounted into it.
+- Inventory access to app-private files, Android content providers, network, subprocesses, environment variables, mounted storage, and OS permissions.
+- Evaluate OS-level isolation options and their actual enforcement on supported Android versions. If strong isolation cannot be demonstrated, retain a clear "same app permissions" warning and do not advertise sandboxing.
+- Add tests for path escape, symlink escape, unauthorized file access, network access assumptions, resource exhaustion, cancellation, and malicious notebook metadata/output.
+- Do not run code automatically as part of clone, pull, import, preview, diagnosis, repair planning, or recovery.
+
+Acceptance: the security claim must match the actual OS enforcement. A UI confirmation alone is informed consent, not a sandbox.
+
+## 14. Colab execution and credential separation (PLAN-AUD-12)
+
+A Colab runtime is a powerful execution environment, not an isolation boundary between trusted management code and arbitrary notebook code. Notebook code may access files and credentials exposed to the runtime, including mounted Drive content and runtime process/environment state.
+
+Required design:
+- Separate orchestration/control-plane credentials from the notebook execution context where the provider/runtime architecture permits.
+- Never place MCP credentials, backend session signing keys, peer private keys, or unrelated Google account credentials in notebook variables, environment variables, files, or command arguments.
+- Document that a runtime-scoped Jupyter/proxy credential is necessarily available to the trusted connection component and may be exposed if arbitrary code executes with equivalent process authority; do not claim otherwise.
+- Mount Drive only for an explicit user-authorized task and only for the selected account/runtime; explain that notebook code can access the mounted content.
+- Prefer task-scoped copies/directories and least-privilege Drive access; unmount/revoke access when the task ends where supported.
+- Do not execute untrusted bootstrap/dependency install instructions before source and dependency verification.
+- Record this residual risk prominently: code running with the same kernel/runtime authority can access that runtime's accessible data.
+
+Acceptance: a credential/data-flow matrix distinguishes control-plane secrets, runtime connection credentials, mounted user data, and notebook-visible state. Any residual exposure is explicitly accepted by the owner before execution features are expanded.
+
+## 15. Peer transport cryptography and identity lifecycle (PLAN-AUD-13)
+
+Every remote peer-to-peer connection MUST use authenticated encryption. "TLS where feasible" is not an acceptable fallback policy. Plaintext remote peer transport and silent downgrade are prohibited.
+
+Specify before implementation:
+- TLS 1.2+ (TLS 1.3 preferred) with certificate/peer identity validation; mutual TLS or an equivalent authenticated channel bound to an explicit paired identity.
+- Out-of-band or QR/manual confirmation that compares a short authentication string on both devices; LAN discovery alone never enrolls a peer.
+- Unique per-device keys, secure private-key storage, rotation, revocation, lost-device handling, and peer re-pairing.
+- Request nonce/sequence, expiry, replay rejection, strict message size/rate/time limits, and audience binding.
+- No self-signed certificate acceptance without pin/enrollment verification; no fallback to HTTP.
+- Tests for MITM, downgrade, expired/revoked peer, replay, key replacement, and wrong-peer identity.
+
+## 16. Recovery bootstrap integrity and supply chain (PLAN-AUD-14)
+
+A branch name, tag name, notebook URL, or package version alone is not a verified recovery pin.
+
+Recovery bootstrap must:
+- Pin an immutable Git commit and preferably a tree/content digest.
+- Verify the fetched source against a trusted expected digest or an approved signature/attestation whose trust root is provisioned independently of the downloaded source.
+- Use dependency lockfiles with hashes for installable artifacts; reject unpinned direct URL/VCS dependencies unless separately approved.
+- Record Python/runtime version, OS/ABI, package lock digest, bootstrap script digest, and artifact provenance in the checkpoint/incident journal.
+- Fail closed on mismatch; never auto-run a "repair" that weakens verification or disables checks.
+- Require explicit approval before running repository bootstrap code or installing dependencies with execution hooks.
+
+Acceptance: a simulated tampered commit, lockfile, package artifact, or bootstrap script must prevent recovery from starting.
+
+## 17. Canonical audit ID namespace and phase scope (PLAN-AUD-16, PLAN-AUD-18)
+
+Use distinct prefixes for different registries:
+- `PLAN-AUD-NN`: Phase 0 planning/audit findings.
+- `SHA-NN`: security control requirements in the security register.
+- `SEC-AUD-NN`: security audit findings (if later needed).
+- `CORE/API/PLAT/...`: implementation roadmap work items.
+
+Do not treat SHA register requirements as Phase 1 roadmap work-item IDs. The README must show the complete Phase 1 work-item IDs using their existing roadmap namespace, and link the separate SHA register by its actual SHA-01..SHA-18 scope. Do not renumber or repurpose existing identifiers.
+
+Phase 0 gate scope is the proposed multi-platform backend, peer watchdog, AI debugging, recovery, and MCP plan. Existing Android/Colab functionality is a pre-existing baseline and is not re-certified by this document-only audit. No expansion, refactor, or new feature work on either baseline or planned components is authorized until the Phase 0 gate passes; this audit does not retroactively claim that existing baseline code is secure.
+
+## 18. Browser OAuth transaction and session binding (PLAN-AUD-17)
+
+Use the existing `Colab Manager Web` OAuth client; never create a replacement client. For a browser public-client flow, Authorization Code + PKCE S256 is mandatory.
+
+The server must create a one-time login transaction before redirect:
+- cryptographically random state, nonce, and PKCE verifier/challenge;
+- persist transaction server-side with short expiry, browser/session binding, exact expected issuer/client ID, exact redirect URI, and one-time use state;
+- validate state and nonce on callback; reject missing, mismatched, expired, replayed, or issuer-mix-up responses;
+- exchange the authorization code server-side and validate issuer, audience, signature, expiry, authorized party where applicable, and nonce;
+- enforce exact allowlisted HTTPS origins and redirect URIs configured on the existing OAuth client; no wildcard subdomains or open redirects;
+- issue a new opaque session ID after login and privilege changes; set host-only Secure/HttpOnly/SameSite cookie with narrow Path and appropriate lifetime;
+- invalidate the login transaction on success/failure and revoke server session on logout, expiry, account unlink, and security event;
+- use CSRF tokens plus Origin validation for cookie-authenticated mutations; SameSite is additional protection, not the only control.
+
+Do not assume the current OAuth client has these redirect/origin settings; they must be inspected before the Web client flow is enabled. This inspection must preserve existing registrations and only report mismatches; no client recreation or secret rotation is authorized by this plan.
+
+## 19. Legacy wrapper retirement and roadmap consistency (PLAN-AUD-15)
+
+The active operator workflow must not call `main.py` while it delegates to `scripts/colab_manager.py`, nor call `scripts/colab_manager.py`, `colab-manager.sh`, `colab exec`, or wrapper-based execution. Those files are retained historical artifacts only until a later, explicitly authorized code cleanup.
+
+All documentation must label these entrypoints as retired/non-supported, including the older development roadmap. A direct Python entrypoint is not automatically approved merely because it is Python; it must be inspected and tied to the currently supported native Colab notebook workflow. Do not claim a verified replacement build command until it has been tested in the actual supported environment.
+
+
+## 20. Review status and limitations
+
+These decisions remediate design gaps on paper only. They have not been implemented, tested against a running app, or validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-10 remain **Remediated — Pending Review**; PLAN-AUD-11..PLAN-AUD-18 remain open. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
