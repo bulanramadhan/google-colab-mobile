@@ -437,7 +437,7 @@ Acceptance: tests cover debug/release signer match, missing signer, mismatched r
 
 ## 30. Build-toolchain and Gradle distribution integrity (PLAN-AUD-28)
 
-HTTPS transport alone does not prove that a downloaded toolchain archive is authentic or unmodified. The current bootstrap downloads Flutter and Android command-line tools without verifying a trusted digest; the checked-in Gradle wrapper properties pin a version but do not include `distributionSha256Sum`.
+HTTPS transport alone does not prove that a downloaded toolchain archive is authentic or unmodified. The initial bootstrap downloaded Flutter and Android command-line tools without verifying a trusted digest, and the Gradle wrapper properties lacked `distributionSha256Sum`. The current remediation now pins Flutter 3.32.8 (`edada7c56edf4a183c1735310e123c7f923584f1`) and verifies its official Google release SHA-256 `c2c7d75f9be53f10f3fdba2f7e042b2ef0852cc088392b374bcec34c6204ed8c`; pins Android command-line tools 12.0 and verifies SHA-256 `2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258` (cross-checked against independent reproducible-build/build-recipe records); and adds the Gradle 8.10.2 all-distribution SHA-256 `2ab88d6de2c23e6adae7363ae6e29cbdd2a709e992929b48b6530fd0c7133bd6` to `gradle-wrapper.properties`.
 
 Before any build is authorized:
 - Pin exact Flutter, Android command-line tools, platform/build-tools, NDK, Java, and Gradle versions in a reviewed toolchain manifest.
@@ -445,9 +445,9 @@ Before any build is authorized:
 - Add Gradle `distributionSha256Sum` for the exact wrapper distribution and verify the wrapper JAR using a trusted digest/signature.
 - Fail closed when a digest is missing, mismatched, or cannot be verified. Never silently update a toolchain version or checksum from the downloaded artifact itself.
 - Record toolchain version, archive digests, wrapper digest, dependency lock digest, and source commit in the build provenance record.
-- Keep package manager signature verification enabled and review the trust root/metadata used by Android SDK Manager.
+- Keep package manager signature verification enabled and review the trust root/metadata used by Android SDK Manager. The bootstrap now verifies the command-line tools archive digest and version before use, and rejects unsafe ZIP paths/symlinks.
 
-Acceptance: tampered Flutter/Android/Gradle archives and wrapper JARs are rejected before execution; a clean build records the complete verified toolchain manifest.
+Acceptance: tampered Flutter/Android/Gradle archives and wrapper JARs are rejected before execution; a clean build records the complete verified toolchain manifest. Controlled downloads/builds remain required before this finding can be closed.
 
 
 ## 31. Colab MCP endpoint publication and reconnect contract (PLAN-AUD-29)
@@ -497,3 +497,9 @@ Acceptance: tests attempt direct unapproved code execution, file write, session 
 - OWASP OAuth 2.0 Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html
 
 These references inform design requirements only; they do not prove that the existing OAuth client, redirect URIs, app code, or runtime is configured securely.
+
+
+Toolchain checksum references:
+- Flutter official release metadata: https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
+- Gradle 8.10.2 checksums: https://gradle.org/release-checksums/
+- Android command-line tools checksum cross-check: https://github.com/obfusk/rbtlog and https://github.com/arm/neural-graphics-sdk-for-game-engines
