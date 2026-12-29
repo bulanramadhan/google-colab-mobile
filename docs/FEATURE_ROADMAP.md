@@ -32,7 +32,7 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 - [x] **SEC-01** Threat model: assets, trust boundaries, attacker model, abuse cases, and data-flow diagrams. Owner risk review recorded; executable abuse-case verification and implementation controls remain open.
 - [ ] **SEC-02** Authentication architecture: Google OAuth per platform, mandatory Authorization Code + PKCE S256 for the browser public-client flow, and no duplicate token persistence. **Architecture documented; implementation, owner review of detailed flows, and live OAuth verification remain open.**
-- [ ] **SEC-03** Authorization: server-side RBAC/capabilities scoped by account, project, task, and operation. **In Progress** — service-level scope/account ownership enforcement and idempotent execution submission implemented; role templates, approvals, AI/MCP allowlists, and full policy versioning remain open.
+- [ ] **SEC-03** Authorization: server-side RBAC/capabilities scoped by account, project, task, and operation. **In Progress** — service-level scope/account ownership enforcement and idempotent execution submission implemented; 9 service tests and combined 79-test suite pass in isolated Python 3.13.5 workspace. Role templates, approvals, AI/MCP allowlists, and full policy versioning remain open.
 - [ ] **SEC-04** Secret storage adapters for Android Keystore, Windows Credential Manager, macOS Keychain, and Linux Secret Service.
 - [ ] **SEC-05** MCP credential lifecycle: separate credentials, scoped permissions, expiry, rotation, and revocation.
 - [ ] **SEC-06** Local API hardening: loopback-only defaults, origin/CSRF controls where relevant, request limits, and safe CORS. **Partial** — loopback app factory, Host/Origin, CORS, request-size limits, and security headers implemented; auth middleware, rate limits, and production listener controls remain open.
@@ -178,6 +178,8 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
 
 ## Progress log
+
+| 2026-12-29 | SEC-03 partial | Added deny-by-default scope/account policy, authorized account/project/execution services, and schema migrations for idempotency key plus request fingerprint. 9 service tests and combined 79-test suite pass; editable `[api,test]` install and compileall pass in isolated Python 3.13.5 workspace. | `feature/core-authorized-services` |
 
 | 2026-12-29 | SEC-03 partial | Added service-level scope/account authorization for account, project, and execution services; added durable idempotency keys and request fingerprints to execution records. Tests cover cross-account denial, scope enforcement, duplicate retries, altered-payload conflicts, and cancellation state. | `feature/core-authorized-services` |
 
