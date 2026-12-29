@@ -1,6 +1,6 @@
 # CORE-06 — Framework-independent core verification
 
-Status: **In Progress — process-isolated integration test authored; full-suite execution pending**
+Status: **In Progress — process-isolated integration test passes with the combined 39-test suite**
 Branch: \`feature/core-isolation-tests\`
 Depends on: CORE-01..CORE-05 shared package, lifecycle, persistence, storage, and API contracts.
 
@@ -16,7 +16,7 @@ Depends on: CORE-01..CORE-05 shared package, lifecycle, persistence, storage, an
 
 - [x] Fresh-process import guard added.
 - [x] Core settings, SQLite repositories, local storage, DI, and lifecycle exercised in the isolated process.
-- [ ] Run the complete combined test suite and record result.
+- [x] Run the complete combined 39-test suite in an isolated Python 3.13.5 workspace; all tests pass.
 - [ ] Verify the same isolation test in Python 3.10 and the Android embedded runtime where supported.
 
 ## Non-claims
