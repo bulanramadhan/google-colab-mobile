@@ -167,7 +167,7 @@ class ExecutionRepository:
             row = connection.execute(
                 """
                 SELECT execution_id, account_id, project_id, runtime_id, state,
-                       created_at, updated_at, idempotency_key
+                       created_at, updated_at, idempotency_key, request_fingerprint
                 FROM executions
                 WHERE account_id = ? AND idempotency_key = ?
                 """,
@@ -188,4 +188,5 @@ class ExecutionRepository:
             created_at=row["created_at"],
             updated_at=row["updated_at"],
             idempotency_key=row["idempotency_key"],
+            request_fingerprint=row["request_fingerprint"],
         )
