@@ -19,7 +19,7 @@ class SqliteDatabase:
     """Single-connection SQLite adapter with serialized, explicit transactions."""
 
     def __init__(self, path: str | Path, *, timeout: float = 5.0) -> None:
-        self.path = str(path)
+        self.path = ":memory:" if str(path) == ":memory:" else str(Path(path).expanduser())
         self.timeout = timeout
         self._connection: sqlite3.Connection | None = None
         self._lock = RLock()
