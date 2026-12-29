@@ -4,7 +4,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 
 > **Development status:** This branch carries the existing Android/Colab foundation and guarded recovery baseline. The multi-platform backend, MCP, CLI, watchdog, and AI debugging work are currently in the planning stage; they are not implemented yet. Existing Flutter analysis, automated tests, real-account verification, Android build, and device verification remain subject to the verification status in the roadmap.
 
-## Project Kanban — `mcp-server-colab`
+## Project Kanban — `develop`
 
 > Board ini adalah ringkasan status resmi. Detail, acceptance criteria, dan riwayat pekerjaan ada di `docs/FEATURE_ROADMAP.md`. Jangan mengubah status menjadi Done tanpa kode dan bukti verifikasi.
 
@@ -46,6 +46,8 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - **Active implementation:** None.
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
+
+Branch workflow: [Branching Strategy](docs/BRANCHING_STRATEGY.md). All new work starts on a task-specific branch from `develop`; reviewed PRs integrate into `develop`, and only audited releases move from `develop` to `main`.
 
 See also: [Architecture Blueprint](docs/ARCHITECTURE_BLUEPRINT.md) · [Feature Roadmap](docs/FEATURE_ROADMAP.md) · [Security SHA Register](docs/SECURITY_SHA_REGISTER.md) · [Phase 0 Plan Audit](docs/PLAN_AUDIT_REPORT.md) · [Architecture Security Decisions](docs/PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md).
 
