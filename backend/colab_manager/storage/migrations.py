@@ -66,7 +66,7 @@ MIGRATIONS = (
     )),
     Migration(7, (
         "ALTER TABLE executions ADD COLUMN worker_id TEXT",
-        "ALTER TABLE executions ADD COLUMN claim_token TEXT",
+        "ALTER TABLE executions ADD COLUMN claim_nonce TEXT",
         "ALTER TABLE executions ADD COLUMN claimed_at TEXT",
         "CREATE INDEX idx_executions_claimed ON executions(state, claimed_at)",
     )),
