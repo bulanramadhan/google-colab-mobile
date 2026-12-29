@@ -1,43 +1,35 @@
-# SEC-07 — Peer connectivity and NAT/CGNAT fallback
+# SEC-07 — Free direct P2P connectivity (STUN-only)
+Status: **Policy implementation updated for direct P2P only; concrete WebRTC transport and live NAT traversal remain open**
+Branch: feature/p2p-only-connectivity
 
-Status: **Partial implementation — policy coordinator and tests implemented; real transport/relay adapters remain open**
-Branch: feature/peer-connectivity-fallback
+## Owner decision
+The product's default connectivity mode is free, direct peer-to-peer only. Users must not create a Cloudflare account, provide TURN credentials, pay for a relay, or configure a VPS/domain. TURN and all other data relays are disabled in this mode.
 
-## Mandatory connection order
+## Connection policy
+1. Attempt a verified, encrypted direct peer path, including globally reachable IPv6 where available.
+2. If unavailable, use ICE candidate gathering and STUN-assisted connectivity checks (hole punching).
+3. Accept only a direct ICE result. A TURN/relay result is rejected and closed.
+4. If direct P2P cannot be established, report a clear retryable unavailable state. Never silently use a paid, public, community, or self-hosted relay.
 
-1. Try a verified, encrypted direct peer path (including global IPv6 where available).
-2. Gather ICE candidates and attempt direct connectivity/hole punching with the configured STUN/TURN set.
-3. If direct connectivity fails, require an authenticated TURN-over-TLS relay reachable on TCP port 443. UDP-only relay configuration is not accepted as the only fallback.
+STUN assists address discovery and connectivity checks; it does not carry application data. The configured STUN list contains STUN URLs only and rejects TURN URLs.
 
-## Implemented
+## Implemented in this batch
+- PeerConnectivityCoordinator tries direct first, then STUN-assisted ICE.
+- PeerTransport exposes only direct and STUN/ICE operations; no relay method exists in the active transport contract.
+- Successful results must match the requested peer ID, be encrypted, identity-verified, and contain no relay URL.
+- Invalid or relay-backed results are closed.
+- Tests cover direct preference, STUN ICE success, TURN configuration rejection, relay-result rejection, identity/encryption checks, and explicit failure reporting.
 
-- Pluggable RelayProvider and PeerTransport protocols.
-- PeerConnectivityCoordinator enforces direct → ICE → TURN/TLS-443 fallback.
-- Ephemeral relay credentials are hidden from object representations and are not copied into errors.
-- Expired relay credentials and configurations are rejected.
-- A successful connection must match the requested peer ID, be encrypted, and have verified peer identity.
-- Invalid connection results are closed before fallback continues.
-- No VPS or self-hosted relay is required by the architecture; a user-configured or approved managed relay provider can be plugged in.
+## Deliberate limitations
+Direct-only P2P cannot guarantee reachability through every NAT/CGNAT or restrictive firewall. Symmetric NAT, UDP-blocked networks, and some carrier/enterprise policies can prevent hole punching. In those cases the application reports that a direct connection could not be established. No data is routed through a relay.
 
-## Managed relay provider
-
-- Cloudflare Realtime TURN is the initial managed provider adapter. It requests ephemeral ICE credentials from Cloudflare's generate-ice-servers API and validates that TURN/TLS on TCP 443 is present.
-- The Cloudflare TURN key ID and secret are server-side only; the secret is supplied through an injected secret-store provider and never returned to clients. The current PR does not implement the secure-store adapter or contain a live key.
-- Cloudflare documents TURN/TLS on TCP 443 and a price of USD 0.05 per real-time GB outbound when not used with its Realtime SFU. Actual billing depends on relay traffic and the provider's current terms.
+The existing Cloudflare TURN adapter remains isolated provider code for possible future, separately approved modes; it is not called by the direct-only coordinator and is not part of the free default mode.
 
 ## Not yet implemented
-
-- A concrete WebRTC/ICE PeerTransport for Android, Desktop, and Colab.
-- A secure secret-store adapter for the Cloudflare TURN key and credential rotation integration.
-- Peer pairing, public-key verification ceremony, mTLS/challenge-response, and replay protection.
+- Concrete WebRTC DataChannel transport adapters for Android, Desktop, and Colab.
+- Signaling service and secure peer pairing/public-key verification ceremony.
+- Replay protection and cross-platform identity binding.
 - Live tests across mobile carrier CGNAT, symmetric NAT, UDP-blocked networks, and restrictive enterprise firewalls.
 
-## Reliability boundary
-
-NAT/CGNAT must not be treated as a design blocker: relay fallback is mandatory when direct paths fail. However, no system can guarantee connectivity if both peers are offline or every available direct and relay path is blocked or the relay provider is unavailable. In that case the app must report a clear outage, not silently switch to a VPS, weaken encryption, or replay tasks.
-
 ## Verification
-
-- 12 connectivity tests pass, including TURN/TLS-443 enforcement, expired credentials, relay outage, peer identity, and encryption checks.
-- Combined 101-test suite, editable [api,test] install, and Python compileall pass in isolated Python 3.13.5 workspace.
-- No real network, carrier CGNAT, Android, Desktop, or Colab transport test has been run.
+Policy tests are authored in tests/test_peer_connectivity.py. They still need execution in the isolated Python test environment; no real network/device test is claimed.
