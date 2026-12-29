@@ -87,6 +87,22 @@ class StorageRepositoryTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.projects.save(ProjectSummary("project-1", "Demo", "project://p", "missing-account"))
 
+    def test_execution_rejects_account_project_mismatch(self) -> None:
+        self.database.initialize()
+        self.accounts.save(AccountSummary("account-1", "one@example.test"))
+        self.accounts.save(AccountSummary("account-2", "two@example.test"))
+        self.projects.save(ProjectSummary("project-1", "Demo", "project://p", "account-1"))
+        execution = ExecutionSummary(
+            execution_id="execution-cross-account",
+            account_id="account-2",
+            project_id="project-1",
+            state=ExecutionState.QUEUED,
+            created_at="2026-12-29T00:00:00Z",
+            updated_at="2026-12-29T00:00:00Z",
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.executions.save(execution)
+
     def test_schema_contains_no_credential_columns(self) -> None:
         self.database.initialize()
         with self.database.connection() as connection:
