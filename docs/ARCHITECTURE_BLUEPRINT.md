@@ -202,7 +202,7 @@ Review outcome: **Approved with explicit constraints and staged feasibility gate
 | Area | Decision | Feasibility condition / gate |
 |---|---|---|
 | Shared Python core | Feasible; primary source of business rules | Must import without Flutter, FastAPI, Colab SDK, or platform-only modules. Keep optional integrations behind interfaces. |
-| Android host | Conditional | Chaquopy remains a candidate. First prove ABI/package compatibility, app lifecycle, local loopback binding, foreground-service policy, and APK size before committing to a server stack. |
+| Android host | Conditional | Chaquopy remains a candidate. First prove ABI/package compatibility, in-process bridge lifecycle, foreground-service policy, and APK size. A loopback listener is not the default and requires a separate security review. |
 | Windows/Linux/macOS | Feasible | Native Python sidecar is the reference host. Credential-store adapters must degrade safely when an OS secret service is unavailable; never silently fall back to plaintext. |
 | Flutter Desktop | Feasible | UI communicates with a separately supervised local backend process; process startup, health handshake, shutdown, and crash recovery need integration tests. |
 | Flutter Web | Feasible as API client only | Browser never hosts FastAPI. Requires an independently reachable HTTPS API, secure browser session strategy, strict origin policy, and CSRF protections where cookie auth is used. |
