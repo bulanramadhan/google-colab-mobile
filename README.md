@@ -46,7 +46,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [ ] **OBS-01–OBS-05** Real-time event stream, logs, tracing, metrics, and durable journal.
 - [ ] **DBG-01–DBG-08** Colab preflight, error diagnosis, repair, and verification.
 - [ ] **WD-01–WD-08** Independent watchdog, peer monitoring, incident journal, and recovery.
-- [ ] **MCP-01–MCP-08** Google-managed Colab MCP integration and app-specific policy adapter.
+- [ ] **MCP-01–MCP-08** Custom MCP Server hosted in the user's Colab runtime, secured AI-client transport, lifecycle/recovery, and tool-level authorization. Google-managed Colab MCP client integration is not the project server architecture.
 - [ ] **CLI-01–CLI-07** Standalone user CLI.
 - [ ] **PLAT-01–PLAT-08** Android, Windows, Linux, macOS, Desktop, and Web runtime adapters.
 - [ ] **QA-01–QA-07** Cross-platform quality, security audit, and release.
@@ -171,4 +171,4 @@ The built-in editor includes extension-aware syntax highlighting for Dart, Pytho
 
 The app now includes a guarded recovery foundation for remote Colab execution. When a Jupyter/API transport failure occurs, it can check whether the selected runtime still exists and refresh its short-lived connection information. It never automatically reruns user code. Creating replacement compute is opt-in and requires a selected eligible runtime specification.
 
-See [AI Self-Healing Sessions](docs/AI_SELF_HEALING_SESSIONS.md) for the no-VPS architecture, recovery behavior, limitations, and remaining MCP integration work. The MCP server and authenticated external AI transport are not implemented yet.
+See [AI Self-Healing Sessions](docs/AI_SELF_HEALING_SESSIONS.md) for the no-VPS architecture, recovery behavior, limitations, and remaining MCP integration work. The custom MCP Server hosted in Colab and its authenticated external AI transport are not implemented yet. Google's managed Colab MCP endpoint is not a substitute for this project-owned server.
