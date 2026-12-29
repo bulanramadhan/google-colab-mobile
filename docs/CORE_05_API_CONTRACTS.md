@@ -1,6 +1,6 @@
 # CORE-05 — Versioned API contracts and compatibility policy
 
-Status: **In Progress — v1 Pydantic models authored; validation and packaging tests pending**
+Status: **In Progress — v1 Pydantic models and compatibility policy implemented; 9 API tests pass in isolated Python 3.13.5 workspace**
 Branch: `feature/core-api-contracts`
 Depends on: CORE-01 domain contracts and SEC-02/SEC-03 authentication/authorization boundaries.
 
@@ -30,4 +30,4 @@ The Pydantic dependency is isolated to the API contracts extra. The platform-neu
 
 ## Verification
 
-Pending execution against the expanded branch. No API server, route, authentication middleware, or live client integration is implemented by CORE-05.
+9 API contract tests and the combined 38-test CORE suite passed in an isolated Python 3.13.5 workspace using branch source contents mirrored from GitHub. Editable installation with the optional `[api]` extra and Python compileall passed. Static analysis, Python 3.10 matrix, Chaquopy compatibility, and API server/client integration remain open. No API server, route, authentication middleware, or live client integration is implemented by CORE-05.
