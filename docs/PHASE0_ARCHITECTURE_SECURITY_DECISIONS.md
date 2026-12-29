@@ -331,7 +331,7 @@ Required remediation before any build is authorized:
 - Verify the final APK certificate against that same fixed fingerprint, not merely against whichever keystore happened to be used.
 - Do not create, delete, or replace Google OAuth clients, package IDs, or signing identities.
 
-The Python and shell build scripts have been changed to require the canonical keystore and fail closed on a missing file or SHA-1 mismatch. Static review confirms the new guard logic and shell guard syntax; the complete build and actual keystore/APK fingerprint verification have not been run. This finding remains Remediated — Pending Review until controlled verification proves the existing keystore and APK certificate match the registered fingerprint.
+The Python and shell build scripts have been changed to require the canonical keystore and fail closed on a missing file or SHA-1 mismatch. Static review confirms the new guard logic and shell guard syntax; the complete build and actual keystore/APK fingerprint verification have not been run. The plan-level finding is Closed — Plan Audit. A controlled build must still prove that the actual existing keystore and final APK certificate match the registered fingerprint before any distributable APK is accepted.
 
 
 ## 22. External AI diagnostic data disclosure (PLAN-AUD-20)
