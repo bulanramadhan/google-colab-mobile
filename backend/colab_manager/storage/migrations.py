@@ -56,6 +56,25 @@ MIGRATIONS = (
             "CREATE INDEX idx_executions_account_id ON executions(account_id)",
         ),
     ),
+    Migration(
+        version=2,
+        statements=(
+            """
+            CREATE TABLE events (
+                cursor INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_id TEXT NOT NULL UNIQUE,
+                timestamp TEXT NOT NULL,
+                event_type TEXT NOT NULL,
+                severity TEXT NOT NULL,
+                source_id TEXT NOT NULL,
+                account_id TEXT,
+                trace_id TEXT,
+                payload_json TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX idx_events_account_cursor ON events(account_id, cursor)",
+        ),
+    ),
 )
 
 
