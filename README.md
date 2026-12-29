@@ -22,6 +22,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **CORE-06** Fresh-process isolation test proves shared core operations run without importing Flutter, FastAPI, or Pydantic; combined 39-test suite passed.
 
 ### In Progress
+- **API-01 / API-03 / API-04** FastAPI v1 local host, health/readiness, lifecycle integration, loopback-only binding, exact CORS allowlist, request-size limits, request IDs, and security headers are in progress on `feature/api-host-foundation`; 8 API host tests pass in an isolated Python 3.13.5 workspace.
 - **CORE-02** Secret-free validated settings, explicit DI container, and ordered lifecycle manager merged to `develop`; 9 tests pass. Static analysis and Python 3.10/Chaquopy compatibility remain open.
 - **CORE-03** Versioned SQLite schema, repositories, transaction handling, and account/project integrity constraints merged to `develop`; 9 storage tests pass. Platform compatibility remains open.
 - **CORE-04** Shared StorageProvider contract and bounded root-confined local adapter merged to `develop`; 6 file tests pass; combined 29-test suite, editable install, and compileall pass. Google Drive and platform-native providers remain open.
@@ -51,8 +52,8 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 
 ### Current execution pointer
 - **Current phase:** Phase 2 — Shared Python backend core.
-- **Next item:** Complete CORE-07 capability validation, then proceed to Phase 3 API host and platform runtime integration.
-- **Active work:** `feature/core-runtime-adapters` (platform adapter contracts, registry, and capability checks).
+- **Next item:** Complete API-01/03/04 local host validation, then proceed to API-02 authenticated WebSocket event streaming.
+- **Active work:** `feature/api-host-foundation` (loopback FastAPI app, health/readiness, and request protections).
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
 
