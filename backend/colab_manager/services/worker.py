@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+from threading import Event, Thread
 from typing import Protocol
 
 from colab_manager.core.contracts import ExecutionClaim, ExecutionSummary, ExecutionState
@@ -100,3 +102,65 @@ class ExecutionWorker:
 
 class KnownExecutionFailure(Exception):
     """Raised only when the adapter can prove the execution did not succeed."""
+
+
+class ExecutionWorkerLoop:
+    """Lifecycle-managed polling thread; in-flight work is never requeued on stop."""
+
+    def __init__(
+        self,
+        worker: ExecutionWorker,
+        worker_id: str,
+        *,
+        poll_interval_seconds: float = 1.0,
+        join_timeout_seconds: float = 30.0,
+    ) -> None:
+        if not worker_id or not worker_id.strip():
+            raise ValueError("worker_id must be non-empty")
+        if poll_interval_seconds <= 0 or join_timeout_seconds <= 0:
+            raise ValueError("Worker loop timing values must be positive")
+        self._worker = worker
+        self._worker_id = worker_id
+        self._poll_interval = poll_interval_seconds
+        self._join_timeout = join_timeout_seconds
+        self._stop_event = Event()
+        self._thread: Thread | None = None
+        self._started_once = False
+        self._logger = logging.getLogger("colab_manager.execution_worker")
+
+    @property
+    def running(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+    def start(self) -> None:
+        if self.running:
+            return
+        if self._started_once:
+            raise RuntimeError("Execution worker loop cannot be restarted after shutdown.")
+        self._started_once = True
+        self._stop_event.clear()
+        self._thread = Thread(
+            target=self._run,
+            name=f"gcm-worker-{self._worker_id}",
+            daemon=True,
+        )
+        self._thread.start()
+
+    def stop(self) -> None:
+        if self._thread is None:
+            return
+        self._stop_event.set()
+        self._thread.join(timeout=self._join_timeout)
+        if self._thread.is_alive():
+            raise RuntimeError("Execution worker did not stop before the configured deadline.")
+        self._thread = None
+
+    def _run(self) -> None:
+        while not self._stop_event.is_set():
+            try:
+                result = self._worker.run_once(self._worker_id)
+            except Exception as exc:
+                self._logger.error("Execution worker cycle failed (%s).", type(exc).__name__)
+                result = None
+            if result is None:
+                self._stop_event.wait(self._poll_interval)

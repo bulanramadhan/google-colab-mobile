@@ -9,11 +9,19 @@ from pathlib import PurePosixPath
 from typing import Callable, Sequence
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit, urlunsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from colab_manager.core.contracts import ColabRuntimeConnection
 from colab_manager.core.errors import BackendError, ErrorCode
 from colab_manager.storage.files import StorageEntry, StorageKind
+
+
+class _NoRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_SAFE_URL_OPEN = build_opener(_NoRedirectHandler()).open
 
 
 ConnectionProvider = Callable[[str], ColabRuntimeConnection]
@@ -35,7 +43,7 @@ class ColabDriveStorage:
         runtime_name: str,
         connection_provider: ConnectionProvider,
         *,
-        opener=urlopen,
+        opener=_SAFE_URL_OPEN,
         timeout_seconds: float = 30.0,
     ) -> None:
         if not runtime_name or not runtime_name.strip():

@@ -7,7 +7,7 @@ import unittest
 from colab_manager.core.contracts import (
     AccountSummary, ExecutionMode, ExecutionState, ExecutionSummary, ProjectSummary,
 )
-from colab_manager.services.worker import ExecutionWorker, KnownExecutionFailure
+from colab_manager.services.worker import ExecutionWorker, ExecutionWorkerLoop, KnownExecutionFailure
 from colab_manager.observability.events import SqliteEventJournal
 from colab_manager.storage.database import SqliteDatabase
 from colab_manager.storage.repositories import AccountRepository, ExecutionRepository, ProjectRepository
@@ -62,6 +62,25 @@ class ExecutionWorkerTests(unittest.TestCase):
         self.assertEqual([event.event_type for event in events], ["execution.claimed", "execution.succeeded"])
         self.assertTrue(all(event.trace_id == "e" for event in events))
         self.assertEqual(events[0].payload["execution_id"], "e")
+
+    def test_worker_loop_is_lifecycle_managed_and_not_restartable(self):
+        import threading
+        class IdleWorker:
+            def __init__(self):
+                self.calls = 0
+            def run_once(self, worker_id):
+                self.calls += 1
+                return None
+        worker = IdleWorker()
+        loop = ExecutionWorkerLoop(worker, "background", poll_interval_seconds=0.01, join_timeout_seconds=1)
+        loop.start()
+        threading.Event().wait(0.04)
+        self.assertTrue(loop.running)
+        loop.stop()
+        self.assertFalse(loop.running)
+        self.assertGreaterEqual(worker.calls, 1)
+        with self.assertRaises(RuntimeError):
+            loop.start()
 
     def test_ambiguous_transport_failure_is_unknown_and_not_replayed(self) -> None:
         adapter = FakeAdapter(TimeoutError("response lost"))

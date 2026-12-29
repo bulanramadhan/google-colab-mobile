@@ -9,10 +9,18 @@ from urllib.parse import urlsplit
 from typing import Callable
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 from colab_manager.core.contracts import ColabRuntimeConnection, RuntimeSummary
 from colab_manager.core.errors import BackendError, ErrorCode
+
+
+class _NoRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_SAFE_URL_OPEN = build_opener(_NoRedirectHandler()).open
 
 
 AccessTokenProvider = Callable[[str], str | None]
@@ -29,7 +37,7 @@ class GoogleColabRuntimeProvider:
         access_token_for_account: AccessTokenProvider,
         *,
         timeout_seconds: float = 20.0,
-        opener=urlopen,
+        opener=_SAFE_URL_OPEN,
         clock=time.monotonic,
         sleeper=time.sleep,
     ) -> None:

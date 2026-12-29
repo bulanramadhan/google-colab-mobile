@@ -9,13 +9,21 @@ from datetime import datetime, timezone
 from typing import Callable
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit, urlunsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from colab_manager.core.contracts import ColabRuntimeConnection
 from colab_manager.core.errors import BackendError, ErrorCode
 
 
 OutputCallback = Callable[[dict[str, object]], None]
+class _NoRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_SAFE_URL_OPEN = build_opener(_NoRedirectHandler()).open
+
+
 InputCallback = Callable[[str], str]
 
 
@@ -35,7 +43,7 @@ class JupyterKernelClient:
         connection: ColabRuntimeConnection,
         *,
         websocket_factory=None,
-        http_opener=urlopen,
+        http_opener=_SAFE_URL_OPEN,
         timeout_seconds: float = 600.0,
         max_output_bytes: int = 16 * 1024 * 1024,
         clock=time.monotonic,
@@ -157,6 +165,7 @@ class JupyterKernelClient:
                     "X-Colab-Client-Agent: google-colab-manager",
                 ],
                 timeout=1,
+                redirect_limit=0,
             )
         except Exception as exc:
             raise BackendError(ErrorCode.UNAVAILABLE, "Could not connect to the Colab Jupyter kernel.") from exc
