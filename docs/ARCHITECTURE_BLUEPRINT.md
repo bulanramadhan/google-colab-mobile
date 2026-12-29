@@ -85,7 +85,7 @@ FastAPI is the API host, Pydantic defines contracts, SQLAlchemy/SQLite provides 
 | Desktop Flutter | Flutter UI plus local Python sidecar | UI and backend have independent lifecycle |
 | CLI | Native Python package and command process | Browser/device authorization; secure credential helper |
 | Web | Browser UI calling a backend host | Browser is not a native FastAPI runtime |
-| Colab | Python worker and optional MCP process | Both disappear when the Colab runtime stops |
+| Colab | Ephemeral Python execution worker; Colab MCP control plane is Google's managed remote service | Worker/kernel and runtime files disappear or become unavailable when the runtime stops; Google-managed MCP endpoint remains available to list/create/reuse runtimes |
 
 Android implementation must validate the selected embedded Python runtime and package compatibility. Chaquopy is the current candidate, not an assumption that every Python wheel or server feature works on Android.
 
