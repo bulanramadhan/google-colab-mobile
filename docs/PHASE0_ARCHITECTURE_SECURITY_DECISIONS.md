@@ -442,7 +442,7 @@ HTTPS transport alone does not prove that a downloaded toolchain archive is auth
 Before any build is authorized:
 - Pin exact Flutter, Android command-line tools, platform/build-tools, NDK, Java, and Gradle versions in a reviewed toolchain manifest.
 - Obtain expected SHA-256 digests or signed release metadata from the official publisher over an independently trusted channel; verify each archive before extraction or execution.
-- Add Gradle `distributionSha256Sum` for the exact wrapper distribution and verify the wrapper JAR using a trusted digest/signature.
+- Add Gradle `distributionSha256Sum` for the exact wrapper distribution and verify the wrapper JAR using the official Gradle 8.10.2 checksum `2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046` before execution.
 - Fail closed when a digest is missing, mismatched, or cannot be verified. Never silently update a toolchain version or checksum from the downloaded artifact itself.
 - Record toolchain version, archive digests, wrapper digest, dependency lock digest, and source commit in the build provenance record.
 - Keep package manager signature verification enabled and review the trust root/metadata used by Android SDK Manager. The bootstrap now verifies the command-line tools archive digest and version before use, and rejects unsafe ZIP paths/symlinks.
