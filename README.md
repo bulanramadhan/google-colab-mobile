@@ -26,7 +26,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - **SEC-03–SEC-12** Security control contracts documented; implementation and executable verification remain open.
 
 ### Backlog
-- **CORE-01** Shared Python package skeleton, typed errors, immutable contracts, and service protocols are being implemented on `feature/core-python-package`; 5 standard-library unit tests pass in an isolated Python 3.13.5 workspace using the exact source files retrieved from this branch; editable installation and embedded-runtime checks remain pending. CORE-02–CORE-07 remain backlog.
+- **CORE-01** Shared Python package skeleton, typed errors, immutable contracts, and service protocols are being implemented on `feature/core-python-package`; Editable installation succeeded and all 5 standard-library unit tests passed in an isolated Python 3.13.5 workspace using the exact source files retrieved from this branch; static analysis and embedded-runtime checks remain pending. CORE-02–CORE-07 remain backlog.
 - [ ] **API-01–API-04** Versioned REST/WebSocket API and health endpoints.
 - [ ] **ACC-01–ACC-05** Multi-account policy and safe failover.
 - [ ] **COLAB-01–COLAB-05** Shared Colab adapter and runtime capabilities.
