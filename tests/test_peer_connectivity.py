@@ -87,6 +87,28 @@ class PeerConnectivityTests(unittest.TestCase):
             clock=lambda: 1000.0,
         )
 
+    def test_ephemeral_relay_credentials_are_not_in_repr(self) -> None:
+        self.assertNotIn("ephemeral-secret", repr(self.turn))
+        self.assertNotIn("ephemeral-user", repr(self.turn))
+
+    def test_stun_candidate_can_succeed_when_turn_fallback_is_also_configured(self) -> None:
+        stun = IceServer(
+            urls=("stun:stun.example.test:3478",),
+            username="",
+            credential="",
+            expires_at=9999999999.0,
+        )
+        self.provider.configuration = relay_configuration(stun, self.turn)
+        self.transport.ice_result = result(ConnectionPath.ICE_DIRECT)
+        connected = self.coordinator.connect("peer-1")
+        self.assertEqual(connected.path, ConnectionPath.ICE_DIRECT)
+
+    def test_all_direct_and_relay_paths_failing_reports_unavailable(self) -> None:
+        with self.assertRaises(BackendError) as raised:
+            self.coordinator.connect("peer-1")
+        self.assertEqual(raised.exception.code, ErrorCode.UNAVAILABLE)
+        self.assertEqual(raised.exception.context["attempted_paths"], "direct,ice,turn_tls_443")
+
     def test_direct_connection_is_preferred(self) -> None:
         self.transport.direct_result = result(ConnectionPath.DIRECT)
         connected = self.coordinator.connect("peer-1")
