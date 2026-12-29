@@ -2,7 +2,7 @@
 
 Status: **Remediation draft — pending independent review**
 Date: 2026-12-29
-Scope: PLAN-AUD-01 through PLAN-AUD-29
+Scope: PLAN-AUD-01 through PLAN-AUD-30
 Rule: This document records design constraints only. It does not implement or authorize application features.
 
 ## 1. Android service boundary (PLAN-AUD-01)
@@ -314,7 +314,7 @@ All documentation must label these entrypoints as retired/non-supported, includi
 
 ## 20. Review status and limitations
 
-These decisions remediate design gaps on paper only. The signing-guard scripts and retired wrapper entrypoints received narrowly scoped security hardening; the architecture decisions have not been implemented or tested against a running app and have not been validated in Google Cloud Console. All PLAN-AUD-01..PLAN-AUD-29 findings are **Remediated — Pending Review**; none is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
+These decisions remediate design gaps on paper only. The signing-guard scripts and retired wrapper entrypoints received narrowly scoped security hardening; the architecture decisions have not been implemented or tested against a running app and have not been validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-29 are **Remediated — Pending Review**; PLAN-AUD-30 remains open. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
 
 
 
@@ -467,6 +467,22 @@ Architecture decision:
 - No local Colab port proxy, public tunnel, relay, or VPS is required for the official endpoint. If a target AI client cannot complete Google's documented authentication flow, that client is unsupported; do not weaken authentication.
 
 Acceptance: configure the official endpoint from a clean MCP client using the existing OAuth registration; verify read-only discovery, least-privilege denial, runtime/session creation, executionId reattachment after timeout, token expiry refresh, and user-approved deletion. Confirm the service remains reachable after a runtime stops.
+
+
+## 32. Policy enforcement for Google-managed Colab MCP tools (PLAN-AUD-30)
+
+The Google-managed endpoint is an authenticated provider service, but its `execute_code`, runtime/session mutation, and file-transfer tools are privileged capabilities. A direct connection from an AI host can bypass this application's own authorization and approval policy unless the host or Google IAM enforces equivalent controls.
+
+Required policy:
+- The app-specific policy adapter is the default AI-facing gateway for privileged Colab operations. It authenticates the app actor and checks the full authorization tuple before forwarding a call to Google's endpoint.
+- Default AI exposure is read-only: list runtimes/sessions and inspect runtime/subscription metadata. Runtime creation, code execution, file upload/write, session deletion, and runtime deletion are disabled unless a per-tool policy enables them.
+- `execute_code` requires exact-action approval bound to source digest, normalized code/input digest, runtime/session, actor/account/project/task, and a one-time executionId. A timeout reattachment may repeat only the identical request with the same executionId; after a result is returned, the ID must never be reused.
+- File writes and downloads require scoped path/resource authorization and must not permit path escape or access to credentials. Runtime deletion requires an explicit user request and a separate destructive-action confirmation.
+- If an AI client connects directly to Google's endpoint, it may use only read-only tools unless the host demonstrably enforces per-tool user confirmation and a least-privilege Google identity that cannot perform unapproved mutations. If those controls cannot be proven, direct AI connection is unsupported.
+- Before returning code/output/files to an external AI provider, apply the data-sharing policy in PLAN-AUD-20. Permission to execute code does not automatically grant permission to transmit all output or file contents to an AI provider.
+- Do not rely on Google OAuth login alone as the project's task-level authorization or approval record. Google identity establishes who is acting; the app policy adapter determines which project operation is allowed.
+
+Acceptance: tests attempt direct unapproved code execution, file write, session deletion, runtime deletion, cross-account tool invocation, and output exfiltration; all must be denied by default. Approved operations must be scoped, logged, and single-use.
 
 ## Normative references used for this design review
 
