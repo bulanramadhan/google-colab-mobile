@@ -157,4 +157,4 @@ A work item may be checked only when:
 
 | Date | Work item(s) | Change / evidence | Commit |
 |---|---|---|---|
-| 2026-12-29 | PLAN-01..PLAN-03 | Architecture blueprint, feature roadmap, SHA audit register, and README Kanban published; planning only, no new feature code | `12d960f57250ede44629d141e0e9bc50a3241de0` |
+| 2026-12-29 | PLAN-01..PLAN-03 | Architecture blueprint, feature roadmap, SHA audit register, and five-column README Kanban published; planning only, no new feature code | `654cf29`, `4fd38b0`, `e0bb1f8`, `c4a07f9` |
