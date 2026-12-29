@@ -1,8 +1,8 @@
 # Development roadmap
 
 ## Milestone 1 — Android foundation
-- [x] Legacy interactive Termux CLI companion (not used by the current Colab build workflow)
-- [x] Legacy Termux execution implementation (superseded for build workflows by direct Colab Python scripts)
+- [x] [RETIRED — historical only] Legacy interactive Termux CLI companion (not a supported operator workflow)
+- [x] [RETIRED — historical only] Legacy Termux execution implementation; do not invoke `main.py`, `scripts/colab_manager.py`, `colab-manager.sh`, or `colab exec`
 - [x] Run remote Bash as a subprocess so the Colab Jupyter kernel remains alive and exit status is propagated
 - [x] Flutter application entry point
 - [x] Material 3 light/dark themes and responsive navigation
@@ -10,8 +10,8 @@
 - [x] SQLite repositories for account metadata and task records
 - [x] Google Sign-In SDK credential lifecycle (no duplicate app token storage)
 - [x] Save selected Google account before requesting optional Colab API consent, so a canceled scope prompt does not discard the account
-- [x] Persist Android debug signing keystore on Google Drive and print SHA-1/SHA-256 fingerprints for matching Google OAuth Android client
-- [ ] Verify the Drive-backed debug certificate SHA-1 is registered on the Google Cloud Android OAuth client and confirm multi-account sign-in on device
+- [x] [Historical implementation note] Persisted Android debug signing keystore; current policy requires validating the actual certificate against the fixed registered SHA-1 and forbids silent keystore recreation
+- [ ] Verify the existing signing certificate matches the already registered Android OAuth SHA-1; do not create or replace OAuth clients/keystores
 - [x] Persisted appearance preference
 - [x] Android Gradle/manifest/Kotlin activity scaffold
 - [x] Initial widget test source
@@ -31,7 +31,7 @@
 - [x] Add automatic Flutter 3.32.8 / Java 17+ / Android SDK 35 bootstrap for fresh Colab runtimes
 - [x] Convert Colab toolchain initialization from Bash to native Python (`scripts/setup_colab_android.py`) and remove build-time dependency on the shell bootstrap
 - [ ] Run setup_colab_android.py and build_android.py in a fresh Colab runtime to verify the Python-only workflow
-- [x] Stage the complete Flutter repository and forward build mode arguments from Termux to Colab
+- [x] [Historical workflow only] Staged Flutter source from Termux through the retired Colab CLI wrapper; not supported for current operations
 - [x] Copy generated APK and SHA-256 checksum to mounted Google Drive
 - [x] Execute debug APK build successfully in Colab; APK generated and copied to Google Drive
 - [ ] Install debug APK on a device
@@ -174,6 +174,6 @@
 
 ## New multi-platform backend roadmap
 
-The detailed, stable-ID roadmap is maintained in [FEATURE_ROADMAP.md](FEATURE_ROADMAP.md). The security audit requirements are maintained in [SECURITY_SHA_REGISTER.md](SECURITY_SHA_REGISTER.md). The architecture contract is maintained in [ARCHITECTURE_BLUEPRINT.md](ARCHITECTURE_BLUEPRINT.md).
+The detailed, stable-ID roadmap is maintained in [FEATURE_ROADMAP.md](FEATURE_ROADMAP.md). The legacy Termux/Colab CLI workflow above is historical only and must not be run. The security audit requirements are maintained in [SECURITY_SHA_REGISTER.md](SECURITY_SHA_REGISTER.md). The architecture contract is maintained in [ARCHITECTURE_BLUEPRINT.md](ARCHITECTURE_BLUEPRINT.md).
 
 Implementation status must stay synchronized with the README Kanban board. Do not mark planned work complete without code and verification evidence.
