@@ -175,7 +175,7 @@ class ColabDriveStorage:
     def iter_read_bytes(self, path: str, *, chunk_size: int | None = None) -> Iterator[bytes]:
         """Stream a remote file using Range requests and refresh proxy credentials per chunk."""
         normalized = self._safe_path(path)
-        size = chunk_size or self.CHUNK_SIZE
+        size = self.CHUNK_SIZE if chunk_size is None else chunk_size
         if size <= 0 or size > self.CHUNK_SIZE:
             raise ValueError("chunk_size must be between 1 and the configured chunk size")
         start = 0

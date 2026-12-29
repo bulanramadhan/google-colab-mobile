@@ -143,7 +143,7 @@ def create_backend_runtime(
                     text_value = output["text"]
                     chunks = [
                         text_value[index:index + 1800]
-                        for index in range(0, len(text_value), 3000)
+                        for index in range(0, len(text_value), 1800)
                     ] or [""]
                     for index, chunk in enumerate(chunks):
                         output_payload = {**output, "text": chunk}
