@@ -38,7 +38,7 @@ class EventJournalTests(unittest.TestCase):
             )
         )
         with self.database.connection() as connection:
-            self.assertEqual(current_schema_version(connection), 2)
+            self.assertEqual(current_schema_version(connection), 4)
         result = self.journal.read_after(0, account_ids=("account-1",))
         self.assertEqual(result, (event,))
         self.assertGreater(event.cursor, 0)
