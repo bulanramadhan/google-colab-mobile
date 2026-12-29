@@ -1,6 +1,6 @@
 # CORE-07 — Platform runtime adapter interface and capability discovery
 
-Status: **In Progress — contracts and registry implemented; concrete adapters remain open**
+Status: **In Progress — contracts, registry, and capability tests pass; concrete adapters remain open**
 Branch: `feature/core-runtime-adapters`
 Depends on: CORE-01..CORE-06 shared core foundations and platform constraints in the architecture blueprint.
 
@@ -23,5 +23,6 @@ Depends on: CORE-01..CORE-06 shared core foundations and platform constraints in
 
 ## Verification
 
-- 8 runtime-adapter tests authored; combined suite execution pending.
+- 8 runtime-adapter tests pass; combined 47-test suite passes in an isolated Python 3.13.5 workspace using branch source contents mirrored from GitHub.
+- Editable installation with optional `[api]` extra and Python compileall pass in the isolated workspace.
 - No Android/Chaquopy, desktop, Colab runtime, native-extension, or device compatibility test has been run.
