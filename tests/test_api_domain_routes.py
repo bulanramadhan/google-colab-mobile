@@ -28,6 +28,7 @@ from colab_manager.storage.repositories import (
     ProjectRepository,
 )
 from colab_manager.storage.runtime_repository import RuntimeRepository
+from colab_manager.storage.files import StorageEntry, StorageKind
 
 
 class FakeTokenVerifier:
@@ -60,6 +61,29 @@ class FakeRuntimeLifecycleService:
         self.deleted.append((principal.actor_id, account_id, runtime_id))
 
 
+class FakeDriveService:
+    def __init__(self):
+        self.calls = []
+
+    def list_entries(self, principal, account_id, runtime_id, path="content"):
+        self.calls.append(("list", principal.actor_id, account_id, runtime_id, path))
+        return (StorageEntry("content/example.txt", "example.txt", StorageKind.FILE, 7, ""),)
+
+    def read_file(self, principal, account_id, runtime_id, path):
+        self.calls.append(("read", principal.actor_id, account_id, runtime_id, path))
+        return b"content"
+
+    def write_file(self, principal, account_id, runtime_id, path, content):
+        self.calls.append(("write", principal.actor_id, account_id, runtime_id, path, content))
+        return StorageEntry(path, path.rsplit("/", 1)[-1], StorageKind.FILE, len(content), "")
+
+    def create_directory(self, principal, account_id, runtime_id, path):
+        self.calls.append(("mkdir", principal.actor_id, account_id, runtime_id, path))
+
+    def delete_entry(self, principal, account_id, runtime_id, path):
+        self.calls.append(("delete", principal.actor_id, account_id, runtime_id, path))
+
+
 class ApiDomainRouteTests(unittest.TestCase):
     def setUp(self) -> None:
         self.database = SqliteDatabase(":memory:")
@@ -82,6 +106,9 @@ class ApiDomainRouteTests(unittest.TestCase):
                 "runtimes:read",
                 "runtimes:create",
                 "runtimes:delete",
+                "files:read",
+                "files:write",
+                "files:delete",
             }
         )
         self.principal_one = Principal("user-1", frozenset({"account-1"}), scopes)
@@ -93,6 +120,7 @@ class ApiDomainRouteTests(unittest.TestCase):
             {"GCM_API_ENABLED": "true", "GCM_API_HOST": "127.0.0.1"}
         )
         self.runtime_lifecycle = FakeRuntimeLifecycleService()
+        self.drive = FakeDriveService()
         self.app = create_app(
             settings,
             token_verifier=self.verifier,
@@ -101,6 +129,7 @@ class ApiDomainRouteTests(unittest.TestCase):
             execution_service=LocalExecutionService(self.executions, self.projects),
             runtime_service=LocalRuntimeService(RuntimeRepository(self.database), FakeRuntimeProvider()),
             runtime_lifecycle_service=self.runtime_lifecycle,
+            drive_service=self.drive,
         )
         self.client = TestClient(self.app)
 
@@ -221,6 +250,47 @@ class ApiDomainRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["deleted"])
         self.assertEqual(self.runtime_lifecycle.deleted, [("user-1", "account-1", "runtime-1")])
+
+    def test_runtime_file_list_and_download_are_authenticated(self):
+        listed = self.client.get(
+            "/api/v1/runtimes/runtime-1/files",
+            params={"account_id": "account-1", "path": "content"},
+            headers=self.auth(),
+        )
+        downloaded = self.client.get(
+            "/api/v1/runtimes/runtime-1/file",
+            params={"account_id": "account-1", "path": "content/example.txt"},
+            headers=self.auth(),
+        )
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual(listed.json()["data"][0]["name"], "example.txt")
+        self.assertEqual(downloaded.content, b"content")
+        self.assertEqual(downloaded.headers["cache-control"], "no-store")
+
+    def test_runtime_file_write_directory_and_delete_routes(self):
+        uploaded = self.client.put(
+            "/api/v1/runtimes/runtime-1/file",
+            params={"account_id": "account-1", "path": "content/new.txt"},
+            content=b"new data",
+            headers={**self.auth(), "Content-Type": "application/octet-stream"},
+        )
+        directory = self.client.post(
+            "/api/v1/runtimes/runtime-1/directories",
+            params={"account_id": "account-1"},
+            json={"path": "content/new-folder"},
+            headers=self.auth(),
+        )
+        deleted = self.client.delete(
+            "/api/v1/runtimes/runtime-1/file",
+            params={"account_id": "account-1", "path": "content/old.txt"},
+            headers=self.auth(),
+        )
+        self.assertEqual(uploaded.status_code, 200)
+        self.assertEqual(uploaded.json()["data"]["size_bytes"], 8)
+        self.assertEqual(directory.status_code, 200)
+        self.assertTrue(directory.json()["created"])
+        self.assertEqual(deleted.status_code, 200)
+        self.assertTrue(deleted.json()["deleted"])
 
     def test_execution_submission_is_idempotent(self) -> None:
         first = self.client.post(

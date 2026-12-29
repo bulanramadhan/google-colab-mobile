@@ -35,21 +35,21 @@ class GoogleColabRuntimeProviderTests(unittest.TestCase):
         def opener(request, timeout):
             calls.append((request, timeout))
             return response({"runtimes": [
-                {"name": "users/u1/runtimes/r1", "runtimeSpec": {"accelerator": "GPU"}, "state": "ACTIVE"}
+                {"name": "runtimes/r1", "runtimeSpec": {"accelerator": "GPU"}, "state": "ACTIVE"}
             ]})
         provider = GoogleColabRuntimeProvider(lambda account: "secret" if account == "google-subject-1" else None, opener=opener)
         result = provider.list_runtimes("google-subject-1")
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0].account_id, "google-subject-1")
-        self.assertEqual(result[0].runtime_id, "users/u1/runtimes/r1")
+        self.assertEqual(result[0].runtime_id, "runtimes/r1")
         self.assertEqual(result[0].state, "ACTIVE")
         self.assertEqual(calls[0][0].get_header("Authorization"), "Bearer secret")
         self.assertEqual(calls[0][1], 20.0)
 
     def test_runtime_inventory_paginates_and_rejects_repeated_token(self) -> None:
         pages = iter([
-            {"runtimes": [{"name": "r/one"}], "nextPageToken": "page-2"},
-            {"runtimes": [{"name": "r/two"}]},
+            {"runtimes": [{"name": "runtimes/one"}], "nextPageToken": "page-2"},
+            {"runtimes": [{"name": "runtimes/two"}]},
         ])
         calls = []
         provider = GoogleColabRuntimeProvider(
@@ -57,18 +57,18 @@ class GoogleColabRuntimeProviderTests(unittest.TestCase):
             opener=lambda request, **_kwargs: (calls.append(request.full_url) or response(next(pages))),
         )
         result = provider.list_runtimes("account")
-        self.assertEqual([item.runtime_id for item in result], ["r/one", "r/two"])
+        self.assertEqual([item.runtime_id for item in result], ["one", "two"])
         self.assertIn("pageToken=page-2", calls[1])
 
     def test_get_runtime_and_delete_runtime_use_resource_name(self) -> None:
         calls = []
         def opener(request, **_kwargs):
             calls.append((request.get_method(), request.full_url))
-            return response({"name": "users/u/runtimes/r1", "state": "ACTIVE"}) if request.get_method() == "GET" else FakeResponse(b"")
+            return response({"name": "runtimes/r1", "state": "ACTIVE"}) if request.get_method() == "GET" else FakeResponse(b"")
         provider = GoogleColabRuntimeProvider(lambda _account: "token", opener=opener)
-        runtime = provider.get_runtime("account", "users/u/runtimes/r1")
+        runtime = provider.get_runtime("account", "r1")
         self.assertEqual(runtime.state, "ACTIVE")
-        provider.delete_runtime("account", "users/u/runtimes/r1")
+        provider.delete_runtime("account", "r1")
         self.assertEqual([call[0] for call in calls], ["GET", "DELETE"])
 
     def test_create_runtime_polls_same_operation_without_retrying_create(self) -> None:
@@ -76,7 +76,7 @@ class GoogleColabRuntimeProviderTests(unittest.TestCase):
         clock_value = [0.0]
         responses = iter([
             {"name": "operations/op-1"},
-            {"done": True, "response": {"name": "users/u/runtimes/new-runtime", "state": "ACTIVE"}},
+            {"done": True, "response": {"name": "runtimes/new-runtime", "state": "ACTIVE"}},
         ])
         def opener(request, **_kwargs):
             calls.append(request)
@@ -91,7 +91,7 @@ class GoogleColabRuntimeProviderTests(unittest.TestCase):
             "account", {"variant": "CPU"}, request_id="stable-request-id",
             timeout_seconds=10, poll_interval_seconds=1,
         )
-        self.assertEqual(runtime.runtime_id, "users/u/runtimes/new-runtime")
+        self.assertEqual(runtime.runtime_id, "new-runtime")
         self.assertEqual(len(calls), 2)
         self.assertEqual(calls[0].get_method(), "POST")
         self.assertIn("requestId=stable-request-id", calls[0].full_url)
@@ -103,7 +103,7 @@ class GoogleColabRuntimeProviderTests(unittest.TestCase):
         from colab_manager.core.contracts import ColabRuntimeConnection
 
         payload = {
-            "name": "users/u1/runtimes/r1",
+            "name": "runtimes/r1",
             "connectionInfo": {
                 "url": "https://runtime.googleusercontent.com/base",
                 "token": "short-lived-secret",
@@ -114,14 +114,14 @@ class GoogleColabRuntimeProviderTests(unittest.TestCase):
             lambda _account: "oauth-token",
             opener=lambda *_a, **_k: response(payload),
         )
-        connection = provider.get_runtime_connection("account", "users/u1/runtimes/r1")
+        connection = provider.get_runtime_connection("account", "r1")
         self.assertIsInstance(connection, ColabRuntimeConnection)
         self.assertEqual(connection.url, "https://runtime.googleusercontent.com/base")
         self.assertNotIn("short-lived-secret", repr(connection))
 
         payload["connectionInfo"]["url"] = "https://attacker.example/runtime"
         with self.assertRaises(BackendError):
-            provider.get_runtime_connection("account", "users/u1/runtimes/r1")
+            provider.get_runtime_connection("account", "r1")
 
     def test_missing_token_fails_closed(self) -> None:
         provider = GoogleColabRuntimeProvider(lambda _account: None, opener=lambda *_a, **_k: self.fail())

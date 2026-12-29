@@ -10,7 +10,7 @@ from typing import Callable, Iterable
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.exceptions import RequestValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -24,11 +24,13 @@ from colab_manager.api.v1.contracts import (
     ProjectResponse,
     RuntimeResponse,
     RuntimeCreateRequest,
+    StorageEntryResponse,
+    DirectoryCreateRequest,
 )
 from colab_manager.core.config import BackendSettings
 from colab_manager.core.lifecycle import BackendLifecycle
 from colab_manager.core.errors import BackendError, ErrorCode
-from colab_manager.services.protocols import AccountService, ExecutionService, ProjectService, RuntimeService, RuntimeLifecycleService
+from colab_manager.services.protocols import AccountService, ExecutionService, ProjectService, RuntimeService, RuntimeLifecycleService, DriveService
 from colab_manager.observability.events import EventJournal
 from colab_manager.security.principal import Principal, TokenVerifier
 from colab_manager.security.tickets import ConnectionTicketStore
@@ -143,6 +145,7 @@ def create_app(
     execution_service: ExecutionService | None = None,
     runtime_service: RuntimeService | None = None,
     runtime_lifecycle_service: RuntimeLifecycleService | None = None,
+    drive_service: DriveService | None = None,
     max_request_bytes: int = 1024 * 1024,
 ) -> FastAPI:
     """Create the local API app; network serving remains the host's responsibility."""
@@ -442,6 +445,82 @@ def create_app(
         if runtime_lifecycle_service is None:
             raise BackendError(ErrorCode.UNAVAILABLE, "Runtime lifecycle service is not configured.")
         runtime_lifecycle_service.delete_runtime(principal, account_id, runtime_id)
+        return {"request_id": request.state.request_id, "deleted": True}
+
+    @app.get("/api/v1/runtimes/{runtime_id}/files")
+    def list_runtime_files(
+        runtime_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        path: str = Query(default="content", min_length=1, max_length=2048),
+        principal: Principal = Depends(require_principal),
+    ):
+        if drive_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab file service is not configured.")
+        entries = drive_service.list_entries(principal, account_id, runtime_id, path)
+        return ApiResponse[list[StorageEntryResponse]](
+            request_id=request.state.request_id,
+            data=[StorageEntryResponse.from_domain(entry) for entry in entries],
+        )
+
+    @app.get("/api/v1/runtimes/{runtime_id}/file")
+    def read_runtime_file(
+        runtime_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        path: str = Query(..., min_length=1, max_length=2048),
+        principal: Principal = Depends(require_principal),
+    ):
+        if drive_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab file service is not configured.")
+        content = drive_service.read_file(principal, account_id, runtime_id, path)
+        return Response(
+            content=content,
+            media_type="application/octet-stream",
+            headers={"X-Request-ID": request.state.request_id, "Cache-Control": "no-store"},
+        )
+
+    @app.put("/api/v1/runtimes/{runtime_id}/file")
+    async def write_runtime_file(
+        runtime_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        path: str = Query(..., min_length=1, max_length=2048),
+        principal: Principal = Depends(require_principal),
+    ):
+        if drive_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab file service is not configured.")
+        content = await request.body()
+        entry = drive_service.write_file(principal, account_id, runtime_id, path, content)
+        return ApiResponse[StorageEntryResponse](
+            request_id=request.state.request_id,
+            data=StorageEntryResponse.from_domain(entry),
+        )
+
+    @app.post("/api/v1/runtimes/{runtime_id}/directories")
+    def create_runtime_directory(
+        runtime_id: str,
+        payload: DirectoryCreateRequest,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        principal: Principal = Depends(require_principal),
+    ):
+        if drive_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab file service is not configured.")
+        drive_service.create_directory(principal, account_id, runtime_id, payload.path)
+        return {"request_id": request.state.request_id, "created": True}
+
+    @app.delete("/api/v1/runtimes/{runtime_id}/file")
+    def delete_runtime_file(
+        runtime_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        path: str = Query(..., min_length=1, max_length=2048),
+        principal: Principal = Depends(require_principal),
+    ):
+        if drive_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab file service is not configured.")
+        drive_service.delete_entry(principal, account_id, runtime_id, path)
         return {"request_id": request.state.request_id, "deleted": True}
 
     @app.post(

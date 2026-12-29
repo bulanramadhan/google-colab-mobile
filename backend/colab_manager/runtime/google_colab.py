@@ -126,8 +126,11 @@ class GoogleColabRuntimeProvider:
         state = item.get("state") or item.get("runtimeState") or "unknown"
         if not isinstance(state, str):
             state = "unknown"
+        parts = name.split("/")
+        if len(parts) != 2 or parts[0] != "runtimes" or not parts[1]:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime resource name is invalid.")
         return RuntimeSummary(
-            runtime_id=name,
+            runtime_id=parts[1],
             account_id=account_id,
             state=state,
             display_name=name.rsplit("/", 1)[-1],
@@ -156,14 +159,27 @@ class GoogleColabRuntimeProvider:
             page_token = next_token
         raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime inventory exceeded the page limit.")
 
-    def get_runtime(self, account_id: str, runtime_name: str) -> RuntimeSummary:
-        payload = self._request_json(account_id, "GET", runtime_name)
+    @staticmethod
+    def _runtime_resource_name(runtime_id: str) -> str:
+        if not runtime_id or not runtime_id.strip():
+            raise BackendError(ErrorCode.INVALID_ARGUMENT, "Runtime ID must not be empty.")
+        if runtime_id.startswith("runtimes/"):
+            parts = runtime_id.split("/")
+            if len(parts) == 2 and parts[1]:
+                return runtime_id
+        elif "/" not in runtime_id:
+            return f"runtimes/{runtime_id}"
+        raise BackendError(ErrorCode.INVALID_ARGUMENT, "Runtime ID is invalid.")
+
+    def get_runtime(self, account_id: str, runtime_id: str) -> RuntimeSummary:
+        payload = self._request_json(account_id, "GET", self._runtime_resource_name(runtime_id))
         return self._to_summary(account_id, payload)
 
     def get_runtime_connection(
-        self, account_id: str, runtime_name: str
+        self, account_id: str, runtime_id: str
     ) -> ColabRuntimeConnection:
         """Fetch fresh proxy credentials; callers must keep them in memory only."""
+        runtime_name = self._runtime_resource_name(runtime_id)
         payload = self._request_json(account_id, "GET", runtime_name)
         info = payload.get("connectionInfo")
         if not isinstance(info, dict):
@@ -254,4 +270,4 @@ class GoogleColabRuntimeProvider:
         )
 
     def delete_runtime(self, account_id: str, runtime_name: str) -> None:
-        self._request_json(account_id, "DELETE", runtime_name)
+        self._request_json(account_id, "DELETE", self._runtime_resource_name(runtime_name))

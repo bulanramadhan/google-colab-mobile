@@ -11,6 +11,8 @@ from typing import Protocol, Sequence
 
 from colab_manager.security.principal import Principal
 
+from colab_manager.storage.files import StorageEntry
+
 from colab_manager.core.contracts import (
     AccountSummary,
     ExecutionRequest,
@@ -52,3 +54,15 @@ class RuntimeLifecycleService(Protocol):
     ) -> RuntimeSummary: ...
 
     def delete_runtime(self, principal: Principal, account_id: str, runtime_id: str) -> None: ...
+
+
+class DriveService(Protocol):
+    def list_entries(self, principal: Principal, account_id: str, runtime_id: str, path: str = "content") -> Sequence[StorageEntry]: ...
+
+    def read_file(self, principal: Principal, account_id: str, runtime_id: str, path: str) -> bytes: ...
+
+    def write_file(self, principal: Principal, account_id: str, runtime_id: str, path: str, content: bytes) -> StorageEntry: ...
+
+    def create_directory(self, principal: Principal, account_id: str, runtime_id: str, path: str) -> None: ...
+
+    def delete_entry(self, principal: Principal, account_id: str, runtime_id: str, path: str) -> None: ...
