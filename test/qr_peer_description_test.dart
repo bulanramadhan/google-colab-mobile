@@ -7,7 +7,7 @@ void main() {
     String from = 'phone-a',
     String to = 'phone-b',
     String sdp = 'v=0\r\na=candidate:1 1 UDP 1 192.0.2.1 5000 typ srflx\r\n',
-    int created = now,
+    int created = 1800000000000,
   }) => QrPeerDescription(
         sessionId: 'session-123',
         fromPeerId: from,
@@ -96,7 +96,7 @@ void main() {
       );
       expect(
         () => QrPeerDescription.decode(
-          'gcm-p2p:${'x' * (QrPeerDescription.maxEncodedLength + 1)}',
+          'gcm-p2p:${List.filled(QrPeerDescription.maxEncodedLength + 1, 'x').join()}',
           expectedLocalPeerId: 'phone-b',
           expectedRemotePeerId: 'phone-a',
           nowMs: now,
