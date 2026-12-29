@@ -1,4 +1,4 @@
-"""Provider boundary for retrieving Colab runtime inventory."""
+"""Provider boundary for Colab runtime inventory and lifecycle operations."""
 
 from __future__ import annotations
 
@@ -8,6 +8,24 @@ from colab_manager.core.contracts import RuntimeSummary
 
 
 class RuntimeInventoryProvider(Protocol):
-    """Read-only provider adapter; implementations must scope requests to one account."""
+    """Read-only provider adapter scoped to exactly one Google account."""
 
     def list_runtimes(self, account_id: str) -> Sequence[RuntimeSummary]: ...
+
+
+class RuntimeLifecycleProvider(RuntimeInventoryProvider, Protocol):
+    """Colab runtime operations; create requests require stable idempotency IDs."""
+
+    def get_runtime(self, account_id: str, runtime_name: str) -> RuntimeSummary: ...
+
+    def create_runtime(
+        self,
+        account_id: str,
+        runtime_spec: dict,
+        *,
+        request_id: str,
+        timeout_seconds: float = 360.0,
+        poll_interval_seconds: float = 2.0,
+    ) -> RuntimeSummary: ...
+
+    def delete_runtime(self, account_id: str, runtime_name: str) -> None: ...

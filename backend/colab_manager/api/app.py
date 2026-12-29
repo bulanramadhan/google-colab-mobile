@@ -23,11 +23,12 @@ from colab_manager.api.v1.contracts import (
     ExecutionResponse,
     ProjectResponse,
     RuntimeResponse,
+    RuntimeCreateRequest,
 )
 from colab_manager.core.config import BackendSettings
 from colab_manager.core.lifecycle import BackendLifecycle
 from colab_manager.core.errors import BackendError, ErrorCode
-from colab_manager.services.protocols import AccountService, ExecutionService, ProjectService, RuntimeService
+from colab_manager.services.protocols import AccountService, ExecutionService, ProjectService, RuntimeService, RuntimeLifecycleService
 from colab_manager.observability.events import EventJournal
 from colab_manager.security.principal import Principal, TokenVerifier
 from colab_manager.security.tickets import ConnectionTicketStore
@@ -141,6 +142,7 @@ def create_app(
     project_service: ProjectService | None = None,
     execution_service: ExecutionService | None = None,
     runtime_service: RuntimeService | None = None,
+    runtime_lifecycle_service: RuntimeLifecycleService | None = None,
     max_request_bytes: int = 1024 * 1024,
 ) -> FastAPI:
     """Create the local API app; network serving remains the host's responsibility."""
@@ -406,6 +408,41 @@ def create_app(
             request_id=request.state.request_id,
             data=RuntimeResponse.from_domain(runtime),
         )
+
+    @app.post(
+        "/api/v1/runtimes",
+        status_code=201,
+        response_model=ApiResponse[RuntimeResponse],
+    )
+    def create_runtime(
+        payload: RuntimeCreateRequest,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if runtime_lifecycle_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Runtime lifecycle service is not configured.")
+        runtime = runtime_lifecycle_service.create_runtime(
+            principal,
+            payload.account_id,
+            payload.runtime_spec,
+            payload.request_id,
+        )
+        return ApiResponse[RuntimeResponse](
+            request_id=request.state.request_id,
+            data=RuntimeResponse.from_domain(runtime),
+        )
+
+    @app.delete("/api/v1/runtimes/{runtime_id}")
+    def delete_runtime(
+        runtime_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        principal: Principal = Depends(require_principal),
+    ):
+        if runtime_lifecycle_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Runtime lifecycle service is not configured.")
+        runtime_lifecycle_service.delete_runtime(principal, account_id, runtime_id)
+        return {"request_id": request.state.request_id, "deleted": True}
 
     @app.post(
         "/api/v1/executions",

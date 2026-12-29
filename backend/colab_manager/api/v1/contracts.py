@@ -110,6 +110,12 @@ class RuntimeResponse(ResponseModel):
         )
 
 
+class RuntimeCreateRequest(RequestModel):
+    account_id: str = Field(min_length=1, max_length=128)
+    runtime_spec: dict[str, object] = Field(min_length=1)
+    request_id: str = Field(min_length=1, max_length=128)
+
+
 class ExecutionCreateRequest(RequestModel):
     account_id: str = Field(min_length=1, max_length=128)
     project_id: str = Field(min_length=1, max_length=128)

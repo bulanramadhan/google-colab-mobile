@@ -47,6 +47,19 @@ class FakeRuntimeProvider:
         return (RuntimeSummary("runtime-2", account_id, "busy", "Secondary"),)
 
 
+class FakeRuntimeLifecycleService:
+    def __init__(self):
+        self.created = []
+        self.deleted = []
+
+    def create_runtime(self, principal, account_id, runtime_spec, request_id):
+        self.created.append((principal.actor_id, account_id, runtime_spec, request_id))
+        return RuntimeSummary("runtime-created", account_id, "ACTIVE", "runtime-created")
+
+    def delete_runtime(self, principal, account_id, runtime_id):
+        self.deleted.append((principal.actor_id, account_id, runtime_id))
+
+
 class ApiDomainRouteTests(unittest.TestCase):
     def setUp(self) -> None:
         self.database = SqliteDatabase(":memory:")
@@ -67,6 +80,8 @@ class ApiDomainRouteTests(unittest.TestCase):
                 "executions:read",
                 "executions:cancel",
                 "runtimes:read",
+                "runtimes:create",
+                "runtimes:delete",
             }
         )
         self.principal_one = Principal("user-1", frozenset({"account-1"}), scopes)
@@ -77,6 +92,7 @@ class ApiDomainRouteTests(unittest.TestCase):
         settings = BackendSettings.from_mapping(
             {"GCM_API_ENABLED": "true", "GCM_API_HOST": "127.0.0.1"}
         )
+        self.runtime_lifecycle = FakeRuntimeLifecycleService()
         self.app = create_app(
             settings,
             token_verifier=self.verifier,
@@ -84,6 +100,7 @@ class ApiDomainRouteTests(unittest.TestCase):
             project_service=LocalProjectService(self.projects),
             execution_service=LocalExecutionService(self.executions, self.projects),
             runtime_service=LocalRuntimeService(RuntimeRepository(self.database), FakeRuntimeProvider()),
+            runtime_lifecycle_service=self.runtime_lifecycle,
         )
         self.client = TestClient(self.app)
 
@@ -164,6 +181,46 @@ class ApiDomainRouteTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["data"]["state"], "idle")
+
+    def test_runtime_creation_requires_auth_and_uses_stable_request_id(self) -> None:
+        response = self.client.post(
+            "/api/v1/runtimes",
+            json={
+                "account_id": "account-1",
+                "runtime_spec": {"variant": "CPU"},
+                "request_id": "runtime-create-intent-1",
+            },
+            headers=self.auth(),
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["data"]["runtime_id"], "runtime-created")
+        self.assertEqual(
+            self.runtime_lifecycle.created,
+            [("user-1", "account-1", {"variant": "CPU"}, "runtime-create-intent-1")],
+        )
+
+    def test_runtime_creation_rejects_cross_account(self) -> None:
+        response = self.client.post(
+            "/api/v1/runtimes",
+            json={
+                "account_id": "account-2",
+                "runtime_spec": {"variant": "CPU"},
+                "request_id": "runtime-create-intent-1",
+            },
+            headers=self.auth(),
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.runtime_lifecycle.created, [])
+
+    def test_runtime_delete_is_authenticated_and_account_scoped(self) -> None:
+        response = self.client.delete(
+            "/api/v1/runtimes/runtime-1",
+            params={"account_id": "account-1"},
+            headers=self.auth(),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["deleted"])
+        self.assertEqual(self.runtime_lifecycle.deleted, [("user-1", "account-1", "runtime-1")])
 
     def test_execution_submission_is_idempotent(self) -> None:
         first = self.client.post(
