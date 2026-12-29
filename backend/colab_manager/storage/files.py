@@ -151,7 +151,7 @@ class LocalFileStorage:
         pure_path = PurePosixPath(relative_path)
         if pure_path.is_absolute() or not pure_path.parts:
             raise BackendError(ErrorCode.INVALID_ARGUMENT, "Storage path must be relative.")
-        if any(part in {"", ".", ".."} for part in pure_path.parts):
+        if any(part in {"", ".", ".."} or ":" in part for part in pure_path.parts):
             raise BackendError(ErrorCode.INVALID_ARGUMENT, "Storage path traversal is not allowed.")
         target = self.root.joinpath(*pure_path.parts)
         current = self.root
@@ -166,12 +166,11 @@ class LocalFileStorage:
             raise BackendError(ErrorCode.PERMISSION_DENIED, "Storage path escapes its configured root.")
         return target
 
-    @staticmethod
-    def _entry(path: Path) -> StorageEntry:
+    def _entry(self, path: Path) -> StorageEntry:
         stat = path.stat()
         kind = StorageKind.DIRECTORY if path.is_dir() else StorageKind.FILE
         return StorageEntry(
-            path=path.name if path.parent == path else str(path),
+            path=path.relative_to(self.root).as_posix(),
             name=path.name,
             kind=kind,
             size_bytes=0 if kind is StorageKind.DIRECTORY else stat.st_size,
