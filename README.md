@@ -93,7 +93,7 @@ The Web client ID is a public identifier and must refer to the existing `Colab M
 
 ## Build and Colab workflow note
 
-Legacy Termux Colab Manager wrapper entrypoints are retired historical artifacts, not supported operator workflows. `main.py` currently delegates to the retired `scripts/colab_manager.py`; do not run it. Do not use `colab-manager.sh`, `colab_manager.sh`, `colab exec`, or wrapper-based execution. Do not use `colab-manager.sh`, `colab_manager.sh`, `colab exec`, or wrapper-based execution for new project work. Use the native Google Colab notebook/runtime workflow for authorized work. No replacement command is declared verified in this README. This section is a retirement notice, not a claim that an alternative build workflow has been verified.
+Legacy Termux Colab Manager wrapper entrypoints are retired historical artifacts, not supported operator workflows. `main.py` currently delegates to the retired `scripts/colab_manager.py`; do not run it. Do not use `colab-manager.sh`, `colab_manager.sh`, `colab exec`, or wrapper-based execution for new project work. Use the native Google Colab notebook/runtime workflow for authorized work. No replacement command is declared verified in this README. This section is a retirement notice, not a claim that an alternative build workflow has been verified.
 
 ## Build locally
 
