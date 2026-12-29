@@ -30,7 +30,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - **CORE-03** Versioned SQLite schema, repositories, transaction handling, and account/project integrity constraints merged to `develop`; 9 storage tests pass. Platform compatibility remains open.
 - **CORE-04** Shared StorageProvider contract and bounded root-confined local adapter merged to `develop`; 6 file tests pass; combined 29-test suite, editable install, and compileall pass. Google Drive and platform-native providers remain open.
 - **SEC-03** Service-level scopes/account ownership and idempotent execution request fingerprints implemented; role/approval/MCP policy work remains open.
-- **SEC-07** NAT/CGNAT is a hard connectivity requirement: direct paths are preferred, but ICE and authenticated TURN-over-TLS on port 443 are mandatory fallbacks; no self-hosted VPS dependency. Coordinator tests pass; real relay provider/transport not yet implemented.
+- **SEC-07** Cloudflare TURN provider adapter now requests short-lived ICE credentials and validates TLS/443 fallback; 10 provider tests and combined 112-test suite pass. Secure key storage, concrete WebRTC transport, and live CGNAT tests remain open.
 
 - **SEC-01** Threat model and 18-case security test plan owner-reviewed. Android local execution and Colab runtime/Drive exposure accepted as explicit risks; NAT/CGNAT traversal is a mandatory connectivity requirement. Implementation and executable verification remain open.
 - **SEC-02** Cross-platform authentication architecture and 15 negative-test scenarios documented; OAuth implementation and live verification remain open.
@@ -56,8 +56,8 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 
 ### Current execution pointer
 - **Current phase:** Phase 3 — API and platform runtime integration.
-- **Next item:** Select/implement an approved managed TURN relay provider and concrete WebRTC transport adapter.
-- **Active work:** `feature/peer-connectivity-fallback` (direct → ICE → TURN/TLS-443 fallback policy).
+- **Next item:** Implement concrete WebRTC transport and secure TURN-key storage integration, then run carrier CGNAT tests.
+- **Active work:** `feature/cloudflare-turn-provider` (managed Cloudflare TURN credential provider with ephemeral TLS-443 ICE credentials).
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
 
