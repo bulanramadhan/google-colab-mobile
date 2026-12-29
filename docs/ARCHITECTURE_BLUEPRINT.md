@@ -265,7 +265,7 @@ Review date: 2026-12-29.
 
 ## 17. Phase 0 audit status
 
-The initial document-level audit is recorded in [PLAN_AUDIT_REPORT.md](PLAN_AUDIT_REPORT.md), with remediation decisions in [PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). The architecture is **not audit-cleared**. PLAN-01..PLAN-05 describe authored planning artifacts, not permission to begin implementation. All feature implementation and the security-work phase remain held until every PLAN-AUD finding is closed and a second-pass review passes.
+The initial document-level audit and final plan-level PASS are recorded in [PLAN_AUDIT_REPORT.md](PLAN_AUDIT_REPORT.md), with decisions in [PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). PLAN-01..PLAN-05 are complete. The architecture is audit-cleared at the plan level; implementation has not started and remains subject to the per-feature Definition of Done and live configuration/runtime verification.
 
 The review specifically requires:
 - explicit in-process versus loopback HTTP communication criteria on Android;
