@@ -246,3 +246,19 @@ The criteria below are approved design gates. They remain unchecked until code a
 - No silent plaintext credential fallback on any platform.
 
 Review date: 2026-12-29.
+
+
+## 15. Phase 0 audit status
+
+The initial document-level audit is recorded in [PLAN_AUDIT_REPORT.md](PLAN_AUDIT_REPORT.md). The architecture is **not audit-cleared**. PLAN-01..PLAN-05 describe authored planning artifacts, not permission to begin implementation. All feature implementation and the security-work phase remain held until every PLAN-AUD finding is closed and a second-pass review passes.
+
+The review specifically requires:
+- explicit in-process versus loopback HTTP communication criteria on Android;
+- a complete Web browser session/authentication flow;
+- supported no-VPS network topologies and reachability limits;
+- an independent peer recovery sequence for stopped Colab runtimes;
+- event/checkpoint confidentiality, integrity, retention, and deletion policy;
+- trust-boundary diagrams and a capability/authority matrix;
+- preservation and validation of existing Google Cloud OAuth clients and signing SHA-1.
+
+No Google Cloud credential or OAuth client recreation is part of this plan.
