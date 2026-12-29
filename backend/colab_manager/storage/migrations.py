@@ -34,7 +34,8 @@ MIGRATIONS = (
                 account_id TEXT,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (account_id) REFERENCES accounts(account_id) ON DELETE RESTRICT
+                FOREIGN KEY (account_id) REFERENCES accounts(account_id) ON DELETE RESTRICT,
+                UNIQUE (project_id, account_id)
             )
             """,
             """
@@ -47,7 +48,7 @@ MIGRATIONS = (
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
                 FOREIGN KEY (account_id) REFERENCES accounts(account_id) ON DELETE RESTRICT,
-                FOREIGN KEY (project_id) REFERENCES projects(project_id) ON DELETE RESTRICT
+                FOREIGN KEY (project_id, account_id) REFERENCES projects(project_id, account_id) ON DELETE RESTRICT
             )
             """,
             "CREATE INDEX idx_projects_account_id ON projects(account_id)",
