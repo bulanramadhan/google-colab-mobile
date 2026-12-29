@@ -48,6 +48,8 @@ class ApiHostTests(unittest.TestCase):
                 headers={"Origin": "https://untrusted.example"},
             )
         self.assertEqual(response.status_code, 403)
+        self.assertTrue(response.headers["x-request-id"])
+        self.assertEqual(response.headers["x-content-type-options"], "nosniff")
 
     def test_explicit_origin_receives_cors_header(self) -> None:
         origin = "https://app.example.test"
@@ -66,6 +68,7 @@ class ApiHostTests(unittest.TestCase):
                 headers={"Content-Type": "application/octet-stream"},
             )
         self.assertEqual(response.status_code, 413)
+        self.assertTrue(response.headers["x-request-id"])
 
     def test_api_must_be_enabled_and_remote_host_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
