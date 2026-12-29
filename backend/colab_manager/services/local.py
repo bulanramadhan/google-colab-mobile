@@ -91,7 +91,7 @@ class LocalExecutionService:
     def submit(self, principal: Principal, request: ExecutionRequest) -> ExecutionSummary:
         self._policy.require_scope(principal, "executions:create")
         self._policy.require_account_access(principal, request.account_id)
-        if not request.idempotency_key or len(request.idempotency_key) > 128:
+        if not request.idempotency_key or not request.idempotency_key.strip() or len(request.idempotency_key) > 128 or not request.source_uri.strip():
             raise BackendError(
                 ErrorCode.INVALID_ARGUMENT,
                 "A valid idempotency key is required for execution submission.",
