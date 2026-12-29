@@ -1,6 +1,6 @@
 # Feature Roadmap
 
-Status: **Phase 0 planning complete — feature implementation has not started from this roadmap**
+Status: **Phase 0 audit in progress — implementation gate closed; no feature work authorized**
 Branch: `mcp-server-colab`
 Last reviewed: 2026-12-29
 
@@ -15,6 +15,8 @@ This roadmap is the source of truth for feature progress. Work item IDs must rem
 - **Done:** implementation and its required tests/review are complete. Documentation-only completion does not imply code completion.
 
 ## Phase 0 — Architecture and project governance
+
+Planning artifacts PLAN-01..PLAN-05 have been authored, but the phase is **not audit-cleared**. See [PLAN Audit Report](PLAN_AUDIT_REPORT.md). Do not begin SHA/security work or feature implementation until PLAN-AUD-01..PLAN-AUD-10 are closed and a second-pass review records PASS.
 
 - [x] **PLAN-01** Define the no-VPS, multi-platform architecture baseline.
 - [x] **PLAN-02** Define shared Python core, platform adapters, API, CLI, and MCP boundaries.
@@ -176,3 +178,24 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 | 2026-12-29 | PLAN-01..PLAN-03 | Architecture blueprint, feature roadmap, SHA audit register, and five-column README Kanban published; planning only, no new feature code | `654cf29`, `4fd38b0`, `e0bb1f8`, `c4a07f9` |
 | 2026-12-29 | PLAN-04 | Approved implementation-level feasibility review, platform constraints, sequencing, and design acceptance gates; no implementation claim | `cd230ba2bd28805b4500d4d9ff9cf8c1e3a29eb1` |
 | 2026-12-29 | PLAN-05 | Added batch status checklist; synchronized README Kanban and current execution pointer | `dcf1fe67fc019d9360ee074e14b6ac396e144d1c`, `07ab3e63b62a1aad512120808e846417e2e604fd` |
+
+
+## Phase 0 audit gate
+
+- [ ] Close PLAN-AUD-01 — Android in-process versus loopback API decision.
+- [ ] Close PLAN-AUD-02 — Web authentication/session and browser security flow.
+- [ ] Close PLAN-AUD-03 — Supported no-VPS peer network topologies and limitations.
+- [ ] Close PLAN-AUD-04 — Independent peer recovery sequence and credential authority.
+- [ ] Close PLAN-AUD-05 — Observability/checkpoint data lifecycle and integrity policy.
+- [ ] Close PLAN-AUD-06 — Trust-boundary and credential/data-flow diagrams.
+- [ ] Close PLAN-AUD-07 — Remove or clearly deprecate stale wrapper workflow documentation.
+- [ ] Close PLAN-AUD-08 — Freeze existing Google Cloud OAuth clients and signing SHA-1 as compatibility constraints.
+- [ ] Close PLAN-AUD-09 — Decide repository branch/commit integrity policy.
+- [ ] Close PLAN-AUD-10 — Define actor/resource/operation capability and approval matrix.
+- [ ] Perform independent second-pass review; record PASS/FAIL and evidence.
+
+No feature implementation is authorized while any gate item remains unchecked.
+
+| Date | Work item(s) | Change / evidence | Commit |
+|---|---|---|---|
+| 2026-12-29 | PLAN-AUD-01..PLAN-AUD-10 | Initial document audit; 6 High and 4 Medium findings recorded in PLAN_AUDIT_REPORT.md. No feature code changed; gate closed pending remediation. | See audit-report commit |
