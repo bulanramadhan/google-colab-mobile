@@ -19,10 +19,11 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **AUDIT-HARDENING** Retired legacy Colab wrappers, enforced existing Android signing identity for debug/release APKs, and pinned/verified build-toolchain archives; no application features added.
 
 ### In Progress
-- None. Phase 0 plan audit is closed; no feature implementation has started.
+- **SEC-01** Threat model and 18 abuse cases drafted in PR #6; owner risk review and executable verification remain open.
+- **SEC-02** Cross-platform authentication architecture and 15 negative-test scenarios documented; implementation and live OAuth verification remain open.
 
 ### Ready
-- **Phase 1 / SEC-01–SEC-12** Security foundation implementation is eligible to start after the owner's next instruction; not started in this audit batch.
+- **SEC-03–SEC-12** Authorization, secure storage, MCP credentials, transport, redaction, sandbox policy, audit trail, supply-chain controls, and executable security tests.
 
 ### Backlog
 - [ ] **CORE-01–CORE-07** Shared Python backend core and service interfaces.
@@ -41,9 +42,9 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [ ] **WD-08 / MCP-08** The Google-managed Colab MCP endpoint remains available when a Colab runtime stops and can list/create/reuse runtimes. The app-specific adapter/watchdog still needs an authorized active peer; if all peers and AI clients are offline, no wakeup is possible. No VPS or hidden relay is planned; arbitrary NAT/P2P reachability is not assumed.
 
 ### Current execution pointer
-- **Current phase:** Phase 0 baseline reconciliation — aligning historical audit/roadmap metadata with the canonical `develop` integration baseline.
-- **Next item:** Complete and merge this documentation-only baseline reconciliation; then begin Phase 1 / SEC-01 on a fresh feature branch from the latest `develop`.
-- **Active work:** `docs/develop-baseline-audit` (documentation only; no feature implementation).
+- **Current phase:** Phase 1 — Security foundation.
+- **Next item:** SEC-03 authorization architecture, after SEC-01 owner risk review and SEC-02 architecture review; implementation gates remain mandatory.
+- **Active work:** `docs/sec-02-authentication-architecture` (architecture documentation only).
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
 
