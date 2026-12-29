@@ -142,7 +142,7 @@ def main() -> int:
     ):
         info(
             "[ERROR] Script ini adalah bootstrap toolchain untuk runtime Google Colab, bukan Termux. "
-            "Dari Termux, jalankan scripts/build_android.py melalui scripts/colab_manager.py."
+            "Wrapper Termux/Colab CLI sudah dipensiunkan. Jalankan bootstrap langsung dari notebook/runtime Google Colab."
         )
         return 2
     if not Path("/content").is_dir() and not os.environ.get("COLAB_RELEASE_TAG"):
