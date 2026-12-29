@@ -135,6 +135,30 @@ class CloudflareTurnProviderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             CloudflareTurnRelayProvider(FakeKeyProvider(self.key), self.http, ttl_seconds=172801)
 
+    def test_oversized_provider_response_is_rejected(self) -> None:
+        provider = CloudflareTurnRelayProvider(
+            FakeKeyProvider(self.key), FakeHttpClient(HttpResponse(201, b"x" * 65537))
+        )
+        with self.assertRaises(BackendError):
+            provider.get_configuration("peer-1")
+
+    def test_credential_bearing_ice_url_is_rejected(self) -> None:
+        payload = {
+            "iceServers": [
+                {
+                    "urls": ["turns:user:password@relay.example.test:443?transport=tcp"],
+                    "username": "user",
+                    "credential": "password",
+                }
+            ]
+        }
+        provider = CloudflareTurnRelayProvider(
+            FakeKeyProvider(self.key),
+            FakeHttpClient(HttpResponse(201, json.dumps(payload).encode("utf-8"))),
+        )
+        with self.assertRaises(BackendError):
+            provider.get_configuration("peer-1")
+
     def test_stun_server_without_credentials_is_preserved(self) -> None:
         configuration = self.provider.get_configuration("peer-1")
         stun = configuration.ice_servers[0]
