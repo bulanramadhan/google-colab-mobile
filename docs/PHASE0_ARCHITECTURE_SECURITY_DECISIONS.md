@@ -2,7 +2,7 @@
 
 Status: **Remediation draft — pending independent review**
 Date: 2026-12-29
-Scope: PLAN-AUD-01 through PLAN-AUD-28
+Scope: PLAN-AUD-01 through PLAN-AUD-29
 Rule: This document records design constraints only. It does not implement or authorize application features.
 
 ## 1. Android service boundary (PLAN-AUD-01)
@@ -437,6 +437,22 @@ Before any build is authorized:
 - Keep package manager signature verification enabled and review the trust root/metadata used by Android SDK Manager.
 
 Acceptance: tampered Flutter/Android/Gradle archives and wrapper JARs are rejected before execution; a clean build records the complete verified toolchain manifest.
+
+
+## 31. Colab MCP endpoint publication and reconnect contract (PLAN-AUD-29)
+
+A server bound to localhost inside a Colab VM is not automatically reachable by an external MCP client. The endpoint mechanism, identity/authentication flow, URL lifetime, and restart behavior must be proven before the Colab MCP deployment is considered feasible.
+
+Required design constraints:
+- Evaluate only documented Google Colab/Jupyter port-proxy or other explicitly approved endpoint mechanisms. Do not introduce ngrok, Cloudflare Tunnel, third-party relays, rented VPS, or unauthenticated public port exposure as an implicit fallback.
+- Bind the MCP server to loopback inside the runtime. The external endpoint must provide HTTPS and the MCP HTTP authorization flow for the selected protocol version, with exact resource/audience validation and Origin checks.
+- Determine whether the chosen Colab proxy requires a Google-authenticated browser session and whether the target MCP client can complete that flow. Never copy Google cookies, Colab session cookies, or Google account credentials into MCP client configuration.
+- If an MCP client cannot authenticate to the documented Colab endpoint without sharing Google credentials or weakening access control, the external MCP connection is unsupported; do not expose an unauthenticated port to make it work.
+- Treat the endpoint URL as ephemeral and runtime-scoped. Persist only safe endpoint metadata, not bearer tokens or proxy secrets. On runtime replacement, invalidate the old endpoint and establish a new authenticated connection.
+- An independent paired Android/Desktop/CLI peer may detect failure and bootstrap a replacement runtime, but it cannot guarantee that the external AI client will discover/reconnect to a new URL automatically. Define the user-visible reconnection mechanism and require user action if no supported discovery channel exists.
+- If Colab and every authorized peer are offline, no recovery or AI wakeup is possible. State this as a hard availability limit, not an implementation bug.
+
+Acceptance: prove from a clean external MCP client that it can discover, authenticate to, and call a read-only tool through the supported endpoint; prove unauthorized clients are rejected; restart the runtime and verify old URL/token rejection and the documented reconnect path. If this cannot be demonstrated, keep Colab-hosted MCP marked experimental/unavailable for external clients.
 
 ## Normative references used for this design review
 
