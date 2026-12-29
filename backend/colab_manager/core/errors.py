@@ -16,6 +16,8 @@ class ErrorCode(str, Enum):
     PERMISSION_DENIED = "permission_denied"
     UNAVAILABLE = "unavailable"
     DEADLINE_EXCEEDED = "deadline_exceeded"
+    RESOURCE_EXHAUSTED = "resource_exhausted"
+    FAILED_PRECONDITION = "failed_precondition"
     INTERNAL = "internal"
 
 

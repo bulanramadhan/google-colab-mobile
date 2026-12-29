@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import tempfile
 import ipaddress
 import uuid
 from contextlib import asynccontextmanager
+from urllib.parse import quote
 from typing import Callable, Iterable
+
+from starlette.concurrency import run_in_threadpool
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse, Response
 from fastapi.exceptions import RequestValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -21,13 +26,29 @@ from colab_manager.api.v1.contracts import (
     ApiResponse,
     ExecutionCreateRequest,
     ExecutionResponse,
+    ExecutionReconciliationRequest,
     ProjectResponse,
+    RuntimeResponse,
+    RuntimeSpecResponse,
+    RuntimeCreateRequest,
+    StorageEntryResponse,
+    DirectoryCreateRequest,
+    AccountLinkRequest,
+    SpanIngestRequest,
+    SpanTelemetryResponse,
+    MetricIngestRequest,
+    MetricTelemetryResponse,
+    CheckpointIngestRequest,
+    CheckpointTelemetryResponse,
 )
 from colab_manager.core.config import BackendSettings
 from colab_manager.core.lifecycle import BackendLifecycle
+from colab_manager.core.contracts import ExecutionState
 from colab_manager.core.errors import BackendError, ErrorCode
-from colab_manager.services.protocols import AccountService, ExecutionService, ProjectService
+from colab_manager.services.protocols import AccountService, ExecutionService, ProjectService, RuntimeService, RuntimeLifecycleService, DriveService, AccountLinkService
 from colab_manager.observability.events import EventJournal
+from colab_manager.observability.telemetry import SpanInput, MetricInput, CheckpointInput
+from colab_manager.services.observability import ObservabilityService
 from colab_manager.security.principal import Principal, TokenVerifier
 from colab_manager.security.tickets import ConnectionTicketStore
 
@@ -139,6 +160,11 @@ def create_app(
     account_service: AccountService | None = None,
     project_service: ProjectService | None = None,
     execution_service: ExecutionService | None = None,
+    runtime_service: RuntimeService | None = None,
+    runtime_lifecycle_service: RuntimeLifecycleService | None = None,
+    drive_service: DriveService | None = None,
+    account_link_service: AccountLinkService | None = None,
+    observability_service: ObservabilityService | None = None,
     max_request_bytes: int = 1024 * 1024,
 ) -> FastAPI:
     """Create the local API app; network serving remains the host's responsibility."""
@@ -218,6 +244,8 @@ def create_app(
             ErrorCode.PERMISSION_DENIED: 403,
             ErrorCode.UNAVAILABLE: 503,
             ErrorCode.DEADLINE_EXCEEDED: 504,
+            ErrorCode.RESOURCE_EXHAUSTED: 429,
+            ErrorCode.FAILED_PRECONDITION: 409,
             ErrorCode.INTERNAL: 500,
         }
         request_id = getattr(request.state, "request_id", str(uuid.uuid4()))
@@ -311,6 +339,39 @@ def create_app(
                     message = await asyncio.wait_for(websocket.receive_text(), timeout=0.5)
                     if message == "ping":
                         await websocket.send_json({"type": "pong", "cursor": cursor})
+                    else:
+                        try:
+                            command = json.loads(message)
+                        except (TypeError, json.JSONDecodeError):
+                            await websocket.send_json({"type": "error", "code": "invalid_message"})
+                            continue
+                        if not isinstance(command, dict) or command.get("type") != "stdin":
+                            await websocket.send_json({"type": "error", "code": "unsupported_message"})
+                            continue
+                        if "executions:stdin" not in principal.scopes:
+                            await websocket.send_json({"type": "stdin_error", "code": "permission_denied"})
+                            continue
+                        execution_id = command.get("execution_id")
+                        value = command.get("value")
+                        if not isinstance(execution_id, str) or not isinstance(value, str):
+                            await websocket.send_json({"type": "stdin_error", "code": "invalid_argument"})
+                            continue
+                        if execution_service is None:
+                            await websocket.send_json({"type": "stdin_error", "code": "unavailable"})
+                            continue
+                        try:
+                            execution_service.provide_input(principal, execution_id, value)
+                        except BackendError as exc:
+                            await websocket.send_json({
+                                "type": "stdin_error",
+                                "execution_id": execution_id,
+                                "code": exc.code.value,
+                            })
+                        else:
+                            await websocket.send_json({
+                                "type": "stdin_ack",
+                                "execution_id": execution_id,
+                            })
                     idle_cycles = 0
                 except asyncio.TimeoutError:
                     idle_cycles += 1
@@ -376,6 +437,357 @@ def create_app(
             data=ProjectResponse.from_domain(project),
         )
 
+    @app.get("/api/v1/runtimes", response_model=ApiResponse[list[RuntimeResponse]])
+    def list_runtimes(
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        principal: Principal = Depends(require_principal),
+    ):
+        if runtime_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Runtime service is not configured.")
+        runtimes = runtime_service.list_runtimes(principal, account_id)
+        return ApiResponse[list[RuntimeResponse]](
+            request_id=request.state.request_id,
+            data=[RuntimeResponse.from_domain(runtime) for runtime in runtimes],
+        )
+
+    @app.post("/api/v1/observability/spans", response_model=ApiResponse[SpanTelemetryResponse])
+    def ingest_span(
+        payload: SpanIngestRequest,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if observability_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Observability service is not configured.")
+        record = observability_service.record_span(principal, SpanInput(
+            account_id=payload.account_id, trace_id=payload.trace_id, span_id=payload.span_id,
+            parent_span_id=payload.parent_span_id, source_id=payload.source_id, name=payload.name,
+            status=payload.status, started_at=payload.started_at, ended_at=payload.ended_at,
+            attributes=payload.attributes,
+        ))
+        return ApiResponse[SpanTelemetryResponse](
+            request_id=request.state.request_id, data=SpanTelemetryResponse.from_domain(record)
+        )
+
+    @app.post("/api/v1/observability/metrics", response_model=ApiResponse[MetricTelemetryResponse])
+    def ingest_metric(
+        payload: MetricIngestRequest,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if observability_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Observability service is not configured.")
+        record = observability_service.record_metric(principal, MetricInput(
+            account_id=payload.account_id, source_id=payload.source_id, name=payload.name,
+            metric_type=payload.metric_type, value=payload.value, unit=payload.unit,
+            observed_at=payload.observed_at, dimensions=payload.dimensions,
+        ))
+        return ApiResponse[MetricTelemetryResponse](
+            request_id=request.state.request_id, data=MetricTelemetryResponse.from_domain(record)
+        )
+
+    @app.post("/api/v1/observability/checkpoints", response_model=ApiResponse[CheckpointTelemetryResponse])
+    def ingest_checkpoint(
+        payload: CheckpointIngestRequest,
+        request: Request,
+        execution_id: str = Query(..., min_length=1, max_length=128),
+        principal: Principal = Depends(require_principal),
+    ):
+        if observability_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Observability service is not configured.")
+        record = observability_service.record_checkpoint(principal, CheckpointInput(
+            execution_id=execution_id, account_id=payload.account_id, source_id=payload.source_id,
+            name=payload.name, state=payload.state, progress=payload.progress, payload=payload.payload,
+        ))
+        return ApiResponse[CheckpointTelemetryResponse](
+            request_id=request.state.request_id, data=CheckpointTelemetryResponse.from_domain(record)
+        )
+
+    @app.get("/api/v1/observability/spans", response_model=ApiResponse[list[SpanTelemetryResponse]])
+    def list_spans(
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        trace_id: str = Query(..., min_length=1, max_length=128),
+        limit: int = Query(default=100, ge=1, le=500),
+        principal: Principal = Depends(require_principal),
+    ):
+        if observability_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Observability service is not configured.")
+        records = observability_service.list_spans(principal, account_id, trace_id, limit=limit)
+        return ApiResponse[list[SpanTelemetryResponse]](
+            request_id=request.state.request_id,
+            data=[SpanTelemetryResponse.from_domain(item) for item in records],
+        )
+
+    @app.get("/api/v1/observability/metrics", response_model=ApiResponse[list[MetricTelemetryResponse]])
+    def list_metrics(
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        name: str | None = Query(default=None, max_length=128),
+        limit: int = Query(default=500, ge=1, le=1000),
+        principal: Principal = Depends(require_principal),
+    ):
+        if observability_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Observability service is not configured.")
+        records = observability_service.list_metrics(principal, account_id, name=name, limit=limit)
+        return ApiResponse[list[MetricTelemetryResponse]](
+            request_id=request.state.request_id,
+            data=[MetricTelemetryResponse.from_domain(item) for item in records],
+        )
+
+    @app.get("/api/v1/observability/executions/{execution_id}/checkpoints", response_model=ApiResponse[list[CheckpointTelemetryResponse]])
+    def list_checkpoints(
+        execution_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        limit: int = Query(default=100, ge=1, le=500),
+        principal: Principal = Depends(require_principal),
+    ):
+        if observability_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Observability service is not configured.")
+        records = observability_service.list_checkpoints(principal, account_id, execution_id, limit=limit)
+        return ApiResponse[list[CheckpointTelemetryResponse]](
+            request_id=request.state.request_id,
+            data=[CheckpointTelemetryResponse.from_domain(item) for item in records],
+        )
+
+    @app.get("/api/v1/runtime-specs", response_model=ApiResponse[list[RuntimeSpecResponse]])
+    def list_runtime_specs(
+        request: Request,
+        account_id: str = Query(min_length=1, max_length=128),
+        principal: Principal = Depends(require_principal),
+    ):
+        if runtime_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Runtime service is not configured.")
+        specs = runtime_service.list_runtime_specs(principal, account_id)
+        return ApiResponse[list[RuntimeSpecResponse]](
+            request_id=request.state.request_id,
+            data=[RuntimeSpecResponse.from_domain(spec) for spec in specs],
+        )
+
+    @app.get("/api/v1/runtimes/{runtime_id}", response_model=ApiResponse[RuntimeResponse])
+    def get_runtime(
+        runtime_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        principal: Principal = Depends(require_principal),
+    ):
+        if runtime_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Runtime service is not configured.")
+        runtime = runtime_service.get_runtime(principal, account_id, runtime_id)
+        return ApiResponse[RuntimeResponse](
+            request_id=request.state.request_id,
+            data=RuntimeResponse.from_domain(runtime),
+        )
+
+    @app.post(
+        "/api/v1/runtimes",
+        status_code=201,
+        response_model=ApiResponse[RuntimeResponse],
+    )
+    def create_runtime(
+        payload: RuntimeCreateRequest,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if runtime_lifecycle_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Runtime lifecycle service is not configured.")
+        runtime = runtime_lifecycle_service.create_runtime(
+            principal,
+            payload.account_id,
+            payload.runtime_spec.model_dump(),
+            str(payload.request_id),
+        )
+        return ApiResponse[RuntimeResponse](
+            request_id=request.state.request_id,
+            data=RuntimeResponse.from_domain(runtime),
+        )
+
+    @app.delete("/api/v1/runtimes/{runtime_id}")
+    def delete_runtime(
+        runtime_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        principal: Principal = Depends(require_principal),
+    ):
+        if runtime_lifecycle_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Runtime lifecycle service is not configured.")
+        runtime_lifecycle_service.delete_runtime(principal, account_id, runtime_id)
+        return {"request_id": request.state.request_id, "deleted": True}
+
+    @app.post("/api/v1/accounts/link", response_model=ApiResponse[AccountResponse])
+    def link_account(
+        payload: AccountLinkRequest,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if account_link_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Account linking service is not configured.")
+        account = account_link_service.link_account(principal, payload.identity_token)
+        return ApiResponse[AccountResponse](
+            request_id=request.state.request_id,
+            data=AccountResponse.from_domain(account),
+        )
+
+    @app.delete("/api/v1/accounts/{account_id}")
+    def unlink_account(
+        account_id: str,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if account_link_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Account linking service is not configured.")
+        account_link_service.unlink_account(principal, account_id)
+        return {"request_id": request.state.request_id, "unlinked": True}
+
+    @app.get("/api/v1/runtimes/{runtime_id}/files")
+    def list_runtime_files(
+        runtime_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        path: str = Query(default="content", min_length=1, max_length=2048),
+        principal: Principal = Depends(require_principal),
+    ):
+        if drive_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab file service is not configured.")
+        entries = drive_service.list_entries(principal, account_id, runtime_id, path)
+        return ApiResponse[list[StorageEntryResponse]](
+            request_id=request.state.request_id,
+            data=[StorageEntryResponse.from_domain(entry) for entry in entries],
+        )
+
+    @app.get("/api/v1/runtimes/{runtime_id}/file")
+    def read_runtime_file(
+        runtime_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        path: str = Query(..., min_length=1, max_length=2048),
+        principal: Principal = Depends(require_principal),
+    ):
+        if drive_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab file service is not configured.")
+        content = drive_service.read_file(principal, account_id, runtime_id, path)
+        return Response(
+            content=content,
+            media_type="application/octet-stream",
+            headers={"X-Request-ID": request.state.request_id, "Cache-Control": "no-store"},
+        )
+
+    @app.put("/api/v1/runtimes/{runtime_id}/file")
+    async def write_runtime_file(
+        runtime_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        path: str = Query(..., min_length=1, max_length=2048),
+        principal: Principal = Depends(require_principal),
+    ):
+        if drive_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab file service is not configured.")
+        content = await request.body()
+        entry = drive_service.write_file(principal, account_id, runtime_id, path, content)
+        return ApiResponse[StorageEntryResponse](
+            request_id=request.state.request_id,
+            data=StorageEntryResponse.from_domain(entry),
+        )
+
+    @app.get("/api/v1/runtimes/{runtime_id}/file/stream")
+    def stream_runtime_file(
+        runtime_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        path: str = Query(..., min_length=1, max_length=2048),
+        principal: Principal = Depends(require_principal),
+    ):
+        if drive_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab file service is not configured.")
+        chunks = drive_service.stream_read_file(principal, account_id, runtime_id, path)
+        filename = path.rsplit("/", 1)[-1].replace('"', "")
+        return StreamingResponse(
+            chunks,
+            media_type="application/octet-stream",
+            headers={
+                "X-Request-ID": request.state.request_id,
+                "Cache-Control": "no-store",
+                "Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}",
+            },
+        )
+
+    @app.put("/api/v1/runtimes/{runtime_id}/file/stream")
+    async def stream_runtime_file_upload(
+        runtime_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        path: str = Query(..., min_length=1, max_length=2048),
+        principal: Principal = Depends(require_principal),
+    ):
+        if drive_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab file service is not configured.")
+        max_upload_bytes = 2 * 1024 * 1024 * 1024
+        content_length = request.headers.get("content-length")
+        if content_length:
+            try:
+                if int(content_length) > max_upload_bytes:
+                    raise BackendError(ErrorCode.INVALID_ARGUMENT, "Upload exceeds the 2 GiB transfer limit.")
+            except ValueError:
+                raise BackendError(ErrorCode.INVALID_ARGUMENT, "Content-Length is invalid.")
+        staged = tempfile.SpooledTemporaryFile(max_size=8 * 1024 * 1024, mode="w+b")
+        total_size = 0
+        try:
+            async for block in request.stream():
+                total_size += len(block)
+                if total_size > max_upload_bytes:
+                    raise BackendError(ErrorCode.INVALID_ARGUMENT, "Upload exceeds the 2 GiB transfer limit.")
+                staged.write(block)
+            staged.seek(0)
+
+            def file_chunks():
+                while True:
+                    block = staged.read(8 * 1024 * 1024)
+                    if not block:
+                        break
+                    yield block
+
+            entry = await run_in_threadpool(
+                drive_service.write_file_chunks,
+                principal,
+                account_id,
+                runtime_id,
+                path,
+                file_chunks(),
+            )
+            return ApiResponse[StorageEntryResponse](
+                request_id=request.state.request_id,
+                data=StorageEntryResponse.from_domain(entry),
+            )
+        finally:
+            staged.close()
+
+    @app.post("/api/v1/runtimes/{runtime_id}/directories")
+    def create_runtime_directory(
+        runtime_id: str,
+        payload: DirectoryCreateRequest,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        principal: Principal = Depends(require_principal),
+    ):
+        if drive_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab file service is not configured.")
+        drive_service.create_directory(principal, account_id, runtime_id, payload.path)
+        return {"request_id": request.state.request_id, "created": True}
+
+    @app.delete("/api/v1/runtimes/{runtime_id}/file")
+    def delete_runtime_file(
+        runtime_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        path: str = Query(..., min_length=1, max_length=2048),
+        principal: Principal = Depends(require_principal),
+    ):
+        if drive_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab file service is not configured.")
+        drive_service.delete_entry(principal, account_id, runtime_id, path)
+        return {"request_id": request.state.request_id, "deleted": True}
+
     @app.post(
         "/api/v1/executions",
         status_code=202,
@@ -409,6 +821,29 @@ def create_app(
         return ApiResponse[ExecutionResponse](
             request_id=request.state.request_id,
             data=ExecutionResponse.from_domain(execution),
+        )
+
+    @app.post(
+        "/api/v1/executions/{execution_id}/reconcile",
+        response_model=ApiResponse[ExecutionResponse],
+    )
+    def reconcile_execution(
+        execution_id: str,
+        payload: ExecutionReconciliationRequest,
+        request: Request,
+        principal: Principal = Depends(require_principal),
+    ):
+        if execution_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Execution service is not configured.")
+        result = execution_service.reconcile_unknown(
+            principal,
+            execution_id,
+            ExecutionState(payload.outcome),
+            payload.evidence,
+        )
+        return ApiResponse[ExecutionResponse](
+            request_id=request.state.request_id,
+            data=ExecutionResponse.from_domain(result),
         )
 
     @app.post(

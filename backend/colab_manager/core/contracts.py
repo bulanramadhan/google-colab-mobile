@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 
 
@@ -37,6 +37,14 @@ class ProjectSummary:
 
 
 @dataclass(frozen=True, slots=True)
+class RuntimeSpecSummary:
+    variant: str
+    accelerator: str
+    shape: str
+    eligible: bool
+
+
+@dataclass(frozen=True, slots=True)
 class RuntimeSummary:
     runtime_id: str
     account_id: str
@@ -65,3 +73,38 @@ class ExecutionSummary:
     runtime_id: str | None = None
     idempotency_key: str | None = None
     request_fingerprint: str | None = None
+    source_uri: str | None = None
+    mode: ExecutionMode | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ExecutionClaim:
+    """Private worker claim; claim tokens must never be returned by public APIs."""
+
+    execution: ExecutionSummary
+    worker_id: str
+    claim_token: str
+
+
+@dataclass(frozen=True, slots=True)
+class ColabRuntimeConnection:
+    """Ephemeral runtime proxy credentials; never persist or include in logs."""
+
+    runtime_name: str
+    url: str
+    token: str = field(repr=False)
+    expires_at: str
+
+
+class FileKind(str, Enum):
+    FILE = "file"
+    DIRECTORY = "directory"
+
+
+@dataclass(frozen=True, slots=True)
+class FileEntrySummary:
+    path: str
+    name: str
+    kind: FileKind
+    size_bytes: int
+    modified_at: str

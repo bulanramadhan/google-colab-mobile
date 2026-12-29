@@ -14,6 +14,6 @@ class Principal:
 
 
 class TokenVerifier(Protocol):
-    """Platform/provider adapter verifies an access token and returns its principal."""
+    """Platform/provider adapter verifies a bearer identity credential and returns its principal."""
 
     def verify(self, access_token: str) -> Principal: ...

@@ -2,7 +2,7 @@
 
 Standalone Android application for managing Google Colab accounts, runtimes, Google Drive workflows, and remote tasks.
 
-> **Development status:** This branch carries the existing Android/Colab foundation and guarded recovery baseline. The shared Python core package is being established; the API host, MCP, CLI, watchdog, and AI debugging integrations are not implemented yet. Existing Flutter analysis, automated tests, real-account verification, Android build, and device verification remain subject to the verification status in the roadmap.
+> **Development status:** The shared Python backend now has a composition root, loopback FastAPI host, Google OIDC verifier and verified multi-account linking, Colab runtime inventory/lifecycle provider, Jupyter script/notebook executor, account-scoped Drive file service, durable queue/worker loop, Jupyter interrupt cancellation, conservative crash-to-UNKNOWN recovery, and event-journal lifecycle signals. Backend completion is still gated on executing the new suite and live Google/Colab/Drive integration verification. MCP, CLI, and frontend work remain paused.
 
 ## Project Kanban — `develop`
 
@@ -24,12 +24,13 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **API-02** Authenticated reconnectable WebSocket event stream with one-time tickets, account filtering, cursor replay, and redacted SQLite event journal; 15 event/ticket/WebSocket tests passed.
 
 ### In Progress
-- **API-01** Authenticated account/project/execution routes are implemented over SEC-03 services; 10 API route tests pass. A real Google OAuth TokenVerifier and runtime execution engine remain open.
+- **API-01** Authenticated account/project/execution, runtime inventory/lifecycle, and runtime file list/read/write/delete routes are implemented. Google OIDC ID-token verification and verified secondary-account linking are implemented with configured existing OAuth audiences, database-backed account links, an injected subject-to-principal/scope resolver, and a platform credential-removal callback. New API tests are authored but not executed in this session.
 - **API-03 / API-04** Local FastAPI health/readiness, lifecycle, loopback-only binding, exact CORS allowlist, request-size limits, request IDs, and security headers implemented; remote TLS and rate limits remain open.
 - **CORE-02** Secret-free validated settings, explicit DI container, and ordered lifecycle manager merged to `develop`; 9 tests pass. Static analysis and Python 3.10/Chaquopy compatibility remain open.
-- **CORE-03** Versioned SQLite schema, repositories, transaction handling, and account/project integrity constraints merged to `develop`; 9 storage tests pass. Platform compatibility remains open.
+- **CORE-03** Versioned SQLite schema v10 persists complete execution payloads, atomic worker claim nonces, and multi-account identity links. Queue/worker tests are authored but not executed in this session.
+- **COLAB-01–COLAB-05 (partial)** Google Colab v1beta inventory/create/get/delete provider, ephemeral runtime proxy credentials, Jupyter `.py`/`.ipynb` executor, account-scoped `/content` Drive file API, and capability-ready runtime summaries are implemented. Live runtime/cancellation acceptance, full output backpressure/chunking and UI acceptance, resumable transfers, manual UNKNOWN reconciliation, and accelerator capability probing remain open.
 - **CORE-04** Shared StorageProvider contract and bounded root-confined local adapter merged to `develop`; 6 file tests pass; combined 29-test suite, editable install, and compileall pass. Google Drive and platform-native providers remain open.
-- **SEC-03** Service-level scopes/account ownership and idempotent execution request fingerprints implemented; role/approval/MCP policy work remains open.
+- **SEC-02 / SEC-03 (partial)** Google OIDC RS256 verification, configured OAuth audiences, injected principal resolution, deny-by-default scopes/account ownership, idempotent requests, and fenced worker claims are implemented. Platform PKCE/account authorization flows, production scope policy, role/approval policy, and executable security audit remain open. The backend never stores Google access/refresh tokens; the host supplies secure-store read/remove callbacks.
 - **SEC-07** Free direct P2P policy: direct path first, STUN-assisted ICE second, and no TURN/relay fallback. Policy tests cover rejection of relay paths; concrete WebRTC transport, signaling/pairing, and live CGNAT verification remain open.
 
 - **SEC-01** Threat model and 18-case security test plan owner-reviewed. Android local execution and Colab runtime/Drive exposure accepted as explicit risks; direct P2P and STUN-assisted ICE are the approved free connectivity mode; TURN/data relay is not permitted. Implementation and executable verification remain open.
@@ -39,11 +40,11 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - **SEC-03–SEC-12** Security control contracts documented; implementation and executable verification remain open.
 
 ### Backlog
-- **CORE-01** Shared Python package skeleton, typed errors, immutable contracts, and service protocols are being implemented on `feature/core-python-package`; Editable installation succeeded and all 5 standard-library unit tests passed in an isolated Python 3.13.5 workspace using the exact source files retrieved from this branch; static analysis and embedded-runtime checks remain pending. CORE-02–CORE-07 remain backlog.
-- [ ] **API-01–API-04** Versioned REST/WebSocket API and health endpoints.
-- [ ] **ACC-01–ACC-05** Multi-account policy and safe failover.
-- [ ] **COLAB-01–COLAB-05** Shared Colab adapter and runtime capabilities.
-- [ ] **OBS-01–OBS-05** Real-time event stream, logs, tracing, metrics, and durable journal.
+- **Backend verification gate** Full test execution, live Google OAuth/account-principal mapping, Colab runtime lifecycle/Jupyter execution, Drive file acceptance, live cancellation/recovery acceptance, manual UNKNOWN reconciliation, and platform-specific embedded-Python checks remain outstanding.
+- [ ] **API-01–API-04 remaining** Live OAuth/principal resolver integration, production rate limits, and any separately approved remote TLS/peer transport; loopback host, OIDC verifier, REST/file contracts, health routes, and event WebSocket foundations are implemented.
+- [ ] **ACC-01 partial / ACC-05 partial:** Verified Google account linking, one-owner-per-account isolation, database-backed principal resolution, and secure-store cleanup callback are implemented; per-account health/state and full cross-account suite execution remain open. **ACC-02–ACC-04** priority/failover policy remains backlog and must never bypass quota or enforcement.
+- [ ] **COLAB-01–COLAB-05 remaining** Live acceptance, full output backpressure/chunking and UI acceptance, persistent resumable upload sessions/transfer checkpoints, runtime capability probing, and manual UNKNOWN reconciliation.
+- [ ] **OBS-01–OBS-05 remaining** Worker lifecycle events and durable event journal exist; complete cross-platform structured logs, live output streaming, trace spans, metrics, and resource telemetry remain open.
 - [ ] **DBG-01–DBG-08** Colab preflight, error diagnosis, repair, and verification.
 - [ ] **WD-01–WD-08** Independent watchdog, peer monitoring, incident journal, and recovery.
 - [ ] **MCP-01–MCP-08** Google-managed Colab MCP integration and app-specific policy adapter.
@@ -56,8 +57,8 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 
 ### Current execution pointer
 - **Current phase:** Phase 3 — API and platform runtime integration.
-- **Next item:** Implement concrete WebRTC DataChannel transport, signaling, and secure peer pairing for direct-only P2P; then run carrier CGNAT tests and document unreachable network classes.
-- **Active work:** `feature/p2p-only-connectivity` (direct P2P + STUN-only policy; no data relay).
+- **Next item:** Execute the complete backend test suite, fix every failure, then perform live OAuth, Colab runtime/Jupyter, and Drive acceptance plus crash/cancellation/reconciliation tests.
+- **Active work:** `feature/backend-core-completion` (backend composition, OIDC, Colab lifecycle/Jupyter, Drive API, execution worker, and observability checkpoints).
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
 
@@ -172,3 +173,18 @@ The built-in editor includes extension-aware syntax highlighting for Dart, Pytho
 The app now includes a guarded recovery foundation for remote Colab execution. When a Jupyter/API transport failure occurs, it can check whether the selected runtime still exists and refresh its short-lived connection information. It never automatically reruns user code. Creating replacement compute is opt-in and requires a selected eligible runtime specification.
 
 See [AI Self-Healing Sessions](docs/AI_SELF_HEALING_SESSIONS.md) for the no-VPS architecture, recovery behavior, limitations, and remaining MCP integration work. The MCP server and authenticated external AI transport are not implemented yet.
+
+
+## Backend execution queue progress
+
+The backend feature branch stores each job's source URI and execution mode (SQLite schema v6), atomic worker claims with fencing nonces (v7), and verified multi-account links (v8). It runs a lifecycle-managed single-attempt worker with Jupyter interrupt cancellation and startup reconciliation of orphaned claims to UNKNOWN. Colab `.py`/`.ipynb` execution uses a Jupyter WebSocket client; ambiguous transport failures become `unknown` and are never automatically replayed. Worker state transitions are written to the durable event journal. See [execution queue semantics](docs/BACKEND_EXECUTION_QUEUE.md), [Colab adapter boundaries](docs/BACKEND_COLAB_ADAPTERS.md), and [the feature roadmap](docs/FEATURE_ROADMAP.md). New backend tests are authored but not executed; this is not a backend completion claim.
+
+The Colab runtime adapter requires the existing Google OAuth client to request the full `https://www.googleapis.com/auth/colaboratory` scope for runtime inventory/lifecycle operations. Runtime creation validates account eligibility and requires a UUIDv4 request ID. Quota and failed-precondition responses are preserved and are never used as a reason to switch accounts.
+
+Colab output is now journaled as bounded `execution.output` events. Interactive `input()` prompts are emitted to the authenticated event WebSocket and can be answered only by principals with `executions:stdin` scope and account access; input values are never journaled and prompts expire after 120 seconds.
+
+Executions that remain `UNKNOWN` after a crash can now be reconciled only through an explicit evidence-backed API decision (`succeeded`, `failed`, or `cancelled`). The reconciliation is audited in SQLite; it never requeues or replays the code.
+
+Colab file transfer now has streaming endpoints: downloads use HTTP Range, uploads are spooled locally and sent as sequential 8 MiB Colab chunks with a final `chunk=-1`, and both are capped at 2 GiB. Buffered downloads remain capped at 40 MiB. Persistent resumable upload sessions across backend restarts and transfer checkpoints are still open.
+
+The observability core now persists account-scoped traces/spans, metrics, and execution checkpoints in SQLite. Execution workers automatically record claim/terminal checkpoints, execution spans, and duration histograms; authenticated APIs allow other platform adapters to ingest/query telemetry with account isolation and redaction. AI diagnosis/repair orchestration remains a separate integration milestone.

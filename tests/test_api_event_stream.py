@@ -24,6 +24,13 @@ class FakeTokenVerifier:
         return self.principal
 
 
+class FakeExecutionService:
+    def __init__(self):
+        self.inputs = []
+    def provide_input(self, principal, execution_id, value):
+        self.inputs.append((principal.actor_id, execution_id, value))
+
+
 class ApiEventStreamTests(unittest.TestCase):
     def setUp(self) -> None:
         self.database = SqliteDatabase(":memory:")
@@ -32,9 +39,10 @@ class ApiEventStreamTests(unittest.TestCase):
         self.principal = Principal(
             "user-1",
             frozenset({"account-1"}),
-            frozenset({"events:read"}),
+            frozenset({"events:read", "executions:stdin"}),
         )
         self.verifier = FakeTokenVerifier(self.principal)
+        self.execution_service = FakeExecutionService()
         self.settings = BackendSettings.from_mapping(
             {"GCM_API_ENABLED": "true", "GCM_API_HOST": "127.0.0.1"}
         )
@@ -42,6 +50,7 @@ class ApiEventStreamTests(unittest.TestCase):
             self.settings,
             token_verifier=self.verifier,
             event_journal=self.journal,
+            execution_service=self.execution_service,
         )
         self.client = TestClient(self.app)
 
@@ -85,6 +94,45 @@ class ApiEventStreamTests(unittest.TestCase):
         self.assertEqual(event["event_type"], "runtime.started")
         self.assertEqual(event["account_id"], "account-1")
         self.assertNotIn("private", str(event))
+
+    def test_websocket_accepts_authenticated_stdin_reply(self):
+        ticket = self.issue_ticket()
+        with self.client.websocket_connect(f"/api/v1/events?ticket={ticket}") as websocket:
+            websocket.send_json({
+                "type": "stdin",
+                "execution_id": "exec-1",
+                "value": "hello",
+            })
+            response = websocket.receive_json()
+        self.assertEqual(response, {"type": "stdin_ack", "execution_id": "exec-1"})
+        self.assertEqual(self.execution_service.inputs, [("user-1", "exec-1", "hello")])
+
+    def test_websocket_stdin_requires_explicit_scope(self):
+        no_stdin = FakeTokenVerifier(
+            Principal("user-1", frozenset({"account-1"}), frozenset({"events:read"}))
+        )
+        app = create_app(
+            self.settings,
+            token_verifier=no_stdin,
+            event_journal=self.journal,
+            execution_service=self.execution_service,
+        )
+        with TestClient(app) as client:
+            ticket_response = client.post(
+                "/api/v1/events/ticket",
+                headers={"Authorization": "Bearer valid-token"},
+            )
+            ticket = ticket_response.json()["ticket"]
+            with client.websocket_connect(f"/api/v1/events?ticket={ticket}") as websocket:
+                websocket.send_json({
+                    "type": "stdin",
+                    "execution_id": "exec-1",
+                    "value": "blocked",
+                })
+                response = websocket.receive_json()
+        self.assertEqual(response["type"], "stdin_error")
+        self.assertEqual(response["code"], "permission_denied")
+        self.assertEqual(self.execution_service.inputs, [])
 
     def test_reconnect_cursor_resumes_after_last_seen_event(self) -> None:
         first = self.journal.append(

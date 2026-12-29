@@ -34,6 +34,7 @@ class BackendSettings:
     api_host: str = "127.0.0.1"
     api_port: int = 8765
     allow_remote_api: bool = False
+    google_oauth_audiences: frozenset[str] = frozenset()
 
     @classmethod
     def from_mapping(cls, values: Mapping[str, str]) -> "BackendSettings":
@@ -88,6 +89,12 @@ class BackendSettings:
                 "GCM_ALLOW_REMOTE_API requires GCM_API_ENABLED=true.",
             )
 
+        audiences = frozenset(
+            item.strip()
+            for item in values.get("GCM_GOOGLE_OAUTH_AUDIENCES", "").split(",")
+            if item.strip()
+        )
+
         return cls(
             environment=environment,
             data_dir=data_dir,
@@ -96,6 +103,7 @@ class BackendSettings:
             api_host=api_host,
             api_port=api_port,
             allow_remote_api=allow_remote,
+            google_oauth_audiences=audiences,
         )
 
     @classmethod
