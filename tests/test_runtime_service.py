@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from colab_manager.core.contracts import RuntimeSummary
+from colab_manager.core.contracts import RuntimeSummary, RuntimeSpecSummary
 from colab_manager.core.errors import BackendError, ErrorCode
 from colab_manager.security.principal import Principal
 from colab_manager.services.runtime import LocalRuntimeService
@@ -18,10 +18,18 @@ class FakeRuntimeProvider:
     def __init__(self, runtimes):
         self.runtimes = tuple(runtimes)
         self.requested_accounts = []
+        self.specs = (
+            RuntimeSpecSummary("VARIANT_CPU", "NONE", "SHAPE_STANDARD", True),
+            RuntimeSpecSummary("VARIANT_GPU", "A100", "SHAPE_HIGHMEM", False),
+        )
 
     def list_runtimes(self, account_id):
         self.requested_accounts.append(account_id)
         return tuple(runtime for runtime in self.runtimes if runtime.account_id == account_id)
+
+    def list_runtime_specs(self, account_id):
+        self.requested_accounts.append(account_id)
+        return self.specs
 
 
 class RuntimeServiceTests(unittest.TestCase):
@@ -58,6 +66,17 @@ class RuntimeServiceTests(unittest.TestCase):
             tuple(item.runtime_id for item in self.repository.list_for_account("account-1")),
             ("runtime-1",),
         )
+
+    def test_runtime_specs_are_account_scoped_and_include_eligibility(self):
+        specs = self.service.list_runtime_specs(self.owner, "account-1")
+        self.assertEqual(specs[0].variant, "VARIANT_CPU")
+        self.assertTrue(specs[0].eligible)
+        self.assertFalse(specs[1].eligible)
+
+    def test_runtime_specs_reject_cross_account_access(self):
+        with self.assertRaises(BackendError) as raised:
+            self.service.list_runtime_specs(self.owner, "account-2")
+        self.assertEqual(raised.exception.code, ErrorCode.PERMISSION_DENIED)
 
     def test_get_refreshes_account_then_returns_matching_runtime(self):
         result = self.service.get_runtime(self.owner, "account-1", "runtime-1")

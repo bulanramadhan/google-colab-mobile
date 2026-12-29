@@ -5,13 +5,14 @@ from __future__ import annotations
 import json
 import time
 from datetime import datetime, timezone
+from uuid import UUID
 from urllib.parse import urlsplit
 from typing import Callable
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
-from colab_manager.core.contracts import ColabRuntimeConnection, RuntimeSummary
+from colab_manager.core.contracts import ColabRuntimeConnection, RuntimeSummary, RuntimeSpecSummary
 from colab_manager.core.errors import BackendError, ErrorCode
 
 
@@ -85,6 +86,21 @@ class GoogleColabRuntimeProvider:
                         "Colab API response exceeded the configured limit.",
                     )
         except HTTPError as exc:
+            error_payload = {}
+            try:
+                error_raw = exc.read(self.MAX_RESPONSE_BYTES + 1)
+                if len(error_raw) <= self.MAX_RESPONSE_BYTES:
+                    decoded = json.loads(error_raw.decode("utf-8"))
+                    if isinstance(decoded, dict):
+                        error_payload = decoded.get("error", decoded)
+            except Exception:
+                error_payload = {}
+            google_status = error_payload.get("status")
+            google_code = error_payload.get("code")
+            if google_code == 8 or google_status == "RESOURCE_EXHAUSTED" or exc.code == 429:
+                raise BackendError(ErrorCode.RESOURCE_EXHAUSTED, "Colab runtime capacity or quota is exhausted.") from exc
+            if google_code == 9 or google_status == "FAILED_PRECONDITION":
+                raise BackendError(ErrorCode.FAILED_PRECONDITION, "Colab rejected the operation's current preconditions.") from exc
             if exc.code == 401:
                 raise BackendError(ErrorCode.UNAUTHENTICATED, "Google rejected the Colab access token.") from exc
             if exc.code == 403:
@@ -123,9 +139,19 @@ class GoogleColabRuntimeProvider:
         spec = item.get("runtimeSpec")
         if spec is not None and not isinstance(spec, dict):
             raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime specification is invalid.")
-        state = item.get("state") or item.get("runtimeState") or "unknown"
-        if not isinstance(state, str):
-            state = "unknown"
+        state = item.get("state") or item.get("runtimeState")
+        connection_info = item.get("connectionInfo")
+        if not isinstance(state, str) or not state:
+            # The documented Colab Runtime resource has no state field. A listed
+            # runtime with connection info is assigned and can refresh its proxy
+            # credentials through get_runtime.
+            state = (
+                "ACTIVE"
+                if isinstance(connection_info, dict)
+                and isinstance(connection_info.get("url"), str)
+                and isinstance(connection_info.get("token"), str)
+                else "UNKNOWN"
+            )
         parts = name.split("/")
         if len(parts) != 2 or parts[0] != "runtimes" or not parts[1]:
             raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime resource name is invalid.")
@@ -135,6 +161,30 @@ class GoogleColabRuntimeProvider:
             state=state,
             display_name=name.rsplit("/", 1)[-1],
         )
+
+    def list_runtime_specs(self, account_id: str) -> tuple[RuntimeSpecSummary, ...]:
+        payload = self._request_json(account_id, "GET", "runtimespecs")
+        items = payload.get("runtimeSpecs", [])
+        if not isinstance(items, list):
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime specification list is invalid.")
+        specs = []
+        for item in items:
+            if not isinstance(item, dict):
+                raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime specification entry is invalid.")
+            key = item.get("key")
+            if not isinstance(key, dict):
+                raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime specification key is missing.")
+            variant, accelerator, shape = key.get("variant"), key.get("accelerator"), key.get("shape")
+            eligible = item.get("eligible")
+            if (
+                not isinstance(variant, str) or not variant
+                or not isinstance(accelerator, str) or not accelerator
+                or not isinstance(shape, str) or not shape
+                or not isinstance(eligible, bool)
+            ):
+                raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime specification fields are invalid.")
+            specs.append(RuntimeSpecSummary(variant, accelerator, shape, eligible))
+        return tuple(specs)
 
     def list_runtimes(self, account_id: str) -> tuple[RuntimeSummary, ...]:
         items: list[RuntimeSummary] = []
@@ -256,15 +306,30 @@ class GoogleColabRuntimeProvider:
                 ErrorCode.INVALID_ARGUMENT,
                 "Runtime specification must include a supported variant, accelerator, and shape.",
             )
-        if not request_id or not request_id.strip() or len(request_id) > 128:
-            raise BackendError(ErrorCode.INVALID_ARGUMENT, "A stable runtime creation request ID is required.")
+        try:
+            parsed_request_id = UUID(request_id)
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise BackendError(ErrorCode.INVALID_ARGUMENT, "Colab request ID must be a UUIDv4.") from exc
+        if parsed_request_id.version != 4:
+            raise BackendError(ErrorCode.INVALID_ARGUMENT, "Colab request ID must be a UUIDv4.")
         if timeout_seconds <= 0 or poll_interval_seconds <= 0:
             raise ValueError("Runtime creation polling intervals must be positive.")
+        available_specs = self.list_runtime_specs(account_id)
+        eligible = any(
+            item.eligible and item.variant == variant
+            and item.accelerator == accelerator and item.shape == shape
+            for item in available_specs
+        )
+        if not eligible:
+            raise BackendError(
+                ErrorCode.FAILED_PRECONDITION,
+                "The requested Colab runtime specification is not eligible for this account.",
+            )
         operation = self._request_json(
             account_id,
             "POST",
             "runtimes",
-            query={"requestId": request_id},
+            query={"requestId": str(parsed_request_id)},
             body={"runtimeSpec": runtime_spec},
         )
         operation_name = operation.get("name")
@@ -278,15 +343,24 @@ class GoogleColabRuntimeProvider:
                 continue
             error = state.get("error")
             if error is not None:
-                message = error.get("message") if isinstance(error, dict) else None
+                code = error.get("code") if isinstance(error, dict) else None
+                status = error.get("status") if isinstance(error, dict) else None
+                if code == 8 or status == "RESOURCE_EXHAUSTED":
+                    raise BackendError(ErrorCode.RESOURCE_EXHAUSTED, "Colab runtime capacity or quota is exhausted.")
+                if code == 9 or status == "FAILED_PRECONDITION":
+                    raise BackendError(ErrorCode.FAILED_PRECONDITION, "Colab rejected runtime creation preconditions.")
+                if code == 7 or status == "PERMISSION_DENIED":
+                    raise BackendError(ErrorCode.PERMISSION_DENIED, "Google denied runtime creation.")
                 raise BackendError(
                     ErrorCode.UNAVAILABLE,
-                    message if isinstance(message, str) and message else "Colab could not create the runtime.",
+                    "Colab runtime creation failed.",
+                    context={"request_id": str(parsed_request_id), "operation_name": operation_name},
                 )
             result = state.get("response")
             if not isinstance(result, dict):
                 raise BackendError(ErrorCode.UNAVAILABLE, "Runtime creation completed without a runtime resource.")
-            return self._to_summary(account_id, result)
+            summary = self._to_summary(account_id, result)
+            return summary if summary.state.upper() == "ACTIVE" else self.get_runtime(account_id, summary.runtime_id)
         raise BackendError(
             ErrorCode.DEADLINE_EXCEEDED,
             "Runtime creation is still pending; reconcile the existing request before retrying.",

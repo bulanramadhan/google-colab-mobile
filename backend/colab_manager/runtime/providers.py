@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from typing import Protocol, Sequence
 
-from colab_manager.core.contracts import ColabRuntimeConnection, RuntimeSummary
+from colab_manager.core.contracts import ColabRuntimeConnection, RuntimeSummary, RuntimeSpecSummary
 
 
 class RuntimeInventoryProvider(Protocol):
     """Read-only provider adapter scoped to exactly one Google account."""
 
     def list_runtimes(self, account_id: str) -> Sequence[RuntimeSummary]: ...
+
+    def list_runtime_specs(self, account_id: str) -> Sequence[RuntimeSpecSummary]: ...
 
 
 class RuntimeLifecycleProvider(RuntimeInventoryProvider, Protocol):

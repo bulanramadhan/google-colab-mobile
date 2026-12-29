@@ -46,7 +46,7 @@ class RuntimeLifecycleServiceTests(unittest.TestCase):
         self.other = Principal("other", frozenset({"account-2"}), frozenset({"runtimes:create", "runtimes:delete"}))
 
     def test_create_checks_scope_and_persists_account_owned_runtime(self):
-        runtime = self.service.create_runtime(self.owner, "account-1", {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}, "request-1")
+        runtime = self.service.create_runtime(self.owner, "account-1", {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}, "00000000-0000-4000-8000-000000000001")
         self.assertEqual(runtime.account_id, "account-1")
         self.assertEqual(self.repo.get("account-1", "runtime-1"), runtime)
         self.assertEqual(self.provider.created, [("account-1", {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}, "request-1")])

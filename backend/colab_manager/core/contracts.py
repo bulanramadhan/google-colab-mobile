@@ -37,6 +37,14 @@ class ProjectSummary:
 
 
 @dataclass(frozen=True, slots=True)
+class RuntimeSpecSummary:
+    variant: str
+    accelerator: str
+    shape: str
+    eligible: bool
+
+
+@dataclass(frozen=True, slots=True)
 class RuntimeSummary:
     runtime_id: str
     account_id: str

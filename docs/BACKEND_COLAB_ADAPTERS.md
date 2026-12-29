@@ -37,3 +37,9 @@ API routes: POST /api/v1/accounts/link with an identity_token body; DELETE /api/
 ## Cancellation and restart recovery
 
 The Jupyter adapter exposes the kernel interrupt endpoint. A running execution moves to CANCELLING only after the platform adapter accepts the interrupt; the worker records CANCELLED when the kernel reports interruption. If the transport ends ambiguously, the result is UNKNOWN. On worker-loop startup, persisted RUNNING/CANCELLING claims from a prior host process are marked UNKNOWN and their claim tokens are cleared; they are never requeued automatically. This recovery strategy currently assumes exactly one backend worker process per SQLite database. Multi-process worker leases and operator-driven UNKNOWN reconciliation are not implemented yet.
+
+## Google Colab REST contract and OAuth scope
+
+The adapter uses the documented Colab v1beta REST resources. Runtime specs are fetched from GET /v1beta/runtimespecs and only entries marked eligible may be submitted to POST /v1beta/runtimes. Runtime creation requires a UUIDv4 requestId for idempotency. The Runtime resource does not define a lifecycle state field; the adapter treats a listed resource with connectionInfo URL/token as ACTIVE and refreshes its short-lived proxy credentials with get_runtime before opening Jupyter. Runtime creation errors preserve RESOURCE_EXHAUSTED and FAILED_PRECONDITION classifications; neither is eligible for account failover.
+
+The host's secure OAuth token provider must supply an access token with the full scope https://www.googleapis.com/auth/colaboratory for runtime inventory/lifecycle operations. The read-only scope https://www.googleapis.com/auth/colaboratory.readonly is insufficient for create/delete. Use the existing OAuth client configuration and request this scope incrementally; do not store the resulting access token in backend SQLite.

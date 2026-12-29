@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Sequence
 
-from colab_manager.core.contracts import RuntimeSummary
+from colab_manager.core.contracts import RuntimeSummary, RuntimeSpecSummary
 from colab_manager.core.errors import BackendError, ErrorCode
 from colab_manager.runtime.providers import RuntimeInventoryProvider
 from colab_manager.security.policy import AuthorizationPolicy
@@ -38,6 +38,19 @@ class LocalRuntimeService:
             raise BackendError(ErrorCode.INTERNAL, "Runtime provider returned invalid runtime metadata.")
         self._repository.replace_for_account(account_id, runtimes)
         return runtimes
+
+    def list_runtime_specs(
+        self, principal: Principal, account_id: str
+    ) -> Sequence[RuntimeSpecSummary]:
+        self._policy.require_scope(principal, "runtimes:read")
+        self._policy.require_account_access(principal, account_id)
+        list_specs = getattr(self._provider, "list_runtime_specs", None)
+        if not callable(list_specs):
+            raise BackendError(ErrorCode.UNAVAILABLE, "Runtime specification discovery is not configured.")
+        specs = tuple(list_specs(account_id))
+        if any(not isinstance(spec, RuntimeSpecSummary) for spec in specs):
+            raise BackendError(ErrorCode.INTERNAL, "Runtime provider returned invalid runtime specifications.")
+        return specs
 
     def get_runtime(
         self, principal: Principal, account_id: str, runtime_id: str

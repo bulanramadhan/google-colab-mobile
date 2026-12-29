@@ -23,6 +23,7 @@ from colab_manager.api.v1.contracts import (
     ExecutionResponse,
     ProjectResponse,
     RuntimeResponse,
+    RuntimeSpecResponse,
     RuntimeCreateRequest,
     StorageEntryResponse,
     DirectoryCreateRequest,
@@ -227,6 +228,8 @@ def create_app(
             ErrorCode.PERMISSION_DENIED: 403,
             ErrorCode.UNAVAILABLE: 503,
             ErrorCode.DEADLINE_EXCEEDED: 504,
+            ErrorCode.RESOURCE_EXHAUSTED: 429,
+            ErrorCode.FAILED_PRECONDITION: 409,
             ErrorCode.INTERNAL: 500,
         }
         request_id = getattr(request.state, "request_id", str(uuid.uuid4()))
@@ -399,6 +402,20 @@ def create_app(
             data=[RuntimeResponse.from_domain(runtime) for runtime in runtimes],
         )
 
+    @app.get("/api/v1/runtime-specs", response_model=ApiResponse[list[RuntimeSpecResponse]])
+    def list_runtime_specs(
+        request: Request,
+        account_id: str = Query(min_length=1, max_length=128),
+        principal: Principal = Depends(require_principal),
+    ):
+        if runtime_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Runtime service is not configured.")
+        specs = runtime_service.list_runtime_specs(principal, account_id)
+        return ApiResponse[list[RuntimeSpecResponse]](
+            request_id=request.state.request_id,
+            data=[RuntimeSpecResponse.from_domain(spec) for spec in specs],
+        )
+
     @app.get("/api/v1/runtimes/{runtime_id}", response_model=ApiResponse[RuntimeResponse])
     def get_runtime(
         runtime_id: str,
@@ -430,7 +447,7 @@ def create_app(
             principal,
             payload.account_id,
             payload.runtime_spec.model_dump(),
-            payload.request_id,
+            str(payload.request_id),
         )
         return ApiResponse[RuntimeResponse](
             request_id=request.state.request_id,

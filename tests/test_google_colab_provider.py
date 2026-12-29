@@ -41,10 +41,27 @@ class GoogleColabRuntimeProviderTests(unittest.TestCase):
         result = provider.list_runtimes("google-subject-1")
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0].account_id, "google-subject-1")
-        self.assertEqual(result[0].runtime_id, "runtimes/r1")
+        self.assertEqual(result[0].runtime_id, "r1")
         self.assertEqual(result[0].state, "ACTIVE")
         self.assertEqual(calls[0][0].get_header("Authorization"), "Bearer secret")
         self.assertEqual(calls[0][1], 20.0)
+
+    def test_runtime_state_is_inferred_from_documented_connection_info(self):
+        provider = GoogleColabRuntimeProvider(
+            lambda _account: "token",
+            opener=lambda *_a, **_k: response({"runtimes": [{
+                "name": "runtimes/active-1",
+                "runtimeSpec": {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"},
+                "connectionInfo": {
+                    "url": "https://colab.googleusercontent.com/runtime",
+                    "token": "ephemeral-proxy-token",
+                    "expireTime": "2026-12-29T12:00:00Z",
+                },
+            }]}),
+        )
+        runtime = provider.list_runtimes("account")[0]
+        self.assertEqual(runtime.state, "ACTIVE")
+        self.assertEqual(runtime.runtime_id, "active-1")
 
     def test_runtime_inventory_paginates_and_rejects_repeated_token(self) -> None:
         pages = iter([
@@ -75,6 +92,10 @@ class GoogleColabRuntimeProviderTests(unittest.TestCase):
         calls = []
         clock_value = [0.0]
         responses = iter([
+            {"runtimeSpecs": [{
+                "key": {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"},
+                "eligible": True,
+            }]},
             {"name": "operations/op-1"},
             {"done": True, "response": {"name": "runtimes/new-runtime", "state": "ACTIVE"}},
         ])
@@ -88,15 +109,54 @@ class GoogleColabRuntimeProviderTests(unittest.TestCase):
             sleeper=lambda seconds: clock_value.__setitem__(0, clock_value[0] + seconds),
         )
         runtime = provider.create_runtime(
-            "account", {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}, request_id="stable-request-id",
+            "account", {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}, request_id="00000000-0000-4000-8000-000000000001",
             timeout_seconds=10, poll_interval_seconds=1,
         )
         self.assertEqual(runtime.runtime_id, "new-runtime")
-        self.assertEqual(len(calls), 2)
-        self.assertEqual(calls[0].get_method(), "POST")
-        self.assertIn("requestId=stable-request-id", calls[0].full_url)
-        self.assertEqual(json.loads(calls[0].data), {"runtimeSpec": {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}})
-        self.assertEqual(calls[1].get_method(), "GET")
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(calls[0].get_method(), "GET")
+        self.assertIn("runtimespecs", calls[0].full_url)
+        self.assertEqual(calls[1].get_method(), "POST")
+        self.assertIn("requestId=00000000-0000-4000-8000-000000000001", calls[1].full_url)
+        self.assertEqual(json.loads(calls[1].data), {"runtimeSpec": {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}})
+        self.assertEqual(calls[2].get_method(), "GET")
+
+    def test_lists_runtime_specs_and_eligibility(self):
+        provider = GoogleColabRuntimeProvider(
+            lambda _account: "token",
+            opener=lambda *_a, **_k: response({"runtimeSpecs": [
+                {"key": {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}, "eligible": True},
+                {"key": {"variant": "VARIANT_GPU", "accelerator": "A100", "shape": "SHAPE_HIGHMEM"}, "eligible": False},
+            ]}),
+        )
+        specs = provider.list_runtime_specs("account")
+        self.assertEqual(len(specs), 2)
+        self.assertTrue(specs[0].eligible)
+        self.assertFalse(specs[1].eligible)
+
+    def test_quota_errors_are_not_mapped_to_generic_unavailable(self):
+        def opener(request, **_kwargs):
+            raise HTTPError(
+                request.full_url, 429, "quota", {},
+                io.BytesIO(b'{"error":{"code":8,"status":"RESOURCE_EXHAUSTED"}}'),
+            )
+        provider = GoogleColabRuntimeProvider(lambda _account: "token", opener=opener)
+        with self.assertRaises(BackendError) as raised:
+            provider.list_runtimes("account")
+        self.assertEqual(raised.exception.code, ErrorCode.RESOURCE_EXHAUSTED)
+
+    def test_runtime_creation_requires_uuid4_before_any_network_call(self):
+        provider = GoogleColabRuntimeProvider(
+            lambda _account: "token",
+            opener=lambda *_a, **_k: self.fail("network must not be called for invalid request ID"),
+        )
+        with self.assertRaises(BackendError) as raised:
+            provider.create_runtime(
+                "account",
+                {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"},
+                request_id="not-a-uuid",
+            )
+        self.assertEqual(raised.exception.code, ErrorCode.INVALID_ARGUMENT)
 
     def test_runtime_create_rejects_invalid_spec_before_network_call(self):
         provider = GoogleColabRuntimeProvider(

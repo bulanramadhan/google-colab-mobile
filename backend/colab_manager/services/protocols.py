@@ -19,6 +19,7 @@ from colab_manager.core.contracts import (
     FileEntrySummary,
     ProjectSummary,
     RuntimeSummary,
+    RuntimeSpecSummary,
 )
 
 
@@ -36,6 +37,8 @@ class ProjectService(Protocol):
 
 class RuntimeService(Protocol):
     def list_runtimes(self, principal: Principal, account_id: str) -> Sequence[RuntimeSummary]: ...
+
+    def list_runtime_specs(self, principal: Principal, account_id: str) -> Sequence[RuntimeSpecSummary]: ...
 
     def get_runtime(self, principal: Principal, account_id: str, runtime_id: str) -> RuntimeSummary: ...
 

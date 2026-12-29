@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Generic, Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, UUID4
 
 from colab_manager.core.contracts import (
     AccountSummary,
@@ -14,6 +14,7 @@ from colab_manager.core.contracts import (
     ExecutionSummary,
     ProjectSummary,
     RuntimeSummary,
+    RuntimeSpecSummary,
     FileEntrySummary,
     FileKind,
 )
@@ -96,6 +97,22 @@ class ProjectResponse(ResponseModel):
         )
 
 
+class RuntimeSpecResponse(ResponseModel):
+    variant: str = Field(min_length=1, max_length=64)
+    accelerator: str = Field(min_length=1, max_length=64)
+    shape: str = Field(min_length=1, max_length=64)
+    eligible: bool
+
+    @classmethod
+    def from_domain(cls, spec: RuntimeSpecSummary) -> "RuntimeSpecResponse":
+        return cls(
+            variant=spec.variant,
+            accelerator=spec.accelerator,
+            shape=spec.shape,
+            eligible=spec.eligible,
+        )
+
+
 class RuntimeResponse(ResponseModel):
     runtime_id: str = Field(min_length=1, max_length=512)
     account_id: str = Field(min_length=1, max_length=128)
@@ -125,7 +142,7 @@ class RuntimeSpecRequest(RequestModel):
 class RuntimeCreateRequest(RequestModel):
     account_id: str = Field(min_length=1, max_length=128)
     runtime_spec: RuntimeSpecRequest
-    request_id: str = Field(min_length=1, max_length=128)
+    request_id: UUID4
 
 
 class StorageEntryResponse(ResponseModel):

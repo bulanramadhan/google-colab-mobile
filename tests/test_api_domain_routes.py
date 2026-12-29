@@ -14,6 +14,7 @@ from colab_manager.core.contracts import (
     ExecutionMode,
     ProjectSummary,
     RuntimeSummary,
+    RuntimeSpecSummary,
 )
 from colab_manager.security.principal import Principal
 from colab_manager.services.local import (
@@ -47,6 +48,9 @@ class FakeRuntimeProvider:
         if account_id == "account-1":
             return (RuntimeSummary("runtime-1", account_id, "idle", "Primary"),)
         return (RuntimeSummary("runtime-2", account_id, "busy", "Secondary"),)
+
+    def list_runtime_specs(self, account_id: str):
+        return (RuntimeSpecSummary("VARIANT_CPU", "NONE", "SHAPE_STANDARD", True),)
 
 
 class FakeAccountLinkService:
@@ -221,6 +225,21 @@ class ApiDomainRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["data"][0]["runtime_id"], "runtime-1")
 
+    def test_runtime_spec_list_is_authenticated_and_account_scoped(self):
+        response = self.client.get(
+            "/api/v1/runtime-specs",
+            params={"account_id": "account-1"},
+            headers=self.auth(),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["data"][0]["eligible"])
+        denied = self.client.get(
+            "/api/v1/runtime-specs",
+            params={"account_id": "account-2"},
+            headers=self.auth(),
+        )
+        self.assertEqual(denied.status_code, 403)
+
     def test_runtime_inventory_rejects_cross_account_access(self) -> None:
         response = self.client.get(
             "/api/v1/runtimes",
@@ -245,7 +264,7 @@ class ApiDomainRouteTests(unittest.TestCase):
             json={
                 "account_id": "account-1",
                 "runtime_spec": {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"},
-                "request_id": "runtime-create-intent-1",
+                "request_id": "00000000-0000-4000-8000-000000000001",
             },
             headers=self.auth(),
         )
@@ -253,7 +272,7 @@ class ApiDomainRouteTests(unittest.TestCase):
         self.assertEqual(response.json()["data"]["runtime_id"], "runtime-created")
         self.assertEqual(
             self.runtime_lifecycle.created,
-            [("user-1", "account-1", {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}, "runtime-create-intent-1")],
+            [("user-1", "account-1", {"variant": "VARIANT_CPU", "accelerator": "NONE", "shape": "SHAPE_STANDARD"}, "00000000-0000-4000-8000-000000000001")],
         )
 
     def test_runtime_creation_rejects_cross_account(self) -> None:
