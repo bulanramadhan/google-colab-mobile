@@ -99,6 +99,15 @@ class FakeDriveService:
         self.calls.append(("read", principal.actor_id, account_id, runtime_id, path))
         return b"content"
 
+    def stream_read_file(self, principal, account_id, runtime_id, path):
+        self.calls.append(("stream-read", principal.actor_id, account_id, runtime_id, path))
+        return iter((b"streamed",))
+
+    def write_file_chunks(self, principal, account_id, runtime_id, path, chunks):
+        content = b"".join(chunks)
+        self.calls.append(("stream-write", principal.actor_id, account_id, runtime_id, path, content))
+        return FileEntrySummary(path, path.rsplit("/", 1)[-1], FileKind.FILE, len(content), "")
+
     def write_file(self, principal, account_id, runtime_id, path, content):
         self.calls.append(("write", principal.actor_id, account_id, runtime_id, path, content))
         return FileEntrySummary(path, path.rsplit("/", 1)[-1], FileKind.FILE, len(content), "")
@@ -332,6 +341,27 @@ class ApiDomainRouteTests(unittest.TestCase):
         self.assertEqual(listed.json()["data"][0]["name"], "example.txt")
         self.assertEqual(downloaded.content, b"content")
         self.assertEqual(downloaded.headers["cache-control"], "no-store")
+
+    def test_runtime_file_streaming_download_and_upload_routes(self):
+        downloaded = self.client.get(
+            "/api/v1/runtimes/runtime-1/file/stream",
+            params={"account_id": "account-1", "path": "content/large.bin"},
+            headers=self.auth("user-one-token"),
+        )
+        self.assertEqual(downloaded.status_code, 200)
+        self.assertEqual(downloaded.content, b"streamed")
+        uploaded = self.client.put(
+            "/api/v1/runtimes/runtime-1/file/stream",
+            params={"account_id": "account-1", "path": "content/upload.bin"},
+            headers=self.auth("user-one-token"),
+            content=b"chunked-content",
+        )
+        self.assertEqual(uploaded.status_code, 200)
+        self.assertEqual(uploaded.json()["data"]["size_bytes"], len(b"chunked-content"))
+        self.assertEqual(
+            self.drive.calls[-1],
+            ("stream-write", "user-1", "account-1", "runtime-1", "content/upload.bin", b"chunked-content"),
+        )
 
     def test_runtime_file_write_directory_and_delete_routes(self):
         uploaded = self.client.put(

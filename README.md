@@ -43,7 +43,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - **Backend verification gate** Full test execution, live Google OAuth/account-principal mapping, Colab runtime lifecycle/Jupyter execution, Drive file acceptance, live cancellation/recovery acceptance, manual UNKNOWN reconciliation, and platform-specific embedded-Python checks remain outstanding.
 - [ ] **API-01–API-04 remaining** Live OAuth/principal resolver integration, production rate limits, and any separately approved remote TLS/peer transport; loopback host, OIDC verifier, REST/file contracts, health routes, and event WebSocket foundations are implemented.
 - [ ] **ACC-01 partial / ACC-05 partial:** Verified Google account linking, one-owner-per-account isolation, database-backed principal resolution, and secure-store cleanup callback are implemented; per-account health/state and full cross-account suite execution remain open. **ACC-02–ACC-04** priority/failover policy remains backlog and must never bypass quota or enforcement.
-- [ ] **COLAB-01–COLAB-05 remaining** Live acceptance, full output backpressure/chunking and UI acceptance, resumable/large-file transfers, runtime capability probing, and manual UNKNOWN reconciliation.
+- [ ] **COLAB-01–COLAB-05 remaining** Live acceptance, full output backpressure/chunking and UI acceptance, persistent resumable upload sessions/transfer checkpoints, runtime capability probing, and manual UNKNOWN reconciliation.
 - [ ] **OBS-01–OBS-05 remaining** Worker lifecycle events and durable event journal exist; complete cross-platform structured logs, live output streaming, trace spans, metrics, and resource telemetry remain open.
 - [ ] **DBG-01–DBG-08** Colab preflight, error diagnosis, repair, and verification.
 - [ ] **WD-01–WD-08** Independent watchdog, peer monitoring, incident journal, and recovery.
@@ -184,3 +184,5 @@ The Colab runtime adapter requires the existing Google OAuth client to request t
 Colab output is now journaled as bounded `execution.output` events. Interactive `input()` prompts are emitted to the authenticated event WebSocket and can be answered only by principals with `executions:stdin` scope and account access; input values are never journaled and prompts expire after 120 seconds.
 
 Executions that remain `UNKNOWN` after a crash can now be reconciled only through an explicit evidence-backed API decision (`succeeded`, `failed`, or `cancelled`). The reconciliation is audited in SQLite; it never requeues or replays the code.
+
+Colab file transfer now has streaming endpoints: downloads use HTTP Range, uploads are spooled locally and sent as sequential 8 MiB Colab chunks with a final `chunk=-1`, and both are capped at 2 GiB. Buffered downloads remain capped at 40 MiB. Persistent resumable upload sessions across backend restarts and transfer checkpoints are still open.

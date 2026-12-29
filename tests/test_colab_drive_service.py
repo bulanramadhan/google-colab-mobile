@@ -66,6 +66,19 @@ class ColabDriveServiceTests(unittest.TestCase):
         self.service.delete_entry(self.owner, "account-1", "runtime-1", "content/old.txt")
         self.assertEqual([call[0] for call in self.storage.calls], ["write", "mkdir", "delete"])
 
+    def test_streaming_read_and_chunked_write_use_storage_capabilities(self):
+        self.assertEqual(
+            b"".join(self.service.stream_read_file(
+                self.owner, "account-1", "runtime-1", "content/a.txt"
+            )),
+            b"a",
+        )
+        result = self.service.write_file_chunks(
+            self.owner, "account-1", "runtime-1", "content/chunked.bin", [b"ab", b"cd"]
+        )
+        self.assertEqual(result.size_bytes, 4)
+        self.assertEqual(self.storage.calls[-1], ("write", "content/chunked.bin", b"abcd"))
+
     def test_cross_account_access_is_denied_before_storage_factory(self):
         calls = []
         service = ColabDriveService(FakeRuntimeRepository(), lambda *args: calls.append(args))

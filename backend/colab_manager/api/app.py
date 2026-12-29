@@ -4,14 +4,18 @@ from __future__ import annotations
 
 import asyncio
 import json
+import tempfile
 import ipaddress
 import uuid
 from contextlib import asynccontextmanager
+from urllib.parse import quote
 from typing import Callable, Iterable
+
+from starlette.concurrency import run_in_threadpool
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, StreamingResponse, Response
 from fastapi.exceptions import RequestValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -576,6 +580,78 @@ def create_app(
             request_id=request.state.request_id,
             data=StorageEntryResponse.from_domain(entry),
         )
+
+    @app.get("/api/v1/runtimes/{runtime_id}/file/stream")
+    def stream_runtime_file(
+        runtime_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        path: str = Query(..., min_length=1, max_length=2048),
+        principal: Principal = Depends(require_principal),
+    ):
+        if drive_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab file service is not configured.")
+        chunks = drive_service.stream_read_file(principal, account_id, runtime_id, path)
+        filename = path.rsplit("/", 1)[-1].replace('"', "")
+        return StreamingResponse(
+            chunks,
+            media_type="application/octet-stream",
+            headers={
+                "X-Request-ID": request.state.request_id,
+                "Cache-Control": "no-store",
+                "Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}",
+            },
+        )
+
+    @app.put("/api/v1/runtimes/{runtime_id}/file/stream")
+    async def stream_runtime_file_upload(
+        runtime_id: str,
+        request: Request,
+        account_id: str = Query(..., min_length=1, max_length=128),
+        path: str = Query(..., min_length=1, max_length=2048),
+        principal: Principal = Depends(require_principal),
+    ):
+        if drive_service is None:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab file service is not configured.")
+        max_upload_bytes = 2 * 1024 * 1024 * 1024
+        content_length = request.headers.get("content-length")
+        if content_length:
+            try:
+                if int(content_length) > max_upload_bytes:
+                    raise BackendError(ErrorCode.INVALID_ARGUMENT, "Upload exceeds the 2 GiB transfer limit.")
+            except ValueError:
+                raise BackendError(ErrorCode.INVALID_ARGUMENT, "Content-Length is invalid.")
+        staged = tempfile.SpooledTemporaryFile(max_size=8 * 1024 * 1024, mode="w+b")
+        total_size = 0
+        try:
+            async for block in request.stream():
+                total_size += len(block)
+                if total_size > max_upload_bytes:
+                    raise BackendError(ErrorCode.INVALID_ARGUMENT, "Upload exceeds the 2 GiB transfer limit.")
+                staged.write(block)
+            staged.seek(0)
+
+            def file_chunks():
+                while True:
+                    block = staged.read(8 * 1024 * 1024)
+                    if not block:
+                        break
+                    yield block
+
+            entry = await run_in_threadpool(
+                drive_service.write_file_chunks,
+                principal,
+                account_id,
+                runtime_id,
+                path,
+                file_chunks(),
+            )
+            return ApiResponse[StorageEntryResponse](
+                request_id=request.state.request_id,
+                data=StorageEntryResponse.from_domain(entry),
+            )
+        finally:
+            staged.close()
 
     @app.post("/api/v1/runtimes/{runtime_id}/directories")
     def create_runtime_directory(

@@ -17,6 +17,8 @@ class FakeResponse:
     def __init__(self, payload: bytes, final_url: str = "https://runtime.googleusercontent.com/base") -> None:
         self.stream = io.BytesIO(payload)
         self.final_url = final_url
+        self.headers = {}
+        self.status = 200
 
     def __enter__(self):
         return self
@@ -29,6 +31,16 @@ class FakeResponse:
 
     def geturl(self):
         return self.final_url
+
+    def getcode(self):
+        return self.status
+
+
+class RangeResponse(FakeResponse):
+    def __init__(self, payload: bytes, content_range: str):
+        super().__init__(payload)
+        self.status = 206
+        self.headers = {"Content-Range": content_range}
 
 
 class ColabDriveStorageTests(unittest.TestCase):
@@ -62,6 +74,35 @@ class ColabDriveStorageTests(unittest.TestCase):
             opener=lambda request, **_kwargs: FakeResponse(b"raw-bytes"),
         )
         self.assertEqual(storage.read_bytes("content/file.bin"), b"raw-bytes")
+
+    def test_download_stream_uses_sequential_http_ranges(self):
+        calls = []
+        responses = iter([
+            RangeResponse(b"abcd", "bytes 0-3/8"),
+            RangeResponse(b"efgh", "bytes 4-7/8"),
+        ])
+        def opener(request, **_kwargs):
+            calls.append(request)
+            return next(responses)
+        storage = ColabDriveStorage("runtimes/r1", lambda _name: self.connection, opener=opener)
+        self.assertEqual(b"".join(storage.iter_read_bytes("content/file.bin", chunk_size=4)), b"abcdefgh")
+        self.assertEqual(calls[0].get_header("Range"), "bytes=0-3")
+        self.assertEqual(calls[1].get_header("Range"), "bytes=4-7")
+
+    def test_large_upload_uses_numbered_chunks_and_final_minus_one(self):
+        calls = []
+        def opener(request, **_kwargs):
+            calls.append(request)
+            return FakeResponse(b'{"name":"file.bin"}')
+        storage = ColabDriveStorage("runtimes/r1", lambda _name: self.connection, opener=opener)
+        entry = storage.write_chunks(
+            "content/file.bin",
+            (b"one", b"two", b"three"),
+        )
+        self.assertEqual(entry.size_bytes, 11)
+        bodies = [json.loads(call.data) for call in calls]
+        self.assertEqual([body["chunk"] for body in bodies], [1, 2, -1])
+        self.assertEqual([base64.b64decode(body["content"]) for body in bodies], [b"one", b"two", b"three"])
 
     def test_upload_is_bounded_and_base64_encoded(self):
         calls = []
