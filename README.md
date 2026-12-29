@@ -27,7 +27,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - **CORE-02** Secret-free validated settings, explicit DI container, and ordered lifecycle manager merged to `develop`; 9 tests pass. Static analysis and Python 3.10/Chaquopy compatibility remain open.
 - **CORE-03** Versioned SQLite schema, repositories, transaction handling, and account/project integrity constraints merged to `develop`; 9 storage tests pass. Platform compatibility remains open.
 - **CORE-04** Shared StorageProvider contract and bounded root-confined local adapter merged to `develop`; 6 file tests pass; combined 29-test suite, editable install, and compileall pass. Google Drive and platform-native providers remain open.
-- **API-01** Authenticated v1 account/project/execution routes now delegate to SEC-03 services; 10 API tests cover auth, ownership, idempotency, cancellation, and safe errors. Execution routes create queued records only.
+- **SEC-07** NAT/CGNAT is a hard connectivity requirement: direct paths are preferred, but ICE and authenticated TURN-over-TLS on port 443 are mandatory fallbacks; no self-hosted VPS dependency.
 
 - **SEC-01** Threat model and 18-case security test plan owner-reviewed. Android local execution and Colab runtime/Drive exposure accepted as explicit risks; NAT/CGNAT traversal is a mandatory connectivity requirement. Implementation and executable verification remain open.
 - **SEC-02** Cross-platform authentication architecture and 15 negative-test scenarios documented; OAuth implementation and live verification remain open.
