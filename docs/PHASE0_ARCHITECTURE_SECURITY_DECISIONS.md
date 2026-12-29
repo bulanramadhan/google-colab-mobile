@@ -296,7 +296,7 @@ Do not assume the current OAuth client has these redirect/origin settings; they 
 
 ## 19. Legacy wrapper retirement and roadmap consistency (PLAN-AUD-15)
 
-The active operator workflow must not call `main.py` while it delegates to `scripts/colab_manager.py`, nor call `scripts/colab_manager.py`, `colab-manager.sh`, `colab exec`, or wrapper-based execution. Those files are retained historical artifacts only until a later, explicitly authorized code cleanup.
+The active operator workflow must not call `main.py` while it delegates to `scripts/colab_manager.py`, nor call `scripts/colab_manager.py`, `colab-manager.sh`, `colab exec`, or wrapper-based execution. Those files remain historical artifacts, but the user-facing `main.py` and `scripts/colab_manager.py` entrypoints now fail closed and cannot launch the legacy CLI workflow. Internal helper functions in the retired module are not supported APIs.
 
 All documentation must label these entrypoints as retired/non-supported, including the older development roadmap. A direct Python entrypoint is not automatically approved merely because it is Python; it must be inspected and tied to the currently supported native Colab notebook workflow. Do not claim a verified replacement build command until it has been tested in the actual supported environment.
 
