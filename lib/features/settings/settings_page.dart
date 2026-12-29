@@ -17,7 +17,9 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   static const _autoMountKey = 'auto_mount_drive';
+  static const _autoRecoverKey = 'auto_recover_colab_session';
   bool _autoMountDrive = true;
+  bool _autoRecoverSession = true;
 
   @override
   void initState() {
@@ -28,7 +30,10 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _loadPreferences() async {
     final preferences = await SharedPreferences.getInstance();
     if (mounted) {
-      setState(() => _autoMountDrive = preferences.getBool(_autoMountKey) ?? true);
+      setState(() {
+        _autoMountDrive = preferences.getBool(_autoMountKey) ?? true;
+        _autoRecoverSession = preferences.getBool(_autoRecoverKey) ?? true;
+      });
     }
   }
 
@@ -36,6 +41,12 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() => _autoMountDrive = value);
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool(_autoMountKey, value);
+  }
+
+  Future<void> _setAutoRecover(bool value) async {
+    setState(() => _autoRecoverSession = value);
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(_autoRecoverKey, value);
   }
 
   @override
@@ -93,14 +104,28 @@ class _SettingsPageState extends State<SettingsPage> {
                 )),
         const SizedBox(height: 8),
         Card(
-          child: SwitchListTile(
-            value: _autoMountDrive,
-            onChanged: _setAutoMount,
-            secondary: const Icon(Icons.cloud_sync_rounded),
-            title: const Text('Auto-mount Google Drive'),
-            subtitle: const Text(
-              'Check Drive before each task and mount it only when it is not already connected.',
-            ),
+          child: Column(
+            children: [
+              SwitchListTile(
+                value: _autoMountDrive,
+                onChanged: _setAutoMount,
+                secondary: const Icon(Icons.cloud_sync_rounded),
+                title: const Text('Auto-mount Google Drive'),
+                subtitle: const Text(
+                  'Check Drive before each task and mount it only when it is not already connected.',
+                ),
+              ),
+              const Divider(height: 1),
+              SwitchListTile(
+                value: _autoRecoverSession,
+                onChanged: _setAutoRecover,
+                secondary: const Icon(Icons.restart_alt_rounded),
+                title: const Text('Auto-recover Colab connection'),
+                subtitle: const Text(
+                  'When a remote connection fails, check whether the same runtime still exists and refresh its connection. Does not automatically rerun code or create replacement compute.',
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 22),
