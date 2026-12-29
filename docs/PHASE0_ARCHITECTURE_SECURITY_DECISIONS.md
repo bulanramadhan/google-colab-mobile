@@ -2,7 +2,7 @@
 
 Status: **Remediation draft — pending independent review**
 Date: 2026-12-29
-Scope: PLAN-AUD-01 through PLAN-AUD-18
+Scope: PLAN-AUD-01 through PLAN-AUD-19
 Rule: This document records design constraints only. It does not implement or authorize application features.
 
 ## 1. Android service boundary (PLAN-AUD-01)
@@ -305,6 +305,22 @@ All documentation must label these entrypoints as retired/non-supported, includi
 
 These decisions remediate design gaps on paper only. They have not been implemented, tested against a running app, or validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-10 remain **Remediated — Pending Review**; PLAN-AUD-11..PLAN-AUD-18 remain open. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
 
+
+
+## 21. Existing signing identity enforcement in build scripts (PLAN-AUD-19)
+
+The repository's current build scripts do not satisfy the fixed-signing-identity policy. Both `scripts/build_android.py` and `scripts/build_android.sh` can generate a new debug keystore if their own configured Drive path does not contain one. They verify that the APK matches the keystore selected by that script, but do not compare the signing certificate against the already registered SHA-1 fingerprint.
+
+The established canonical Drive keystore location is `/content/drive/MyDrive/colab-projects/google-colab-manager/keys/debug.keystore`. The current scripts instead use `/content/drive/MyDrive/colab-projects/google-colab-mobile/keystore/debug.keystore`. This path mismatch must not be resolved by copying, regenerating, or silently substituting a key.
+
+Required remediation before any build is authorized:
+- Use only the canonical existing keystore path and existing alias/credentials already established for the project.
+- Never generate a debug keystore automatically. Missing, unreadable, or invalid canonical keystore is a hard failure requiring owner-led recovery of the existing key.
+- Extract the actual certificate SHA-1 and compare it byte-for-byte (normalized case/colon formatting only) with the fixed registered fingerprint `D4:61:2F:51:53:85:01:80:93:93:2D:AB:2F:CE:F5:95:FB:F3:59:6B` before build.
+- Verify the final APK certificate against that same fixed fingerprint, not merely against whichever keystore happened to be used.
+- Do not create, delete, or replace Google OAuth clients, package IDs, or signing identities.
+
+No build-script code was changed during this audit. This finding remains open until the policy is enforced and a controlled verification proves that the existing keystore and APK certificate match the registered fingerprint.
 
 ## Normative references used for this design review
 
