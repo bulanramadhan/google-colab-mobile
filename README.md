@@ -46,7 +46,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [ ] **OBS-01–OBS-05** Real-time event stream, logs, tracing, metrics, and durable journal.
 - [ ] **DBG-01–DBG-08** Colab preflight, error diagnosis, repair, and verification.
 - [ ] **WD-01–WD-08** Independent watchdog, peer monitoring, incident journal, and recovery.
-- [ ] **MCP-01–MCP-08** Custom MCP Server hosted in the user's Colab runtime, secured AI-client transport, lifecycle/recovery, and tool-level authorization. Google-managed Colab MCP client integration is not the project server architecture.
+- [ ] **MCP-01–MCP-08** Project-owned custom MCP Server design. Colab-runtime hosting is pending acceptable-use/policy confirmation and authenticated HTTPS ingress feasibility; do not deploy or mark complete before both gates pass.
 - [ ] **CLI-01–CLI-07** Standalone user CLI.
 - [ ] **PLAT-01–PLAT-08** Android, Windows, Linux, macOS, Desktop, and Web runtime adapters.
 - [ ] **QA-01–QA-07** Cross-platform quality, security audit, and release.
