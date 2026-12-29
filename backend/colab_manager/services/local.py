@@ -76,7 +76,7 @@ class LocalProjectService:
 
 
 class LocalExecutionService:
-    """Creates durable queued records; it does not execute code in this milestone."""
+    """Persists fully-described jobs; execution is delegated to an explicit worker."""
 
     def __init__(
         self,
@@ -91,10 +91,15 @@ class LocalExecutionService:
     def submit(self, principal: Principal, request: ExecutionRequest) -> ExecutionSummary:
         self._policy.require_scope(principal, "executions:create")
         self._policy.require_account_access(principal, request.account_id)
-        if not request.idempotency_key or not request.idempotency_key.strip() or len(request.idempotency_key) > 128 or not request.source_uri.strip():
+        if (
+            not request.idempotency_key
+            or not request.idempotency_key.strip()
+            or len(request.idempotency_key) > 128
+            or not request.source_uri.strip()
+        ):
             raise BackendError(
                 ErrorCode.INVALID_ARGUMENT,
-                "A valid idempotency key is required for execution submission.",
+                "A valid idempotency key and source URI are required for execution submission.",
             )
         project = self._projects.get(request.project_id)
         if project is None:
@@ -140,11 +145,12 @@ class LocalExecutionService:
             updated_at=timestamp,
             idempotency_key=request.idempotency_key,
             request_fingerprint=fingerprint,
+            source_uri=request.source_uri,
+            mode=request.mode,
         )
         try:
             self._executions.save(execution)
         except sqlite3.IntegrityError as exc:
-            # Concurrent retries can race on the unique account/idempotency index.
             existing = self._executions.find_by_idempotency_key(
                 request.account_id, request.idempotency_key
             )

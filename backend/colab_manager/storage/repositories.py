@@ -7,6 +7,7 @@ from typing import Sequence
 
 from colab_manager.core.contracts import (
     AccountSummary,
+    ExecutionMode,
     ExecutionState,
     ExecutionSummary,
     ProjectSummary,
@@ -100,16 +101,44 @@ class ProjectRepository:
 
 
 class ExecutionRepository:
+    _SELECT_COLUMNS = (
+        "execution_id, account_id, project_id, runtime_id, state, created_at, "
+        "updated_at, idempotency_key, request_fingerprint, source_uri, mode"
+    )
+
     def __init__(self, database: SqliteDatabase) -> None:
         self._database = database
+
+    @staticmethod
+    def _from_row(row: sqlite3.Row) -> ExecutionSummary:
+        try:
+            state = ExecutionState(row["state"])
+            mode = ExecutionMode(row["mode"]) if row["mode"] is not None else None
+        except ValueError as exc:
+            raise RuntimeError("Stored execution state or mode is invalid.") from exc
+        return ExecutionSummary(
+            execution_id=row["execution_id"],
+            account_id=row["account_id"],
+            project_id=row["project_id"],
+            runtime_id=row["runtime_id"],
+            state=state,
+            created_at=row["created_at"],
+            updated_at=row["updated_at"],
+            idempotency_key=row["idempotency_key"],
+            request_fingerprint=row["request_fingerprint"],
+            source_uri=row["source_uri"],
+            mode=mode,
+        )
 
     def save(self, execution: ExecutionSummary) -> None:
         with self._database.transaction() as connection:
             connection.execute(
                 """
                 INSERT INTO executions(
-                    execution_id, account_id, project_id, runtime_id, state, created_at, updated_at, idempotency_key, request_fingerprint
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    execution_id, account_id, project_id, runtime_id, state,
+                    created_at, updated_at, idempotency_key, request_fingerprint,
+                    source_uri, mode
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(execution_id) DO UPDATE SET
                     account_id = excluded.account_id,
                     project_id = excluded.project_id,
@@ -117,7 +146,9 @@ class ExecutionRepository:
                     state = excluded.state,
                     updated_at = excluded.updated_at,
                     idempotency_key = excluded.idempotency_key,
-                    request_fingerprint = excluded.request_fingerprint
+                    request_fingerprint = excluded.request_fingerprint,
+                    source_uri = excluded.source_uri,
+                    mode = excluded.mode
                 """,
                 (
                     execution.execution_id,
@@ -129,64 +160,29 @@ class ExecutionRepository:
                     execution.updated_at,
                     execution.idempotency_key,
                     execution.request_fingerprint,
+                    execution.source_uri,
+                    execution.mode.value if execution.mode else None,
                 ),
             )
 
     def get(self, execution_id: str) -> ExecutionSummary | None:
         with self._database.connection() as connection:
             row = connection.execute(
-                """
-                SELECT execution_id, account_id, project_id, runtime_id, state, created_at, updated_at, idempotency_key, request_fingerprint
-                FROM executions WHERE execution_id = ?
-                """,
+                f"SELECT {self._SELECT_COLUMNS} FROM executions WHERE execution_id = ?",
                 (execution_id,),
             ).fetchone()
-        if row is None:
-            return None
-        try:
-            state = ExecutionState(row["state"])
-        except ValueError as exc:
-            raise RuntimeError("Stored execution state is invalid.") from exc
-        return ExecutionSummary(
-            execution_id=row["execution_id"],
-            account_id=row["account_id"],
-            project_id=row["project_id"],
-            runtime_id=row["runtime_id"],
-            state=state,
-            created_at=row["created_at"],
-            updated_at=row["updated_at"],
-            idempotency_key=row["idempotency_key"],
-            request_fingerprint=row["request_fingerprint"],
-        )
-
+        return self._from_row(row) if row is not None else None
 
     def find_by_idempotency_key(
         self, account_id: str, idempotency_key: str
     ) -> ExecutionSummary | None:
         with self._database.connection() as connection:
             row = connection.execute(
-                """
-                SELECT execution_id, account_id, project_id, runtime_id, state,
-                       created_at, updated_at, idempotency_key, request_fingerprint
+                f"""
+                SELECT {self._SELECT_COLUMNS}
                 FROM executions
                 WHERE account_id = ? AND idempotency_key = ?
                 """,
                 (account_id, idempotency_key),
             ).fetchone()
-        if row is None:
-            return None
-        try:
-            state = ExecutionState(row["state"])
-        except ValueError as exc:
-            raise RuntimeError("Stored execution state is invalid.") from exc
-        return ExecutionSummary(
-            execution_id=row["execution_id"],
-            account_id=row["account_id"],
-            project_id=row["project_id"],
-            runtime_id=row["runtime_id"],
-            state=state,
-            created_at=row["created_at"],
-            updated_at=row["updated_at"],
-            idempotency_key=row["idempotency_key"],
-            request_fingerprint=row["request_fingerprint"],
-        )
+        return self._from_row(row) if row is not None else None

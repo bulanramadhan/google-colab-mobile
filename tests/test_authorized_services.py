@@ -12,7 +12,6 @@ from colab_manager.core.contracts import (
     ProjectSummary,
 )
 from colab_manager.core.errors import BackendError, ErrorCode
-from colab_manager.security.policy import AuthorizationPolicy
 from colab_manager.security.principal import Principal
 from colab_manager.services.local import (
     LocalAccountService,
@@ -36,24 +35,15 @@ class AuthorizedServiceTests(unittest.TestCase):
         self.executions = ExecutionRepository(self.database)
         self.accounts.save(AccountSummary("account-1", "one@example.test"))
         self.accounts.save(AccountSummary("account-2", "two@example.test"))
-        self.projects.save(
-            ProjectSummary("project-1", "Project One", "project://one", "account-1")
-        )
-        self.projects.save(
-            ProjectSummary("project-2", "Project Two", "project://two", "account-2")
-        )
+        self.projects.save(ProjectSummary("project-1", "Project One", "project://one", "account-1"))
+        self.projects.save(ProjectSummary("project-2", "Project Two", "project://two", "account-2"))
         self.principal = Principal(
             "user-1",
             frozenset({"account-1"}),
-            frozenset(
-                {
-                    "accounts:read",
-                    "projects:read",
-                    "executions:create",
-                    "executions:read",
-                    "executions:cancel",
-                }
-            ),
+            frozenset({
+                "accounts:read", "projects:read", "executions:create",
+                "executions:read", "executions:cancel",
+            }),
         )
         self.account_service = LocalAccountService(self.accounts)
         self.project_service = LocalProjectService(self.projects)
@@ -102,15 +92,14 @@ class AuthorizedServiceTests(unittest.TestCase):
             self.execution_service.submit(self.principal, request)
         self.assertEqual(raised.exception.code, ErrorCode.INVALID_ARGUMENT)
 
-    def test_idempotent_submission_returns_existing_execution(self) -> None:
+    def test_idempotent_submission_persists_worker_payload(self) -> None:
         first = self.execution_service.submit(self.principal, self.request())
         retry = self.execution_service.submit(self.principal, self.request())
         self.assertEqual(first.execution_id, retry.execution_id)
         self.assertEqual(first.state, ExecutionState.QUEUED)
-        self.assertEqual(
-            self.executions.find_by_idempotency_key("account-1", "intent-1"),
-            first,
-        )
+        self.assertEqual(first.source_uri, "project://main.py")
+        self.assertEqual(first.mode, ExecutionMode.LOCAL)
+        self.assertEqual(self.executions.find_by_idempotency_key("account-1", "intent-1"), first)
 
     def test_reusing_idempotency_key_for_different_request_is_conflict(self) -> None:
         self.execution_service.submit(self.principal, self.request())
@@ -127,18 +116,12 @@ class AuthorizedServiceTests(unittest.TestCase):
 
     def test_cross_account_project_submission_is_denied(self) -> None:
         with self.assertRaises(BackendError) as raised:
-            self.execution_service.submit(
-                self.principal,
-                self.request(account_id="account-1", project_id="project-2"),
-            )
+            self.execution_service.submit(self.principal, self.request(project_id="project-2"))
         self.assertEqual(raised.exception.code, ErrorCode.PERMISSION_DENIED)
 
     def test_execution_read_and_cancel_enforce_scope_and_owner(self) -> None:
         execution = self.execution_service.submit(self.principal, self.request())
-        self.assertEqual(
-            self.execution_service.get_execution(self.principal, execution.execution_id),
-            execution,
-        )
+        self.assertEqual(self.execution_service.get_execution(self.principal, execution.execution_id), execution)
         cancelled = self.execution_service.cancel(self.principal, execution.execution_id)
         self.assertEqual(cancelled.state, ExecutionState.CANCELLED)
         with self.assertRaises(BackendError) as repeated:

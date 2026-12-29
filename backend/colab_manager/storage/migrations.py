@@ -105,6 +105,14 @@ MIGRATIONS = (
             "CREATE INDEX idx_runtimes_account_state ON runtimes(account_id, state)",
         ),
     ),
+    Migration(
+        version=6,
+        statements=(
+            "ALTER TABLE executions ADD COLUMN source_uri TEXT",
+            "ALTER TABLE executions ADD COLUMN mode TEXT",
+            "CREATE INDEX idx_executions_state_created ON executions(state, created_at)",
+        ),
+    ),
 )
 
 

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from colab_manager.core.contracts import (
     AccountSummary,
+    ExecutionMode,
     ExecutionState,
     ExecutionSummary,
     ProjectSummary,
@@ -39,11 +40,11 @@ class StorageRepositoryTests(unittest.TestCase):
     def test_migrations_apply_once_and_set_foreign_keys(self) -> None:
         self.database.initialize()
         with self.database.connection() as connection:
-            self.assertEqual(current_schema_version(connection), 5)
+            self.assertEqual(current_schema_version(connection), 6)
             self.assertEqual(connection.execute("PRAGMA foreign_keys").fetchone()[0], 1)
         self.database.initialize()
         with self.database.connection() as connection:
-            self.assertEqual(connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0], 5)
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0], 6)
 
     def test_account_and_project_round_trip(self) -> None:
         self.database.initialize()
@@ -69,6 +70,8 @@ class StorageRepositoryTests(unittest.TestCase):
             updated_at="2026-12-29T00:00:00Z",
             idempotency_key="intent-1",
             request_fingerprint="fingerprint-1",
+            source_uri="project://main.py",
+            mode=ExecutionMode.COLAB,
         )
         self.executions.save(execution)
         self.assertEqual(self.executions.get("execution-1"), execution)
@@ -82,9 +85,15 @@ class StorageRepositoryTests(unittest.TestCase):
             updated_at="2026-12-29T00:01:00Z",
             idempotency_key=execution.idempotency_key,
             request_fingerprint=execution.request_fingerprint,
+            source_uri=execution.source_uri,
+            mode=execution.mode,
         )
         self.executions.save(updated)
         self.assertEqual(self.executions.get("execution-1"), updated)
+        self.assertEqual(
+            self.executions.find_by_idempotency_key("account-1", "intent-1"),
+            updated,
+        )
 
     def test_foreign_keys_reject_unowned_account_or_project(self) -> None:
         self.database.initialize()

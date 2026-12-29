@@ -65,3 +65,5 @@ class ExecutionSummary:
     runtime_id: str | None = None
     idempotency_key: str | None = None
     request_fingerprint: str | None = None
+    source_uri: str | None = None
+    mode: ExecutionMode | None = None
