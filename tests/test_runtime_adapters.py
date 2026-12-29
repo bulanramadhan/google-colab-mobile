@@ -52,6 +52,12 @@ class RuntimeAdapterTests(unittest.TestCase):
         self.assertEqual(self.registry.probe(PlatformKind.LINUX), self.capabilities)
         self.assertEqual(self.registry.registered_platforms(), (PlatformKind.LINUX,))
 
+    def test_adapter_start_and_stop_are_explicit(self) -> None:
+        self.adapter.start()
+        self.adapter.stop()
+        self.assertTrue(self.adapter.started)
+        self.assertTrue(self.adapter.stopped)
+
     def test_duplicate_platform_registration_is_rejected(self) -> None:
         self.registry.register(self.adapter)
         with self.assertRaises(ValueError):
@@ -108,9 +114,15 @@ class RuntimeAdapterTests(unittest.TestCase):
             embedded=False,
             features=frozenset(),
         )
-        self.registry.register(FakeRuntimeAdapter(wrong))
-        with self.assertRaises(BackendError):
+        class MismatchedAdapter(FakeRuntimeAdapter):
+            @property
+            def platform_id(self) -> PlatformKind:
+                return PlatformKind.LINUX
+
+        self.registry.register(MismatchedAdapter(wrong))
+        with self.assertRaises(BackendError) as raised:
             self.registry.probe(PlatformKind.LINUX)
+        self.assertEqual(raised.exception.code, ErrorCode.INTERNAL)
 
 
 if __name__ == "__main__":
