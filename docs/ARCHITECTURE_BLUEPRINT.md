@@ -73,7 +73,7 @@ Proposed package boundaries:
 - `backend/watchdog`: heartbeat, external health probes, incident detection and recovery triggers.
 - `backend/api`: versioned REST and WebSocket endpoints.
 
-FastAPI is the API host, Pydantic defines contracts, SQLAlchemy/SQLite provides local persistence, and asyncio coordinates asynchronous work. Keep core services callable without starting FastAPI so Android, CLI, MCP, and tests can reuse them.
+FastAPI is the API host and Pydantic defines API contracts. The initial local persistence adapter uses Python's standard-library sqlite3 with versioned migrations to maximize embedded-runtime compatibility; SQLAlchemy may be evaluated only after the Android runtime compatibility matrix is proven. Async coordination belongs in adapters and service boundaries, not as a mandatory import for core contracts. Keep core services callable without starting FastAPI so Android, CLI, MCP, and tests can reuse them.
 
 ## 5. Platform runtime model
 
