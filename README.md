@@ -17,13 +17,13 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **PLAN-05** Batch status checklist added to the roadmap to keep implementation, tests, Kanban, progress log, and commit evidence synchronized.
 
 ### In Progress
-- None. Phase 0 planning is complete; feature implementation has not started.
+- **PLAN-AUDIT-01..PLAN-AUDIT-10** Phase 0 audit in progress; findings remain open. Feature implementation is prohibited.
 
 ### Ready
-- [ ] **SHA-01** Create the detailed threat model before implementing security controls or exposing new API/MCP capabilities.
+- None. Security work and feature implementation are held until the Phase 0 plan audit passes.
 
 ### Backlog
-- [ ] **SHA-02–SHA-18** Security threat model and hardening requirements.
+- [ ] **SHA-01–SHA-12** Security foundation roadmap (not started; held behind the plan-audit gate).
 - [ ] **CORE-01–CORE-07** Shared Python backend core and service interfaces.
 - [ ] **API-01–API-04** Versioned REST/WebSocket API and health endpoints.
 - [ ] **ACC-01–ACC-05** Multi-account policy and safe failover.
@@ -40,13 +40,13 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [ ] **WD-08 / MCP-08** AI cannot wake a Colab-hosted MCP endpoint after Colab stops unless an independent authorized device/control path is reachable. No VPS is planned; initial support targets local/LAN and explicitly reachable peers. Universal internet P2P reachability is not assumed.
 
 ### Current execution pointer
-- **Current phase:** Phase 0 — Architecture and project governance — complete (PLAN-01..PLAN-05).
-- **Next item:** SHA-01 threat model; no feature implementation begins before the security foundation is completed.
+- **Current phase:** Phase 0 — Architecture and project governance — audit in progress (PLAN-01..PLAN-05 are authored but not audit-cleared).
+- **Next item:** Close PLAN-AUD-01..PLAN-AUD-10 and pass an independent second review. SHA/security work and all feature implementation remain on hold.
 - **Active implementation:** None.
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
 
-See also: [Architecture Blueprint](docs/ARCHITECTURE_BLUEPRINT.md) · [Feature Roadmap](docs/FEATURE_ROADMAP.md) · [Security SHA Register](docs/SECURITY_SHA_REGISTER.md).
+See also: [Architecture Blueprint](docs/ARCHITECTURE_BLUEPRINT.md) · [Feature Roadmap](docs/FEATURE_ROADMAP.md) · [Security SHA Register](docs/SECURITY_SHA_REGISTER.md) · [Phase 0 Plan Audit](docs/PLAN_AUDIT_REPORT.md).
 
 ## Features in this branch
 
@@ -82,7 +82,7 @@ The native bridge also clears an individual rejected token from Google's cache a
 Configured Google Cloud project: `fourth-fact-515800-c7`.
 
 - Android package: `com.bulanramadhan.googlecolabmanager`.
-- Android OAuth client: `Colab Manager Android`, which must contain the SHA-1 printed by `scripts/build_android.sh` for the persistent Drive-backed debug keystore. The build script now creates/restores that keystore at `keystore/debug.keystore` on Google Drive, so fresh Colab VMs use the same signing identity.
+- Android OAuth client: existing `Colab Manager Android`. Reuse the already registered signing certificate SHA-1; do not create a new OAuth client or signing identity. The build must validate the actual keystore fingerprint against the existing registration and stop on mismatch.
 - Web OAuth client: `Colab Manager Web`.
 - Colab API: enabled.
 - OAuth audience: External / Testing, with the owner's Google account added as a test user.
@@ -91,39 +91,9 @@ Configured Google Cloud project: `fourth-fact-515800-c7`.
 
 The Web client ID can be overridden for another Google Cloud project using `GOOGLE_SERVER_CLIENT_ID`. For Android Google Sign-In, the Android OAuth client must match both package name `com.bulanramadhan.googlecolabmanager` and the SHA-1 printed during the build. If account selection returns `GoogleSignInExceptionCode.canceled` immediately after choosing an account, verify this Android client registration and confirm the Web client ID belongs to the same Google Cloud project. The plugin may report configuration errors as cancellation. Do not register the Web client ID as an Android client or vice versa.
 
-## Termux launcher (Python)
+## Build and Colab workflow note
 
-Termux tetap menggunakan Google Colab CLI yang sudah dipasang dan diautentikasi sebelumnya. Script pengelola Termux kini menggunakan Python, tetapi alur runtime tidak diubah: tetap memakai `colab status`, `colab new`, `colab drivemount`, dan **`colab exec`**. Tidak ada OAuth client/token terpisah dan tidak ada perubahan pada autentikasi atau layanan di aplikasi Android.
-
-Pasang kebutuhan dasar di Termux:
-
-```bash
-pkg update
-pkg install python
-```
-
-Build Android debug dengan satu perintah:
-
-```bash
-python3 main.py
-```
-
-Untuk build release:
-
-```bash
-python3 main.py release
-```
-
-Jika ingin membuka menu pengelola runtime atau menjalankan script lain secara manual:
-
-```bash
-python3 scripts/colab_manager.py
-python3 scripts/colab_manager.py path/to/script.py
-```
-
-Argumen setelah path diteruskan ke script remote. Nama session dapat diubah melalui variabel lingkungan `COLAB_SESSION_NAME`; batas ukuran arsip default 32 MB dan dapat diubah melalui `COLAB_MAX_UPLOAD_MB`.
-
-Script memeriksa atau membuat session, memeriksa/mount Google Drive, mengemas file proyek beserta dependensi lokal yang relevan, lalu menjalankannya melalui `colab exec`. Toolchain Flutter/Android tetap dipasang dan digunakan di runtime Colab, bukan di Termux. Script `scripts/setup_colab_android.py` adalah bootstrap toolchain sisi Colab, bukan installer Termux.
+Legacy Termux Colab Manager wrapper instructions are intentionally not presented as the current workflow. Do not use `colab-manager.sh`, `colab_manager.sh`, `colab exec`, or wrapper-based execution for new project work. Use the direct Python entry points and native Google Colab notebook/runtime workflow documented by the active task. This section is a project policy note, not a claim that the current build workflow has been freshly verified.
 
 ## Build locally
 
