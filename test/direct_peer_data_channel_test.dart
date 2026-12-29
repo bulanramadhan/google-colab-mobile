@@ -9,7 +9,7 @@ void main() {
       expect(DirectPeerDataChannel.isValidPeerId(''), isFalse);
       expect(DirectPeerDataChannel.isValidPeerId('../other-peer'), isFalse);
       expect(DirectPeerDataChannel.isValidPeerId('peer with spaces'), isFalse);
-      expect(DirectPeerDataChannel.isValidPeerId('x' * 257), isFalse);
+      expect(DirectPeerDataChannel.isValidPeerId(List.filled(257, 'x').join()), isFalse);
     });
 
     test('accepts STUN endpoints and rejects TURN or malformed values', () {
