@@ -6,7 +6,7 @@ import logging
 from threading import Event, Thread
 from typing import Protocol
 
-from colab_manager.core.contracts import ExecutionClaim, ExecutionSummary, ExecutionState
+from colab_manager.core.contracts import ExecutionClaim, ExecutionMode, ExecutionSummary, ExecutionState
 from colab_manager.observability.events import EventInput, EventJournal, EventSeverity
 from colab_manager.storage.repositories import ExecutionRepository
 
@@ -164,3 +164,19 @@ class ExecutionWorkerLoop:
                 result = None
             if result is None:
                 self._stop_event.wait(self._poll_interval)
+
+
+class ModeDispatchExecutionAdapter:
+    """Routes jobs to the local or Colab executor without retrying either."""
+
+    def __init__(self, local_adapter: ExecutionAdapter, colab_adapter: ExecutionAdapter) -> None:
+        self._adapters = {
+            ExecutionMode.LOCAL: local_adapter,
+            ExecutionMode.COLAB: colab_adapter,
+        }
+
+    def execute(self, execution: ExecutionSummary) -> None:
+        adapter = self._adapters.get(execution.mode)
+        if adapter is None:
+            raise KnownExecutionFailure("Execution mode has no configured adapter.")
+        adapter.execute(execution)
