@@ -205,7 +205,11 @@ def main() -> int:
         ).stdout
         apk_match = re.search(r"certificate SHA-1 digest:\s*([0-9A-Fa-f]+)", apk_info)
         normalized_key = key_sha1.replace(":", "").upper()
-        if (not apk_match or apk_match.group(1).upper() != normalized_key\n                or apk_match.group(1).upper() != EXPECTED_ANDROID_SHA1.replace(":", "").upper()):
+        if (
+            not apk_match
+            or apk_match.group(1).upper() != normalized_key
+            or apk_match.group(1).upper() != EXPECTED_ANDROID_SHA1.replace(":", "").upper()
+        ):
             raise RuntimeError("SHA-1 sertifikat APK tidak cocok dengan keystore.\n" + apk_info)
         info("[SUCCESS] Verifikasi sertifikat APK: cocok dengan keystore.")
 
