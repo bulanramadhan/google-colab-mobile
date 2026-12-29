@@ -61,7 +61,7 @@ The shared core exposes one policy decision point, conceptually:
 
 - `AuthorizationPolicy` now enforces required scopes and account ownership.
 - `LocalAccountService`, `LocalProjectService`, and `LocalExecutionService` enforce authorization inside service methods, not only at the API boundary.
-- Execution submission requires an idempotency key, persists it with a request fingerprint, returns the original record for an identical retry, and rejects reuse with a different request.
+- Execution submission requires an idempotency key, persists it with a SHA-256 request fingerprint, returns the original record for an identical retry, and rejects reuse with a different request. Schema migrations v3/v4 add the unique key and fingerprint.
 - Tests cover missing scopes, cross-account reads, project/account mismatch, foreign execution access, cancellation state, and idempotency conflicts.
 - Not implemented: full role templates, explicit approval records, session-strength checks, AI/MCP tool allowlists, policy versioning, and per-item batch authorization.
 
