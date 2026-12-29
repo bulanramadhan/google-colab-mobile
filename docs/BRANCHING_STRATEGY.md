@@ -49,6 +49,39 @@ Separate branches isolate commit histories; they do not automatically prevent tw
 - Rebase/update a feature branch from `develop` before opening or merging its PR; do not force-push `develop` or `main`.
 - Merge one PR at a time when changes overlap. Run integration tests after each merge.
 
+## GitHub repository rules to enable
+
+The current GitHub branch listing reports the branches as unprotected. Configure these rules in **Repository → Settings → Rules → Rulesets** (or Branches → Branch protection rules if using classic protection):
+
+### Rule for `main`
+- Target branch: `main`.
+- Require a pull request before merging.
+- Block force pushes.
+- Restrict branch deletion.
+- Require conversation resolution before merging.
+- Do not require GitHub Actions status checks until a non-Actions verification provider is deliberately configured. This project does not use Actions for automatic deployment.
+- Keep release approval as an explicit owner decision. If the repository remains single-maintainer, do not require an approval count that would prevent the owner from merging their own release PR.
+
+### Rule for `develop`
+- Target branch: `develop`.
+- Require a pull request before merging.
+- Block force pushes.
+- Restrict branch deletion.
+- Require conversation resolution before merging.
+- Add required status checks only after the project has a reliable test/check provider.
+
+Do not add broad bypass permissions for ordinary feature contributors. The repository owner may retain an emergency recovery path for accidental lockout, but any bypass must be deliberate and recorded.
+
+## Retiring the old branch names
+
+The following historical branch heads are already ancestors of `develop` and are no longer the active work branches:
+- `feature/android-app-foundation`
+- `feature/ai-self-healing-colab`
+- `mcp-server-colab`
+- `chore/repository-governance`
+
+After confirming the `develop` branch contains the expected files and history, these branch references can be deleted in GitHub's Branches page. Deleting a branch reference does not remove commits reachable from `develop`. Keep `main` and `develop`.
+
 ## Current repository migration
 
 The existing branches `feature/android-app-foundation`, `feature/ai-self-healing-colab`, and `mcp-server-colab` are historical development lines. Their combined current state is the starting point of `develop`. Do not continue new work on those old branch names. New work must use a fresh task-specific branch from `develop`.
