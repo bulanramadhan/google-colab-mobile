@@ -26,7 +26,7 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 ## Phase 1 — Security foundation
 
-**Owner review (2026-12-29):** accepted the documented Android local-execution and Colab runtime/Drive exposure assumptions. NAT/CGNAT is not accepted as a design blocker: layered direct connectivity and authenticated relay fallback are mandatory. This approval does not claim implementation or universal reachability.
+**Owner review (2026-12-29):** accepted the documented Android local-execution and Colab runtime/Drive exposure assumptions. Free direct P2P is the approved mode: direct connectivity followed by STUN-assisted ICE; TURN/data relay is explicitly disabled. Some NAT/CGNAT combinations may therefore be unreachable. This approval does not claim implementation or universal reachability.
 
 **Current status:** SEC-01 owner review accepted; threat model/test plan and SEC-02..SEC-12 architecture/control contracts are merged to `develop`. Security implementation and executable verification remain open.
 
