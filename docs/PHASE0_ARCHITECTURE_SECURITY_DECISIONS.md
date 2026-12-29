@@ -2,7 +2,7 @@
 
 Status: **Remediation draft — pending independent review**
 Date: 2026-12-29
-Scope: PLAN-AUD-01 through PLAN-AUD-23
+Scope: PLAN-AUD-01 through PLAN-AUD-26
 Rule: This document records design constraints only. It does not implement or authorize application features.
 
 ## 1. Android service boundary (PLAN-AUD-01)
@@ -303,7 +303,7 @@ All documentation must label these entrypoints as retired/non-supported, includi
 
 ## 20. Review status and limitations
 
-These decisions remediate design gaps on paper only. They have not been implemented, tested against a running app, or validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-10 and PLAN-AUD-13..PLAN-AUD-17, PLAN-AUD-19, and PLAN-AUD-20 are **Remediated — Pending Review**; PLAN-AUD-11, PLAN-AUD-12, PLAN-AUD-18, and PLAN-AUD-21..PLAN-AUD-23 remain open pending explicit residual-risk and design resolution. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
+These decisions remediate design gaps on paper only. They have not been implemented, tested against a running app, or validated in Google Cloud Console. PLAN-AUD-01..PLAN-AUD-10 and PLAN-AUD-13..PLAN-AUD-17, PLAN-AUD-19, and PLAN-AUD-20 are **Remediated — Pending Review**; PLAN-AUD-11, PLAN-AUD-12, PLAN-AUD-18, and PLAN-AUD-21..PLAN-AUD-26 remain open pending explicit residual-risk and design resolution. No finding is closed. A second reviewer must challenge assumptions, identify omissions, and verify consistency with the complete repository before the implementation gate can open.
 
 
 
@@ -376,6 +376,40 @@ Before release, classify each local store and define:
 Do not claim that app-private storage or an encrypted device protects data against malicious code running with the app's own permissions. If a platform cannot provide the promised protection, disable the sensitive persistence path or disclose the residual risk and obtain owner acceptance.
 
 Acceptance: tests inspect file permissions, temporary cleanup, backup/export protection, key-loss behavior, and unauthorized cross-user access assumptions.
+
+
+## 26. Account unlink, logout, and provider-token revocation (PLAN-AUD-24)
+
+Do not treat these as one operation:
+- **Local sign-out:** clear the current UI/backend session without deleting the connected account record.
+- **Backend session revocation:** invalidate the server-side session and associated refresh/session state.
+- **Local credential-cache clearing:** remove provider-managed cached credentials through the supported platform SDK/credential API where applicable.
+- **Account unlink:** remove the app's local account association and revoke all app-owned sessions/peer grants scoped to that account.
+- **Provider-side revocation:** revoke the app's Google authorization only after explicit user choice and only through the supported provider revocation flow. This may affect other app capabilities and must be explained before confirmation.
+
+The UI must state which operation is being performed and its consequences. Never claim that deleting local metadata revokes Google-wide authorization. Preserve audit records needed for security while minimizing retained account identifiers. If provider revocation is unavailable or fails, report that separately from successful local unlinking.
+
+Acceptance: tests verify each operation independently, account A revocation does not affect account B, stale sessions fail, and UI text matches actual provider/local effects.
+
+## 27. Durable task submission, idempotency, and cancellation state machine (PLAN-AUD-25)
+
+Define a durable state machine at minimum: created, accepted, queued, running, cancel-requested, succeeded, failed, cancelled, interrupted, and outcome-unknown. State transitions must be monotonic and validated by the backend; clients must not infer completion from transport closure.
+
+Every user submission carries a cryptographically random idempotency key bound to actor, account, project, task intent, source digest, and normalized inputs. The backend stores the key and resulting task identity durably before dispatch. Repeating the same request with the same key returns the existing task/result; changing source, arguments, account, or target requires a new key and explicit user intent.
+
+When the client loses connection after submission and cannot determine whether execution started/completed, mark the outcome unknown and reconcile against the worker/task journal before offering another run. Cancellation is a request, not proof that side effects stopped; record acknowledged cancellation and any partial side effects. Concurrent submit/cancel/recovery transitions must be serialized or use compare-and-swap/version checks.
+
+Never auto-retry a request whose outcome is unknown unless the operation is explicitly proven idempotent and its idempotency key is preserved. A manual "run again" is a new user intent with a new key and clear duplicate-side-effect warning when prior outcome remains unknown.
+
+Acceptance: tests simulate duplicate submissions, timeout after acceptance, lost acknowledgements, concurrent retry, cancellation races, partial side effects, and process restart.
+
+## 28. Web content security policy and untrusted rendering (PLAN-AUD-26)
+
+The Web UI must assume all repository content, notebook cells/output, Colab stdout/stderr, filenames, diagnostic text, and AI-generated content is hostile. Render as text by default. If Markdown/HTML rendering is required, use a maintained sanitizer with a strict allowlist; remove scripts, event handlers, dangerous URL schemes, embedded objects, and unsafe SVG/MathML constructs.
+
+Deploy a restrictive Content-Security-Policy with nonces/hashes for required scripts, no `unsafe-eval`, no broad `unsafe-inline`, and narrowly allowlisted connect/image/font sources. Add appropriate security headers (frame restrictions, MIME sniffing protection, referrer policy, and permissions policy). Do not load executable code from notebook output or repository files. Keep frontend dependencies pinned and reviewed.
+
+Acceptance: tests cover stored/reflected XSS, malicious Markdown links, HTML attributes, SVG payloads, notebook outputs, DOM clobbering, and CSP violations; verify that rendered output cannot read session cookies or invoke privileged APIs.
 
 ## Normative references used for this design review
 
