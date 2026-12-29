@@ -55,6 +55,7 @@ Finding status:
 | SHA-26 | Verify the final signer certificate of every distributable APK variant against the fixed existing Android OAuth SHA-1 before artifact publication. | High | Open |
 | SHA-27 | Verify pinned cryptographic digests/signatures for Flutter, Android SDK tools, Gradle distributions, wrapper JARs, and build dependencies before execution. | High | Open |
 | SHA-28 | Use Google's managed Colab MCP endpoint with supported authentication; prohibit runtime-hosted public listeners, credential sharing, unauthenticated tunnels, and undocumented reachability assumptions. | High | Open |
+| SHA-29 | Mediate privileged Google Colab MCP tools through app policy/approval controls; default to read-only tools and prevent direct AI bypass of execution/file/delete approvals. | High | Open |
 
 ## Security design decisions
 
