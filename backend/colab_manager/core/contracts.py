@@ -52,7 +52,6 @@ class ExecutionRequest:
     mode: ExecutionMode
     runtime_id: str | None = None
     idempotency_key: str | None = None
-    request_fingerprint: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,3 +64,4 @@ class ExecutionSummary:
     updated_at: str
     runtime_id: str | None = None
     idempotency_key: str | None = None
+    request_fingerprint: str | None = None
