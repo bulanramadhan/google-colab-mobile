@@ -36,7 +36,7 @@ Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions
 - [ ] **SEC-08** Secret redaction in logs, traces, exceptions, event payloads, and diagnostic bundles.
 - [ ] **SEC-09** File and execution sandbox policy: path traversal defenses, size limits, working-directory boundaries, and explicit code-execution consent.
 - [ ] **SEC-10** Audit trail: append-only security events and actor/action/resource attribution.
-- [ ] **SEC-11** Dependency and supply-chain controls: lockfiles, hashes where practical, vulnerability review, provenance, and enforcement of SHA-19 signing-identity preservation.
+- [ ] **SEC-11** Dependency and supply-chain controls: lockfiles, hashes where practical, vulnerability review, provenance, and enforcement of SHA-19/SHA-26 signing-identity preservation.
 - [ ] **SEC-12** Security test suite: auth bypass, cross-account access, token leakage, replay, path traversal, privilege escalation, and unsafe MCP actions.
 
 ## Phase 2 — Shared Python backend core
@@ -208,7 +208,7 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] Independently review PLAN-AUD-24 — Distinct local logout, unlink, and provider-side OAuth revocation semantics.
 - [ ] Independently review PLAN-AUD-25 — Durable task state machine and request-level idempotency.
 - [ ] Independently review PLAN-AUD-26 — Web CSP, security headers, and safe rendering of untrusted output.
-- [ ] Independently review PLAN-AUD-27 — Verify the fixed existing signing fingerprint for debug and release APKs before publication.
+- [ ] Independently verify PLAN-AUD-27 — Debug and release APK signer checks run before artifact publication and enforce the fixed existing signing fingerprint.
 - [ ] Perform final adversarial second-pass review; record PASS/FAIL and evidence.
 
 No feature implementation is authorized while any gate item remains unchecked.
