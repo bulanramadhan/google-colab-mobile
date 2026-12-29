@@ -35,7 +35,7 @@ Finding status:
 | SHA-06 | Bind local APIs to loopback by default; require authenticated HTTPS/WSS for remote connections. | High | Open |
 | SHA-07 | Authenticate and pair peer devices explicitly; do not trust LAN presence or IP address as identity. | High | Open |
 | SHA-08 | Give MCP separate scoped, expiring, revocable credentials and per-tool authorization. | Critical | Open |
-| SHA-09 | Redact tokens, cookies, proxy credentials, personal data, and secrets from all logs/traces/events/diagnostic bundles. | Critical | Open |
+| SHA-09 | Redact tokens, cookies, proxy credentials, personal data, and secrets from all logs/traces/events/diagnostic bundles and before any explicitly approved external AI transmission. | Critical | Open |
 | SHA-10 | Validate file paths, archive entries, upload sizes, content types, and project boundaries to prevent traversal and unsafe writes. | High | Open |
 | SHA-11 | Treat Colab output, notebooks, repositories, package metadata, and AI-supplied content as untrusted input; prevent prompt injection from becoming tool authority. | High | Open |
 | SHA-12 | Require explicit approval for destructive actions, credential changes, account changes, runtime replacement, and risky repairs. | High | Open |
@@ -61,7 +61,7 @@ Finding status:
 - MCP authentication is independent and revocable.
 - Account failover is for legitimate availability and authentication recovery only; it must not circumvent quotas, rate limits, suspensions, or enforcement.
 - Remote execution is inherently powerful. Local Android execution is not sandboxed and runs with app permissions; Colab notebook code can access runtime-visible data and mounted Drive. Execution permission must be explicit, scoped, logged, and revocable. Do not claim isolation without OS-enforced evidence.
-- AI diagnosis can run automatically in read-only mode. Mutating repair actions require policy approval; destructive/high-impact actions require explicit user confirmation.
+- AI diagnosis can run automatically in read-only mode using minimized metadata only. Source, notebook, output, or diagnostic content requires separate per-operation approval before external AI transmission. Mutating repair actions require policy approval; destructive/high-impact actions require explicit user confirmation.
 - Logs and diagnostics are bounded, redacted, and treated as untrusted evidence.
 - If all devices and communication paths are offline, immediate notification is impossible without an independent always-on service. This design does not hide that limitation.
 
