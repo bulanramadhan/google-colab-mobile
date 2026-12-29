@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 
 from colab_manager.connectivity.models import (
@@ -29,7 +30,7 @@ class PeerConnectivityCoordinator:
         self._clock = clock
 
     def connect(self, peer_id: str) -> PeerConnectionResult:
-        if not peer_id or not peer_id.strip() or len(peer_id) > 256:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,255}", peer_id or ""):
             raise BackendError(ErrorCode.INVALID_ARGUMENT, "Peer ID is invalid.")
 
         try:
@@ -49,7 +50,8 @@ class PeerConnectivityCoordinator:
                 context={"peer_id": peer_id, "attempted_paths": "direct"},
             ) from exc
 
-        secure_relays = self._secure_relays(configuration)
+        usable_servers = self._usable_ice_servers(configuration)
+        secure_relays = tuple(server for server in usable_servers if server.supports_tls_tcp_443)
         if not secure_relays:
             raise BackendError(
                 ErrorCode.UNAVAILABLE,
@@ -59,7 +61,7 @@ class PeerConnectivityCoordinator:
             )
 
         try:
-            ice_result = self._transport.connect_ice(peer_id, configuration.ice_servers)
+            ice_result = self._transport.connect_ice(peer_id, usable_servers)
         except Exception:
             ice_result = None
         if self._accept(
@@ -93,18 +95,19 @@ class PeerConnectivityCoordinator:
             },
         )
 
-    def _secure_relays(self, configuration: RelayConfiguration) -> tuple[IceServer, ...]:
+    def _usable_ice_servers(self, configuration: RelayConfiguration) -> tuple[IceServer, ...]:
         now = self._clock()
         if configuration.expires_at <= now:
             return ()
-        return tuple(
-            server
-            for server in configuration.ice_servers
-            if server.expires_at > now
-            and server.username
-            and server.credential
-            and server.supports_tls_tcp_443
-        )
+        usable: list[IceServer] = []
+        for server in configuration.ice_servers:
+            if server.expires_at <= now:
+                continue
+            is_turn = any(url.startswith(("turn:", "turns:")) for url in server.urls)
+            if is_turn and (not server.username or not server.credential):
+                continue
+            usable.append(server)
+        return tuple(usable)
 
     def _accept(
         self,
