@@ -47,52 +47,36 @@ fi
 if [[ "$MODE" == "debug" ]]; then
   ANDROID_USER_HOME="${ANDROID_USER_HOME:-$HOME/.android}"
   LOCAL_DEBUG_KEYSTORE="$ANDROID_USER_HOME/debug.keystore"
-  DRIVE_KEYSTORE_DIR="/content/drive/MyDrive/colab-projects/google-colab-mobile/keystore"
+  DRIVE_KEYSTORE_DIR="/content/drive/MyDrive/colab-projects/google-colab-manager/keys"
   DRIVE_DEBUG_KEYSTORE="$DRIVE_KEYSTORE_DIR/debug.keystore"
+  EXPECTED_ANDROID_SHA1="D4:61:2F:51:53:85:01:80:93:93:2D:AB:2F:CE:F5:95:FB:F3:59:6B"
 
   if [[ ! -d "/content/drive/MyDrive" ]]; then
     echo "[ERROR] Google Drive belum ter-mount; keystore harus disimpan permanen di Drive." >&2
     exit 1
   fi
-  mkdir -p "$ANDROID_USER_HOME" "$DRIVE_KEYSTORE_DIR"
-
-  KEYSTORE_VERSION_MARKER="$DRIVE_KEYSTORE_DIR/.googlecolabmanager-debug-keystore-v1"
-  if [[ -f "$DRIVE_DEBUG_KEYSTORE" ]]; then
-    # Never rotate an existing signing identity just because a marker is absent.
-    echo "[INFO] Keystore sudah ada; memakai keystore yang sama tanpa membuat yang baru."
-  elif [[ -f "$KEYSTORE_VERSION_MARKER" ]]; then
-    echo "[ERROR] Marker keystore ditemukan tetapi file debug.keystore hilang." >&2
-    echo "[ERROR] Build dihentikan agar signing identity tidak berubah diam-diam." >&2
+  if [[ ! -f "$DRIVE_DEBUG_KEYSTORE" ]]; then
+    echo "[ERROR] Existing canonical debug keystore tidak ditemukan: $DRIVE_DEBUG_KEYSTORE" >&2
+    echo "[ERROR] Build dihentikan. Keystore baru tidak akan dibuat atau didaftarkan." >&2
     exit 1
-  else
-    echo "[INFO] Belum ada keystore; membuat keystore pertama kali..."
-    TEMP_KEYSTORE="$DRIVE_KEYSTORE_DIR/debug.keystore.new"
-    rm -f "$TEMP_KEYSTORE"
-    keytool -genkeypair -v \
-      -keystore "$TEMP_KEYSTORE" \
-      -storepass android \
-      -alias androiddebugkey \
-      -keypass android \
-      -keyalg RSA -keysize 2048 -validity 10000 \
-      -dname "CN=GoogleColabManager, OU=Android, O=bulanramadhan, L=Unknown, ST=Unknown, C=ID"
-    mv -f "$TEMP_KEYSTORE" "$DRIVE_DEBUG_KEYSTORE"
   fi
 
+  mkdir -p "$ANDROID_USER_HOME"
   install -m 600 "$DRIVE_DEBUG_KEYSTORE" "$LOCAL_DEBUG_KEYSTORE"
   DEBUG_CERT_INFO="$(keytool -list -v -keystore "$LOCAL_DEBUG_KEYSTORE" \
     -storepass android -alias androiddebugkey 2>&1)"
-  if ! grep -q "SHA1:" <<< "$DEBUG_CERT_INFO"; then
-    echo "[ERROR] Keystore yang tersimpan tidak dapat diverifikasi." >&2
-    echo "$DEBUG_CERT_INFO" >&2
+  KEYSTORE_SHA1="$(awk -F': ' '/SHA1:/{print toupper($2); exit}' <<< "$DEBUG_CERT_INFO")"
+  KEYSTORE_SHA256="$(awk -F': ' '/SHA256:/{print toupper($2); exit}' <<< "$DEBUG_CERT_INFO")"
+  NORMALIZED_KEY_SHA1="$(tr -d ':' <<< "$KEYSTORE_SHA1" | tr '[:lower:]' '[:upper:]')"
+  NORMALIZED_EXPECTED_SHA1="$(tr -d ':' <<< "$EXPECTED_ANDROID_SHA1" | tr '[:lower:]' '[:upper:]')"
+  if [[ -z "$KEYSTORE_SHA1" || "$NORMALIZED_KEY_SHA1" != "$NORMALIZED_EXPECTED_SHA1" ]]; then
+    echo "[ERROR] SHA-1 keystore tidak cocok dengan signing identity Google OAuth yang sudah terdaftar." >&2
+    echo "[ERROR] Expected=$EXPECTED_ANDROID_SHA1 Actual=$KEYSTORE_SHA1" >&2
+    echo "[ERROR] Build dihentikan; jangan membuat atau mendaftarkan identitas pengganti." >&2
     exit 1
   fi
-  # Write the marker only after the existing/generated key has been verified.
-  if [[ ! -f "$KEYSTORE_VERSION_MARKER" ]]; then
-    printf 'GoogleColabManager debug keystore v1\\n' > "$KEYSTORE_VERSION_MARKER"
-  fi
-  echo "[INFO] Keystore utama berhasil diverifikasi sebelum build."
+  echo "[SUCCESS] Existing canonical keystore matches the registered Android OAuth SHA-1."
 fi
-
 # Generate only the Gradle wrapper files from a temporary Flutter scaffold.
 # This avoids overwriting the app's checked-in Android configuration.
 if [[ ! -f android/gradle/wrapper/gradle-wrapper.jar || ! -f android/gradlew ]]; then
@@ -149,7 +133,7 @@ if [[ "$MODE" == "debug" ]]; then
   APK_CERT_INFO="$("$APKSIGNER" verify --print-certs "$OUTPUT" 2>&1)"
   APK_SHA1="$(awk -F': ' '/certificate SHA-1 digest:/{print toupper($2); exit}' <<< "$APK_CERT_INFO")"
   NORMALIZED_KEY_SHA1="$(tr -d ':' <<< "$KEYSTORE_SHA1" | tr '[:lower:]' '[:upper:]')"
-  if [[ -z "$APK_SHA1" || "$APK_SHA1" != "$NORMALIZED_KEY_SHA1" ]]; then
+  if [[ -z "$APK_SHA1" || "$APK_SHA1" != "$NORMALIZED_KEY_SHA1" || "$APK_SHA1" != "$NORMALIZED_EXPECTED_SHA1" ]]; then
     echo "[ERROR] SHA-1 sertifikat APK tidak cocok dengan keystore." >&2
     echo "$APK_CERT_INFO" >&2
     exit 1
@@ -197,7 +181,7 @@ fi
 if [[ "$MODE" == "debug" ]]; then
   echo
   echo "============================================================"
-  echo " GOOGLE CLOUD CONSOLE - ANDROID OAUTH CERTIFICATE"
+  echo " EXISTING ANDROID OAUTH SIGNING IDENTITY VERIFIED"
   echo "============================================================"
   echo "Package name : com.bulanramadhan.googlecolabmanager"
   echo "SHA-1        : $KEYSTORE_SHA1"
@@ -207,6 +191,6 @@ if [[ "$MODE" == "debug" ]]; then
   echo "Store pass   : android (debug key only)"
   echo "Key pass     : android (debug key only)"
   echo "============================================================"
-  echo "[INFO] Masukkan Package name dan SHA-1 di Android OAuth Client."
+  echo "[INFO] Existing Google Cloud Android OAuth registration is preserved; do not add or replace its SHA-1."
   echo "[INFO] Jangan gunakan debug keystore ini untuk rilis produksi."
 fi
