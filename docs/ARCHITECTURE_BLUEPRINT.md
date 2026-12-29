@@ -97,6 +97,7 @@ Android implementation must validate the selected embedded Python runtime and pa
 - MCP: adapter calls the same backend service interfaces; no duplicate Colab business logic.
 - Peer monitoring: every remote peer link uses authenticated TLS (TLS 1.3 preferred, TLS 1.2 minimum) with an explicitly enrolled peer identity; no plaintext downgrade and no trust based on LAN membership.
 - Remote transport: HTTPS/WSS only. Android uses in-process calls by default; any optional local API binds only to loopback after threat review. Remote peer transport always uses authenticated encryption; no public bind by default.
+- Privileged backend egress uses strict destination allowlists, redirect revalidation, private/link-local/metadata IP blocking, DNS-rebinding defenses, and bounded responses. Arbitrary notebook egress is a separate user-consented execution capability.
 
 ## 7. Multi-account model
 
@@ -146,7 +147,7 @@ Read-only tools can be enabled separately from mutation tools. High-impact opera
 
 ## 11. Persistence and recovery
 
-- SQLite stores local metadata, task state, event cursors, and audit references.
+- SQLite stores local metadata, task state, event cursors, and audit references. Classify and protect SQLite, local project files, temporary staging data, and sidecar state at rest; do not assume event-journal encryption covers them.
 - JSONL event journal supports append-only diagnostics and export.
 - Google Drive is an optional user-controlled persistence target for project data and selected checkpoints, not a backend host or always-on monitor.
 - Checkpoints include task identity, immutable source commit/tree digest, verified dependency-lock digest, bootstrap/artifact provenance, inputs reference, last confirmed stage, and side-effect status. Recovery fails closed if source or dependency integrity cannot be verified.
