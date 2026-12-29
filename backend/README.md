@@ -8,7 +8,7 @@ This directory contains the platform-neutral Python package named colab_manager.
 - Python: 3.10 or newer
 - Runtime dependencies: Python standard library only
 - Build metadata: repository-root pyproject.toml
-- Tests: repository-root tests/, using the standard-library unittest runner
+- Tests: repository-root tests/, using the standard-library unittest runner after installing the local package with `python -m pip install -e .`
 
 The core defines data contracts, typed errors, and service protocols. Android,
 Desktop, CLI, Web API hosts, Colab workers, and MCP adapters must call the same
