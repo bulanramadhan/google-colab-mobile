@@ -3,7 +3,7 @@
 Status: **Control contracts specified; implementation and verification not started**  
 Canonical baseline: `develop`  
 Task branch: `docs/security-controls-blueprint`  
-Prerequisites: SEC-01 threat model and SEC-02 authentication architecture (draft PRs #6 and #7)
+Prerequisites: SEC-01 threat model and owner risk review on `develop`; SEC-02 authentication architecture is specified in this baseline
 
 This document turns the remaining Phase 1 security work items into implementation contracts. It is not evidence that any control exists in code. Each item remains open until implementation, negative tests, and review are recorded.
 
