@@ -67,3 +67,12 @@ class ExecutionSummary:
     request_fingerprint: str | None = None
     source_uri: str | None = None
     mode: ExecutionMode | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ExecutionClaim:
+    """Private worker claim; claim tokens must never be returned by public APIs."""
+
+    execution: ExecutionSummary
+    worker_id: str
+    claim_token: str
