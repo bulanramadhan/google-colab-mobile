@@ -100,6 +100,8 @@ class DirectPeerDataChannel {
   bool _initiator = false;
   bool _closed = false;
   bool _remoteDescriptionSet = false;
+  bool _localDescriptionSignaled = false;
+  final List<RTCIceCandidate> _pendingLocalCandidates = [];
 
   Stream<PeerDataMessage> get messages => _messages.stream;
   Stream<RTCPeerConnectionState> get connectionStates => _states.stream;
@@ -126,6 +128,7 @@ class DirectPeerDataChannel {
       sdp: offer.sdp,
       sdpType: offer.type,
     ));
+    await _flushPendingLocalCandidates();
   }
 
   /// Accepts an incoming offer. The caller must pass the session ID received
@@ -155,6 +158,7 @@ class DirectPeerDataChannel {
       sdp: answer.sdp,
       sdpType: answer.type,
     ));
+    await _flushPendingLocalCandidates();
   }
 
   /// Applies an authenticated signaling message. Messages for another peer,
@@ -227,6 +231,12 @@ class DirectPeerDataChannel {
       if (_closed || value == null || value.isEmpty || isRelayCandidate(value)) {
         return;
       }
+      if (!_localDescriptionSignaled) {
+        if (_pendingLocalCandidates.length < 256) {
+          _pendingLocalCandidates.add(candidate);
+        }
+        return;
+      }
       unawaited(_sendCandidate(candidate));
     };
     peer.onConnectionState = (state) {
@@ -250,6 +260,15 @@ class DirectPeerDataChannel {
         if (!_messages.isClosed) _messages.addError(error, stack);
       },
     );
+  }
+
+  Future<void> _flushPendingLocalCandidates() async {
+    _localDescriptionSignaled = true;
+    final queued = List<RTCIceCandidate>.of(_pendingLocalCandidates);
+    _pendingLocalCandidates.clear();
+    for (final candidate in queued) {
+      await _sendCandidate(candidate);
+    }
   }
 
   Future<void> _sendCandidate(RTCIceCandidate candidate) async {
