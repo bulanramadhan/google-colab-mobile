@@ -16,7 +16,7 @@ This roadmap is the source of truth for feature progress. Work item IDs must rem
 
 ## Phase 0 — Architecture and project governance
 
-Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions for PLAN-AUD-01..27 are documented, but the phase is **not audit-cleared**. See [PLAN Audit Report](PLAN_AUDIT_REPORT.md) and [Architecture Security Decisions](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). PLAN-AUD-01..10 are still pending review and PLAN-AUD-11, PLAN-AUD-12, and PLAN-AUD-21..PLAN-AUD-26 remain open; PLAN-AUD-18 and PLAN-AUD-27 are pending review; PLAN-AUD-13..PLAN-AUD-17 and PLAN-AUD-19..PLAN-AUD-20 are pending review; none is closed. Do not begin security implementation work or feature implementation until a second-pass review records PASS.
+Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions for PLAN-AUD-01..28 are documented, but the phase is **not audit-cleared**. See [PLAN Audit Report](PLAN_AUDIT_REPORT.md) and [Architecture Security Decisions](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). PLAN-AUD-01..10 are still pending review and PLAN-AUD-11, PLAN-AUD-12, and PLAN-AUD-21..PLAN-AUD-26 and PLAN-AUD-28 remain open; PLAN-AUD-18 and PLAN-AUD-27 are pending review; PLAN-AUD-13..PLAN-AUD-17 and PLAN-AUD-19..PLAN-AUD-20 are pending review; none is closed. Do not begin security implementation work or feature implementation until a second-pass review records PASS.
 
 - [x] **PLAN-01** Define the no-VPS, multi-platform architecture baseline.
 - [x] **PLAN-02** Define shared Python core, platform adapters, API, CLI, and MCP boundaries.
@@ -209,6 +209,7 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] Independently review PLAN-AUD-25 — Durable task state machine and request-level idempotency.
 - [ ] Independently review PLAN-AUD-26 — Web CSP, security headers, and safe rendering of untrusted output.
 - [ ] Independently verify PLAN-AUD-27 — Debug and release APK signer checks run before artifact publication and enforce the fixed existing signing fingerprint.
+- [ ] Independently review PLAN-AUD-28 — Cryptographically verify Flutter, Android SDK, Gradle, and wrapper toolchain artifacts before execution.
 - [ ] Perform final adversarial second-pass review; record PASS/FAIL and evidence.
 
 No feature implementation is authorized while any gate item remains unchecked.
