@@ -99,7 +99,7 @@ if [[ ! -f android/gradle/wrapper/gradle-wrapper.jar || ! -f android/gradlew ]];
 fi
 
 GRADLE_WRAPPER_PROPERTIES="android/gradle/wrapper/gradle-wrapper.properties"
-if ! grep -Fxq 'distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10.2-all.zip' "$GRADLE_WRAPPER_PROPERTIES" \
+if ! grep -Fxq 'distributionUrl=https\://services.gradle.org/distributions/gradle-8.10.2-all.zip' "$GRADLE_WRAPPER_PROPERTIES" \
   || ! grep -Fxq "distributionSha256Sum=$EXPECTED_GRADLE_DISTRIBUTION_SHA256" "$GRADLE_WRAPPER_PROPERTIES"; then
   echo "[ERROR] Gradle wrapper URL/checksum does not match the pinned baseline." >&2
   exit 1
