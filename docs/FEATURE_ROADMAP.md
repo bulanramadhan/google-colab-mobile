@@ -26,7 +26,7 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 ## Phase 1 — Security foundation
 
-**Current status:** SEC-01 In Progress. The initial threat-model artifact is drafted in [THREAT_MODEL.md](THREAT_MODEL.md); owner risk review and abuse-case verification planning remain open.
+**Current status:** SEC-01 In Progress. The threat-model artifact is drafted in [THREAT_MODEL.md](THREAT_MODEL.md), with 18 abuse-case scenarios in [SECURITY_TEST_PLAN.md](SECURITY_TEST_PLAN.md); owner risk review remains open.
 
 - [ ] **SEC-01** Threat model: assets, trust boundaries, attacker model, abuse cases, and data-flow diagrams.
 - [ ] **SEC-02** Authentication architecture: Google OAuth per platform, mandatory Authorization Code + PKCE S256 for the browser public-client flow, and no duplicate token persistence.
@@ -175,7 +175,7 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 
 ## Progress log
 
-| 2026-12-29 | SEC-01 | Added threat-model draft covering assets, trust zones/data flows, attacker capabilities, 18 abuse cases, STRIDE coverage, and verification requirements. Owner review and implementation tests remain open. | `995adb7` |
+| 2026-12-29 | SEC-01 | Added threat-model draft and 18 mapped abuse-case test scenarios (ST-01..ST-18). Owner review and executable security tests remain open. | `995adb7`, `903703f` |
 
 
 | 2026-12-29 | BASELINE-METADATA | Reconciled remaining architecture blueprint and security register headers: historical authoring branch retained as provenance; `develop` identified as canonical integration baseline. Documentation-only. | `123d865`, `9941063` |
