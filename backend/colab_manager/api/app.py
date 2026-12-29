@@ -40,44 +40,8 @@ class LocalApiSecurityMiddleware:
             await self.app(scope, receive, send)
             return
 
-        headers = {key.lower(): value for key, value in scope.get("headers", [])}
-        origin = headers.get(b"origin")
-        if origin is not None and origin.decode("latin-1") not in self.allowed_origins:
-            await JSONResponse(
-                {"detail": "Origin is not allowed."},
-                status_code=403,
-            )(scope, receive, send)
-            return
-
-        content_length = headers.get(b"content-length")
-        if content_length is not None:
-            try:
-                declared_size = int(content_length)
-            except ValueError:
-                await JSONResponse(
-                    {"detail": "Content-Length is invalid."},
-                    status_code=400,
-                )(scope, receive, send)
-                return
-            if declared_size < 0 or declared_size > self.max_request_bytes:
-                await JSONResponse(
-                    {"detail": "Request body exceeds the configured limit."},
-                    status_code=413,
-                )(scope, receive, send)
-                return
-
         request_id = str(uuid.uuid4())
         scope.setdefault("state", {})["request_id"] = request_id
-        received_bytes = 0
-
-        async def guarded_receive():
-            nonlocal received_bytes
-            message = await receive()
-            if message["type"] == "http.request":
-                received_bytes += len(message.get("body", b""))
-                if received_bytes > self.max_request_bytes:
-                    raise RequestTooLargeError()
-            return message
 
         async def guarded_send(message):
             if message["type"] == "http.response.start":
@@ -93,6 +57,43 @@ class LocalApiSecurityMiddleware:
                 )
                 message["headers"] = response_headers
             await send(message)
+
+        headers = {key.lower(): value for key, value in scope.get("headers", [])}
+        origin = headers.get(b"origin")
+        if origin is not None and origin.decode("latin-1") not in self.allowed_origins:
+            await JSONResponse(
+                {"detail": "Origin is not allowed."},
+                status_code=403,
+            )(scope, receive, guarded_send)
+            return
+
+        content_length = headers.get(b"content-length")
+        if content_length is not None:
+            try:
+                declared_size = int(content_length)
+            except ValueError:
+                await JSONResponse(
+                    {"detail": "Content-Length is invalid."},
+                    status_code=400,
+                )(scope, receive, guarded_send)
+                return
+            if declared_size < 0 or declared_size > self.max_request_bytes:
+                await JSONResponse(
+                    {"detail": "Request body exceeds the configured limit."},
+                    status_code=413,
+                )(scope, receive, guarded_send)
+                return
+
+        received_bytes = 0
+
+        async def guarded_receive():
+            nonlocal received_bytes
+            message = await receive()
+            if message["type"] == "http.request":
+                received_bytes += len(message.get("body", b""))
+                if received_bytes > self.max_request_bytes:
+                    raise RequestTooLargeError()
+            return message
 
         try:
             await self.app(scope, guarded_receive, guarded_send)
