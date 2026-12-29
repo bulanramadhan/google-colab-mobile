@@ -180,7 +180,7 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 
 ## Progress log
 
-| 2026-12-29 | OBS-01/02/03, CORE-03 | Added durable spans, metrics, execution checkpoints, account-scoped telemetry ingestion/query APIs, and worker-generated claim/terminal checkpoints plus execution duration spans/histograms. Tests authored but not executed. | `ee1c512960070ce354bf23f3ffcc818ff4141530` |
+| 2026-12-29 | OBS-01/02/03, CORE-03 | Added durable spans, metrics, execution checkpoints, account-scoped telemetry ingestion/query APIs, and worker-generated claim/terminal checkpoints plus execution duration spans/histograms. Tests authored but not executed. | `6f5de51f2b04f0392d512fe7ce85ae4ad87c1419` |
 | 2026-12-29 | CORE-04, COLAB-04, API-01 | Added streamed file download via HTTP Range, sequential 8 MiB Colab contents upload chunks with final -1 marker, 8 MiB disk-spooled API uploads, and 2 GiB transfer caps. Persistent resumable upload sessions/checkpoints remain open. Tests authored but not executed. | `f4d4a9eb801f35f25a886d794191741bdd77553a` |
 | 2026-12-29 | CORE-03, API-01, OBS-01 | Added evidence-backed UNKNOWN reconciliation with atomic terminal transition and SQLite audit record (actor/outcome/evidence/time). Reconciliation never requeues or replays code. Tests authored but not executed. | `108a13e0466d0ee1bf981beb3e0a3dd4dcb958c1` |
 | 2026-12-29 | COLAB-03, OBS-03, API-01 | Added bounded Colab output events, authenticated WebSocket stdin replies, 64 KiB stdin input limit, 1,800-character output chunks, and 16 KiB event payload bound, prompt expiry, and cancellation wake-up for pending input. Input values are not journaled. Tests authored but not executed. | `d774ad0fe8a70ffc9fe251062b2b0ad5aa60bf4a` |
