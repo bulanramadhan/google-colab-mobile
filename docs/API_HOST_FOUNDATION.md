@@ -21,8 +21,8 @@ Depends on: CORE-01..CORE-07 and SEC-03/SEC-06/SEC-07 architecture.
 
 - This app factory does not yet expose account/project/execution mutation routes.
 - Health and version routes are local-only; they are not proof of authenticated remote access.
-- No bearer-token verifier or OAuth session middleware is implemented here.
-- No remote API hosting, TLS termination, peer pairing, WebSocket event stream, or rate limiter is claimed complete.
+- The app accepts an injected TokenVerifier for event-ticket issuance; a concrete OAuth/provider verifier and general domain-route auth middleware remain open.
+- API-02 adds a ticket-authenticated WebSocket event stream. Remote API hosting, TLS termination, peer pairing, and rate limiting are still not claimed complete.
 - The host process must bind to the configured loopback address. Creating a FastAPI object does not itself open a socket.
 - Allowed CORS origins must be explicit and controlled by the trusted host configuration.
 
