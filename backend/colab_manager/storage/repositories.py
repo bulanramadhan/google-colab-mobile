@@ -192,7 +192,7 @@ class ExecutionRepository:
         with self._database.transaction() as connection:
             changed = connection.execute(
                 """UPDATE executions SET state=?, updated_at=?, claim_nonce=NULL
-                WHERE execution_id=? AND state=? AND claim_token=?""",
+                WHERE execution_id=? AND state=? AND claim_nonce=?""",
                 (ExecutionState.UNKNOWN.value, now, execution_id,
                  ExecutionState.RUNNING.value, claim_token),
             ).rowcount
