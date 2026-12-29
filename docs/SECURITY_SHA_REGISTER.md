@@ -45,6 +45,7 @@ Finding status:
 | SHA-16 | Verify account/runtime ownership and prevent failover from crossing account boundaries or bypassing provider restrictions. | Critical | Open |
 | SHA-17 | Define retention, encryption, access, and deletion rules for logs, checkpoints, and backups. | Medium | Open |
 | SHA-18 | Add regression tests for auth bypass, privilege escalation, cross-account access, secret leakage, path traversal, replay, and unsafe tool execution. | High | Open |
+| SHA-19 | Preserve the existing Android signing identity: use the canonical keystore only, never auto-generate a replacement, and verify the actual keystore and final APK against the already registered SHA-1 fingerprint. | Critical | Open |
 
 ## Security design decisions
 
@@ -84,4 +85,4 @@ Reuse the existing project and OAuth clients. Do not create replacement Android/
 - Web OAuth client: `Colab Manager Web`
 - Existing Android signing SHA-1: `D4:61:2F:51:53:85:01:80:93:93:2D:AB:2F:CE:F5:95:FB:F3:59:6B`
 
-This SHA-1 is the registered signing-certificate fingerprint, not one of the `SHA-NN` audit work-item identifiers. The canonical existing debug keystore is `/content/drive/MyDrive/colab-projects/google-colab-manager/keys/debug.keystore`; do not generate a replacement if it is missing. A future build must use only that existing key and verify both the keystore and final APK certificate match the registered fingerprint, failing closed on any mismatch. The audit has not independently queried Google Cloud Console; these values are preserved from the established project configuration.
+This SHA-1 is the registered signing-certificate fingerprint, not one of the `SHA-NN` audit work-item identifiers. The canonical existing debug keystore is `/content/drive/MyDrive/colab-projects/google-colab-manager/keys/debug.keystore`; do not generate a replacement if it is missing. A future build must use only that existing key and verify both the keystore and final APK certificate match the registered fingerprint, failing closed on any mismatch. This requirement is tracked as SHA-19. The audit has not independently queried Google Cloud Console; these values are preserved from the established project configuration.
