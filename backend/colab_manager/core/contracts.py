@@ -1,0 +1,65 @@
+"""Small immutable data contracts shared across backend service boundaries."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+
+
+class ExecutionMode(str, Enum):
+    LOCAL = "local"
+    COLAB = "colab"
+
+
+class ExecutionState(str, Enum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    CANCELLING = "cancelling"
+    CANCELLED = "cancelled"
+    UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True, slots=True)
+class AccountSummary:
+    account_id: str
+    email: str
+    display_name: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectSummary:
+    project_id: str
+    name: str
+    root_uri: str
+    account_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RuntimeSummary:
+    runtime_id: str
+    account_id: str
+    state: str
+    display_name: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ExecutionRequest:
+    account_id: str
+    project_id: str
+    source_uri: str
+    mode: ExecutionMode
+    runtime_id: str | None = None
+    idempotency_key: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ExecutionSummary:
+    execution_id: str
+    account_id: str
+    project_id: str
+    state: ExecutionState
+    created_at: str
+    updated_at: str
+    runtime_id: str | None = None
