@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 import unittest
+import time
+import threading
 
 from colab_manager.core.contracts import ColabRuntimeConnection, ExecutionMode, ExecutionSummary, ExecutionState
 from colab_manager.runtime.jupyter import JupyterExecutionError
 from colab_manager.services.colab_execution import ColabExecutionAdapter
-from colab_manager.services.worker import KnownExecutionFailure
+from colab_manager.services.worker import ExecutionCancelled, KnownExecutionFailure
 
 
 class FakeKernelClient:
@@ -29,6 +31,25 @@ class FakeKernelClient:
 
     def close(self):
         self.closed = True
+
+
+class BlockingKernelClient(FakeKernelClient):
+    def __init__(self, connection):
+        super().__init__(connection)
+        self.started_event = threading.Event()
+        self.release = threading.Event()
+        self.interrupted = False
+
+    def execute(self, code, *, on_output=None, on_input=None):
+        self.executed.append(code)
+        self.started_event.set()
+        self.release.wait(2)
+        if self.interrupted:
+            raise JupyterExecutionError("KeyboardInterrupt")
+
+    def interrupt(self):
+        self.interrupted = True
+        self.release.set()
 
 
 class ColabExecutionAdapterTests(unittest.TestCase):
@@ -62,6 +83,49 @@ class ColabExecutionAdapterTests(unittest.TestCase):
         self.assertTrue(self.clients[0].closed)
         self.assertEqual(self.clients[0].executed, ["print('hello')\n"])
         self.assertEqual(self.outputs[0][0], "execution-1")
+
+    def test_running_kernel_can_be_interrupted_without_replay(self):
+        clients = []
+        def factory(connection):
+            client = BlockingKernelClient(connection)
+            clients.append(client)
+            return client
+        adapter = ColabExecutionAdapter(
+            lambda *_args: b"long_running()",
+            lambda *_args: self.connection,
+            client_factory=factory,
+        )
+        failures = []
+        thread = threading.Thread(
+            target=lambda: self._capture_failure(adapter, failures)
+        )
+        thread.start()
+        self.assertTrue(clients[0].started_event.wait(1)) if clients else None
+        # Wait until the adapter has created and registered the kernel client.
+        deadline = time.monotonic() + 1
+        while not clients and time.monotonic() < deadline:
+            time.sleep(0.005)
+        self.assertTrue(clients[0].started_event.wait(1))
+        self.assertTrue(adapter.cancel("execution-1"))
+        thread.join(2)
+        self.assertFalse(thread.is_alive())
+        self.assertIsInstance(failures[0], ExecutionCancelled)
+        self.assertTrue(clients[0].closed)
+
+    @staticmethod
+    def _capture_failure(adapter, failures):
+        try:
+            adapter.execute(ColabExecutionAdapterTests.execution_fixture())
+        except Exception as exc:
+            failures.append(exc)
+
+    @classmethod
+    def execution_fixture(cls):
+        return ExecutionSummary(
+            "execution-1", "account-1", "project-1", ExecutionState.QUEUED,
+            "now", "now", runtime_id="runtimes/r1",
+            source_uri="project://main.py", mode=ExecutionMode.COLAB,
+        )
 
     def test_notebook_skips_markdown_and_executes_code_cells_in_order(self):
         notebook = {

@@ -8,7 +8,7 @@ import sqlite3
 import uuid
 from dataclasses import replace
 from datetime import datetime, timezone
-from typing import Sequence
+from typing import Callable, Sequence
 
 from colab_manager.core.contracts import (
     AccountSummary,
@@ -83,10 +83,15 @@ class LocalExecutionService:
         executions: ExecutionRepository,
         projects: ProjectRepository,
         policy: AuthorizationPolicy | None = None,
+        running_canceller: Callable[[str], bool] | None = None,
     ) -> None:
         self._executions = executions
         self._projects = projects
         self._policy = policy or AuthorizationPolicy()
+        self._running_canceller = running_canceller
+
+    def set_running_canceller(self, callback: Callable[[str], bool]) -> None:
+        self._running_canceller = callback
 
     def submit(self, principal: Principal, request: ExecutionRequest) -> ExecutionSummary:
         self._policy.require_scope(principal, "executions:create")
@@ -181,15 +186,25 @@ class LocalExecutionService:
         if execution is None:
             raise BackendError(ErrorCode.NOT_FOUND, "Execution was not found.")
         self._policy.require_account_access(principal, execution.account_id)
-        if execution.state is not ExecutionState.QUEUED:
+        if execution.state is ExecutionState.QUEUED:
+            cancelled = self._executions.cancel_queued(execution_id)
+            if cancelled is not None:
+                return cancelled
+            # The worker may have claimed it between the read and atomic queued cancel.
+            execution = self._executions.get(execution_id)
+            if execution is None:
+                raise BackendError(ErrorCode.NOT_FOUND, "Execution was not found.")
+        if execution.state is ExecutionState.CANCELLING:
+            return execution
+        if execution.state is ExecutionState.RUNNING:
+            if self._running_canceller is not None and self._running_canceller(execution_id):
+                updated = self._executions.get(execution_id)
+                return updated or execution
             raise BackendError(
                 ErrorCode.CONFLICT,
-                "Only queued executions can be cancelled before a runtime adapter is active.",
+                "The active execution adapter could not accept cancellation.",
             )
-        cancelled = replace(
-            execution,
-            state=ExecutionState.CANCELLED,
-            updated_at=datetime.now(timezone.utc).isoformat(),
+        raise BackendError(
+            ErrorCode.CONFLICT,
+            "Only queued or running executions can be cancelled.",
         )
-        self._executions.save(cancelled)
-        return cancelled

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import unittest
+import threading
 
 from colab_manager.core.contracts import (
     AccountSummary, ExecutionMode, ExecutionState, ExecutionSummary, ProjectSummary,
 )
-from colab_manager.services.worker import ExecutionWorker, ExecutionWorkerLoop, KnownExecutionFailure
+from colab_manager.services.worker import ExecutionWorker, ExecutionWorkerLoop, ExecutionCancelled, KnownExecutionFailure
 from colab_manager.observability.events import SqliteEventJournal
 from colab_manager.storage.database import SqliteDatabase
 from colab_manager.storage.repositories import AccountRepository, ExecutionRepository, ProjectRepository
@@ -81,6 +82,41 @@ class ExecutionWorkerTests(unittest.TestCase):
         self.assertGreaterEqual(worker.calls, 1)
         with self.assertRaises(RuntimeError):
             loop.start()
+
+    def test_running_execution_can_be_cancelled_and_fenced(self):
+        class BlockingAdapter:
+            def __init__(self):
+                self.started = threading.Event()
+                self.release = threading.Event()
+                self.cancelled = False
+            def execute(self, execution):
+                self.started.set()
+                self.release.wait(2)
+                if self.cancelled:
+                    raise ExecutionCancelled()
+            def cancel(self, execution_id):
+                self.cancelled = True
+                self.release.set()
+                return True
+
+        adapter = BlockingAdapter()
+        worker = ExecutionWorker(self.repo, adapter)
+        result = []
+        thread = threading.Thread(target=lambda: result.append(worker.run_once("worker")))
+        thread.start()
+        self.assertTrue(adapter.started.wait(1))
+        self.assertTrue(worker.cancel_running("e"))
+        thread.join(2)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(result[0].state, ExecutionState.CANCELLED)
+        self.assertIsNone(worker.run_once("worker"))
+
+    def test_orphaned_running_claims_become_unknown_and_are_not_requeued(self):
+        self.assertIsNotNone(self.repo.claim_next("crashed-worker"))
+        worker = ExecutionWorker(self.repo, FakeAdapter())
+        self.assertEqual(worker.reconcile_orphaned_claims(), 1)
+        self.assertEqual(self.repo.get("e").state, ExecutionState.UNKNOWN)
+        self.assertIsNone(worker.run_once("restarted-worker"))
 
     def test_ambiguous_transport_failure_is_unknown_and_not_replayed(self) -> None:
         adapter = FakeAdapter(TimeoutError("response lost"))

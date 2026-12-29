@@ -139,6 +139,7 @@ def create_backend_runtime(
             colab_execution_adapter,
         )
         worker = ExecutionWorker(executions, dispatch, event_journal=events)
+        execution_service.set_running_canceller(worker.cancel_running)
         worker_loop = ExecutionWorkerLoop(worker, worker_id)
         lifecycle = BackendLifecycle()
         lifecycle.register(

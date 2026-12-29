@@ -169,14 +169,14 @@ class ExecutionRepository:
         self, execution_id: str, claim_token: str, state: ExecutionState
     ) -> ExecutionSummary | None:
         """Complete only the exact claim; stale or duplicate workers cannot overwrite it."""
-        if state not in (ExecutionState.SUCCEEDED, ExecutionState.FAILED):
-            raise ValueError("A worker may finish only as succeeded or failed")
+        if state not in (ExecutionState.SUCCEEDED, ExecutionState.FAILED, ExecutionState.CANCELLED):
+            raise ValueError("A worker may finish only as succeeded, failed, or cancelled")
         now = datetime.now(timezone.utc).isoformat()
         with self._database.transaction() as connection:
             changed = connection.execute(
-                """UPDATE executions SET state=?, updated_at=?, claim_nonce=NULL
-                WHERE execution_id=? AND state=? AND claim_nonce=?""",
-                (state.value, now, execution_id, ExecutionState.RUNNING.value, claim_token),
+                """UPDATE executions SET state=?, updated_at=?, claim_nonce=NULL, worker_id=NULL, claimed_at=NULL
+                WHERE execution_id=? AND state IN (?,?) AND claim_nonce=?""",
+                (state.value, now, execution_id, ExecutionState.RUNNING.value, ExecutionState.CANCELLING.value, claim_token),
             ).rowcount
             if changed != 1:
                 return None
@@ -186,15 +186,69 @@ class ExecutionRepository:
             ).fetchone()
         return self._from_row(row)
 
+    def request_cancel(self, execution_id: str, claim_token: str) -> ExecutionSummary | None:
+        """Atomically mark a running claim as cancellation-requested."""
+        now = datetime.now(timezone.utc).isoformat()
+        with self._database.transaction() as connection:
+            changed = connection.execute(
+                """UPDATE executions SET state=?, updated_at=?
+                WHERE execution_id=? AND state=? AND claim_nonce=?""",
+                (
+                    ExecutionState.CANCELLING.value, now, execution_id,
+                    ExecutionState.RUNNING.value, claim_token,
+                ),
+            ).rowcount
+            if changed != 1:
+                return None
+            row = connection.execute(
+                f"SELECT {self._COLUMNS} FROM executions WHERE execution_id=?",
+                (execution_id,),
+            ).fetchone()
+        return self._from_row(row)
+
+    def cancel_queued(self, execution_id: str) -> ExecutionSummary | None:
+        """Atomically cancel only work that has not been claimed."""
+        now = datetime.now(timezone.utc).isoformat()
+        with self._database.transaction() as connection:
+            changed = connection.execute(
+                """UPDATE executions SET state=?, updated_at=?
+                WHERE execution_id=? AND state=?""",
+                (
+                    ExecutionState.CANCELLED.value, now, execution_id,
+                    ExecutionState.QUEUED.value,
+                ),
+            ).rowcount
+            if changed != 1:
+                return None
+            row = connection.execute(
+                f"SELECT {self._COLUMNS} FROM executions WHERE execution_id=?",
+                (execution_id,),
+            ).fetchone()
+        return self._from_row(row)
+
+    def mark_orphaned_running_unknown(self) -> int:
+        """Conservatively reconcile claims left by a previous single-process host."""
+        now = datetime.now(timezone.utc).isoformat()
+        with self._database.transaction() as connection:
+            changed = connection.execute(
+                """UPDATE executions SET state=?, updated_at=?, claim_nonce=NULL,
+                worker_id=NULL, claimed_at=NULL WHERE state IN (?,?)""",
+                (
+                    ExecutionState.UNKNOWN.value, now,
+                    ExecutionState.RUNNING.value, ExecutionState.CANCELLING.value,
+                ),
+            ).rowcount
+        return changed
+
     def mark_claim_unknown(self, execution_id: str, claim_token: str) -> ExecutionSummary | None:
         """Mark an interrupted/ambiguous attempt unknown; never automatically replay it."""
         now = datetime.now(timezone.utc).isoformat()
         with self._database.transaction() as connection:
             changed = connection.execute(
-                """UPDATE executions SET state=?, updated_at=?, claim_nonce=NULL
-                WHERE execution_id=? AND state=? AND claim_nonce=?""",
+                """UPDATE executions SET state=?, updated_at=?, claim_nonce=NULL, worker_id=NULL, claimed_at=NULL
+                WHERE execution_id=? AND state IN (?,?) AND claim_nonce=?""",
                 (ExecutionState.UNKNOWN.value, now, execution_id,
-                 ExecutionState.RUNNING.value, claim_token),
+                 ExecutionState.RUNNING.value, ExecutionState.CANCELLING.value, claim_token),
             ).rowcount
             if changed != 1:
                 return None

@@ -1,12 +1,12 @@
-"""Single-attempt execution worker with conservative crash semantics."""
+"""Single-attempt execution worker with conservative crash/cancellation semantics."""
 
 from __future__ import annotations
 
 import logging
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 from typing import Protocol
 
-from colab_manager.core.contracts import ExecutionClaim, ExecutionMode, ExecutionSummary, ExecutionState
+from colab_manager.core.contracts import ExecutionClaim, ExecutionSummary, ExecutionState, ExecutionMode
 from colab_manager.observability.events import EventInput, EventJournal, EventSeverity
 from colab_manager.storage.repositories import ExecutionRepository
 
@@ -18,7 +18,7 @@ class ExecutionAdapter(Protocol):
 
 
 class ExecutionWorker:
-    """Claims at most one queued job per call and never replays ambiguous work."""
+    """Claims one job per call; ambiguous work is UNKNOWN and never auto-replayed."""
 
     def __init__(
         self,
@@ -30,6 +30,8 @@ class ExecutionWorker:
         self._repository = repository
         self._adapter = adapter
         self._events = event_journal
+        self._active: dict[str, ExecutionClaim] = {}
+        self._active_lock = Lock()
 
     def _emit(self, claim: ExecutionClaim, event_type: str, severity: EventSeverity, **payload) -> None:
         if self._events is None:
@@ -47,18 +49,64 @@ class ExecutionWorker:
             },
         ))
 
+    def _safe_emit(self, claim, event_type, severity, **payload) -> None:
+        try:
+            self._emit(claim, event_type, severity, **payload)
+        except Exception:
+            # A telemetry write after state commit cannot make the job retryable.
+            return
+
+    def reconcile_orphaned_claims(self) -> int:
+        """Mark RUNNING/CANCELLING rows from a previous single-process host UNKNOWN."""
+        return self._repository.mark_orphaned_running_unknown()
+
+    def cancel_running(self, execution_id: str) -> bool:
+        """Interrupt an active platform adapter and fence the cancellation request."""
+        with self._active_lock:
+            claim = self._active.get(execution_id)
+        if claim is None:
+            return False
+        cancel = getattr(self._adapter, "cancel", None)
+        if not callable(cancel):
+            return False
+        try:
+            accepted = cancel(execution_id)
+        except Exception:
+            return False
+        if not accepted:
+            return False
+        updated = self._repository.request_cancel(execution_id, claim.claim_token)
+        if updated is not None:
+            self._safe_emit(claim, "execution.cancel_requested", EventSeverity.INFO)
+            return True
+        current = self._repository.get(execution_id)
+        accepted_after_race = current is not None and current.state in (
+            ExecutionState.CANCELLING, ExecutionState.CANCELLED, ExecutionState.UNKNOWN
+        )
+        if accepted_after_race:
+            self._safe_emit(claim, "execution.cancel_requested", EventSeverity.INFO)
+        return accepted_after_race
+
     def run_once(self, worker_id: str) -> ExecutionSummary | None:
         claim: ExecutionClaim | None = self._repository.claim_next(worker_id)
         if claim is None:
             return None
         execution = claim.execution
+        with self._active_lock:
+            self._active[execution.execution_id] = claim
+        try:
+            return self._run_claim(claim)
+        finally:
+            with self._active_lock:
+                self._active.pop(execution.execution_id, None)
+
+    def _run_claim(self, claim: ExecutionClaim) -> ExecutionSummary | None:
+        execution = claim.execution
         try:
             self._emit(claim, "execution.claimed", EventSeverity.INFO, state="running")
         except Exception:
             # Do not execute code when the durable start checkpoint cannot be recorded.
-            return self._repository.mark_claim_unknown(
-                execution.execution_id, claim.claim_token
-            )
+            return self._repository.mark_claim_unknown(execution.execution_id, claim.claim_token)
         if not execution.source_uri or execution.mode is None:
             result = self._repository.finish_claim(
                 execution.execution_id, claim.claim_token, ExecutionState.FAILED
@@ -67,6 +115,12 @@ class ExecutionWorker:
             return result
         try:
             self._adapter.execute(execution)
+        except ExecutionCancelled:
+            result = self._repository.finish_claim(
+                execution.execution_id, claim.claim_token, ExecutionState.CANCELLED
+            )
+            self._safe_emit(claim, "execution.cancelled", EventSeverity.INFO)
+            return result
         except KnownExecutionFailure as exc:
             result = self._repository.finish_claim(
                 execution.execution_id, claim.claim_token, ExecutionState.FAILED
@@ -91,17 +145,13 @@ class ExecutionWorker:
         self._safe_emit(claim, "execution.succeeded", EventSeverity.INFO)
         return result
 
-    def _safe_emit(self, claim, event_type, severity, **payload) -> None:
-        try:
-            self._emit(claim, event_type, severity, **payload)
-        except Exception:
-            # Execution state is already committed. A failed telemetry write must
-            # not turn a completed user job into a retryable execution.
-            return
-
 
 class KnownExecutionFailure(Exception):
-    """Raised only when the adapter can prove the execution did not succeed."""
+    """Raised only when an adapter can prove the execution failed definitively."""
+
+
+class ExecutionCancelled(Exception):
+    """Raised when a running adapter confirms that the execution was interrupted."""
 
 
 class ExecutionWorkerLoop:
@@ -137,6 +187,11 @@ class ExecutionWorkerLoop:
             return
         if self._started_once:
             raise RuntimeError("Execution worker loop cannot be restarted after shutdown.")
+        # Single-process host assumption: claims left by the previous process are
+        # ambiguous and are reconciled to UNKNOWN, never returned to the queue.
+        reconcile = getattr(self._worker, "reconcile_orphaned_claims", None)
+        if callable(reconcile):
+            reconcile()
         self._started_once = True
         self._stop_event.clear()
         self._thread = Thread(
@@ -167,16 +222,32 @@ class ExecutionWorkerLoop:
 
 
 class ModeDispatchExecutionAdapter:
-    """Routes jobs to the local or Colab executor without retrying either."""
+    """Routes jobs and cancellation to the configured local or Colab executor."""
 
     def __init__(self, local_adapter: ExecutionAdapter, colab_adapter: ExecutionAdapter) -> None:
         self._adapters = {
             ExecutionMode.LOCAL: local_adapter,
             ExecutionMode.COLAB: colab_adapter,
         }
+        self._active_modes: dict[str, ExecutionMode] = {}
+        self._active_lock = Lock()
 
     def execute(self, execution: ExecutionSummary) -> None:
         adapter = self._adapters.get(execution.mode)
         if adapter is None:
             raise KnownExecutionFailure("Execution mode has no configured adapter.")
-        adapter.execute(execution)
+        with self._active_lock:
+            self._active_modes[execution.execution_id] = execution.mode
+        try:
+            adapter.execute(execution)
+        finally:
+            with self._active_lock:
+                self._active_modes.pop(execution.execution_id, None)
+
+    def cancel(self, execution_id: str) -> bool:
+        with self._active_lock:
+            mode = self._active_modes.get(execution_id)
+        if mode is None:
+            return False
+        cancel = getattr(self._adapters[mode], "cancel", None)
+        return bool(cancel(execution_id)) if callable(cancel) else False

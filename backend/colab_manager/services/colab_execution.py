@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 from pathlib import PurePosixPath
+from threading import Lock
 from typing import Callable
 
 from colab_manager.core.contracts import ColabRuntimeConnection, ExecutionMode, ExecutionSummary
 from colab_manager.core.errors import BackendError, ErrorCode
 from colab_manager.runtime.jupyter import JupyterExecutionError, JupyterKernelClient
-from colab_manager.services.worker import KnownExecutionFailure
+from colab_manager.services.worker import ExecutionCancelled, KnownExecutionFailure
 
 
 SourceLoader = Callable[[str, str, str], bytes]
@@ -35,6 +36,9 @@ class ColabExecutionAdapter:
         self._on_output = on_output
         self._on_input = on_input
         self._client_factory = client_factory
+        self._clients = {}
+        self._cancel_requested = set()
+        self._active_lock = Lock()
 
     def execute(self, execution: ExecutionSummary) -> None:
         if execution.mode is not ExecutionMode.COLAB:
@@ -68,9 +72,15 @@ class ColabExecutionAdapter:
             raise KnownExecutionFailure("Colab runtime connection could not be refreshed.") from exc
 
         client = self._client_factory(connection)
+        with self._active_lock:
+            self._clients[execution.execution_id] = client
         try:
             client.start()
             for index, code in enumerate(cells):
+                with self._active_lock:
+                    cancelled = execution.execution_id in self._cancel_requested
+                if cancelled:
+                    raise ExecutionCancelled("Colab execution was cancelled before the next cell.")
                 if not code.strip():
                     continue
                 try:
@@ -88,11 +98,35 @@ class ColabExecutionAdapter:
                         ),
                     )
                 except JupyterExecutionError as exc:
+                    with self._active_lock:
+                        cancelled = execution.execution_id in self._cancel_requested
+                    if cancelled:
+                        raise ExecutionCancelled("Colab kernel confirmed interruption.") from exc
                     raise KnownExecutionFailure(
                         f"Notebook/script execution failed in code cell {index + 1}."
                     ) from exc
         finally:
-            client.close()
+            try:
+                client.close()
+            finally:
+                with self._active_lock:
+                    self._clients.pop(execution.execution_id, None)
+                    self._cancel_requested.discard(execution.execution_id)
+
+    def cancel(self, execution_id: str) -> bool:
+        """Request kernel interruption; an unresponsive/ambiguous kernel stays UNKNOWN."""
+        with self._active_lock:
+            self._cancel_requested.add(execution_id)
+            client = self._clients.get(execution_id)
+        if client is None:
+            return True
+        try:
+            client.interrupt()
+            return True
+        except Exception:
+            with self._active_lock:
+                self._cancel_requested.discard(execution_id)
+            return False
 
     @staticmethod
     def _notebook_code_cells(source: str) -> tuple[str, ...]:

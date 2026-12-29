@@ -84,6 +84,19 @@ class AccountLinkServiceTests(unittest.TestCase):
         self.service.unlink_account(linked_owner, "secondary-subject")
         self.assertEqual(self.links.list_account_ids("primary-subject"), ())
 
+    def test_credential_removal_failure_keeps_account_link_active(self):
+        service = AccountLinkService(
+            self.links,
+            FakeVerifier(self.identity),
+            lambda _account: (_ for _ in ()).throw(OSError("secure store unavailable")),
+        )
+        service.link_account(self.owner, "token")
+        linked_owner = Principal("primary-subject", frozenset({"secondary-subject"}), frozenset({"accounts:manage"}))
+        with self.assertRaises(BackendError) as raised:
+            service.unlink_account(linked_owner, "secondary-subject")
+        self.assertEqual(raised.exception.code, ErrorCode.UNAVAILABLE)
+        self.assertEqual(self.links.list_account_ids("primary-subject"), ("secondary-subject",))
+
     def test_database_principal_resolver_returns_linked_accounts_and_scopes(self):
         self.links.link("primary-subject", "secondary-subject")
         resolver = DatabasePrincipalResolver(self.links, lambda _subject: {"accounts:read", "projects:read"})

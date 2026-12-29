@@ -128,6 +128,20 @@ class AuthorizedServiceTests(unittest.TestCase):
             self.execution_service.cancel(self.principal, execution.execution_id)
         self.assertEqual(repeated.exception.code, ErrorCode.CONFLICT)
 
+    def test_running_execution_cancellation_is_authorized_and_fenced(self):
+        execution = self.execution_service.submit(self.principal, self.request())
+        claim = self.executions.claim_next("worker-1")
+        self.assertEqual(claim.execution.execution_id, execution.execution_id)
+        self.execution_service.set_running_canceller(
+            lambda execution_id: self.executions.request_cancel(execution_id, claim.claim_token) is not None
+        )
+        cancelling = self.execution_service.cancel(self.principal, execution.execution_id)
+        self.assertEqual(cancelling.state, ExecutionState.CANCELLING)
+        completed = self.executions.finish_claim(
+            execution.execution_id, claim.claim_token, ExecutionState.CANCELLED
+        )
+        self.assertEqual(completed.state, ExecutionState.CANCELLED)
+
     def test_foreign_principal_cannot_read_or_cancel_execution(self) -> None:
         execution = self.execution_service.submit(self.principal, self.request())
         other = Principal(

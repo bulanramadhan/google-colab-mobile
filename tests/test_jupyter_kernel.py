@@ -102,6 +102,18 @@ class JupyterKernelClientTests(unittest.TestCase):
         self.assertEqual([call[0] for call in http_calls], ["POST", "DELETE"])
         self.assertTrue(socket.closed)
 
+    def test_interrupt_posts_to_the_active_kernel_endpoint(self):
+        calls = []
+        def http_opener(request, **_kwargs):
+            calls.append((request.get_method(), request.full_url))
+            return FakeHttpResponse(b'{"id":"kernel-1"}')
+        client = JupyterKernelClient(self.connection, http_opener=http_opener)
+        client.start()
+        client.interrupt()
+        client.close()
+        self.assertEqual([method for method, _url in calls], ["POST", "POST", "DELETE"])
+        self.assertIn("/api/kernels/kernel-1/interrupt", calls[1][1])
+
     def test_kernel_error_is_definitive(self):
         socket = FakeSocket(fail=True)
         client = JupyterKernelClient(
