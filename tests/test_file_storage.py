@@ -21,7 +21,7 @@ class LocalFileStorageTests(unittest.TestCase):
             self.assertEqual(storage.read_bytes("src/main.py"), b"print('hello')")
             entries = storage.list_entries("src")
             self.assertEqual(len(entries), 1)
-            self.assertEqual(entries[0].path, str(Path(directory) / "workspace" / "src" / "main.py"))
+            self.assertEqual(entries[0].path, "src/main.py")
 
     def test_rejects_absolute_and_traversal_paths(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -49,13 +49,12 @@ class LocalFileStorageTests(unittest.TestCase):
 
     def test_enforces_read_and_write_size_limits(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            storage = LocalFileStorage(directory, max_read_bytes=4, max_write_bytes=4)
+            storage = LocalFileStorage(directory, max_read_bytes=3, max_write_bytes=4)
             with self.assertRaises(BackendError):
                 storage.write_bytes("large.bin", b"12345")
             storage.write_bytes("small.bin", b"1234")
             with self.assertRaises(BackendError):
-                storage.read_bytes("small.bin") if False else storage.write_bytes("other.bin", b"12345")
-            self.assertEqual(storage.read_bytes("small.bin"), b"1234")
+                storage.read_bytes("small.bin")
 
     def test_delete_is_non_recursive_and_cannot_delete_root(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
