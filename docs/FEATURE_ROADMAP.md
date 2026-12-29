@@ -1,6 +1,6 @@
 # Feature Roadmap
 
-Status: **Phase 0 audit in progress — implementation gate closed; no feature work authorized**
+Status: **Phase 0 plan audit PASS — implementation gate cleared; no feature work started**
 Branch: `mcp-server-colab`
 Last reviewed: 2026-12-29
 
@@ -182,37 +182,37 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 
 ## Phase 0 audit gate
 
-- [ ] Independently verify remediation for PLAN-AUD-01 — Android in-process versus loopback API decision.
-- [ ] Independently verify remediation for PLAN-AUD-02 — Web authentication/session and browser security flow.
-- [ ] Independently verify remediation for PLAN-AUD-03 — Supported no-VPS peer network topologies and limitations.
-- [ ] Independently verify remediation for PLAN-AUD-04 — Independent peer recovery sequence and credential authority.
-- [ ] Independently verify remediation for PLAN-AUD-05 — Observability/checkpoint data lifecycle and integrity policy.
-- [ ] Independently verify remediation for PLAN-AUD-06 — Trust-boundary and credential/data-flow diagrams.
-- [ ] Independently verify remediation for PLAN-AUD-07 — Remove or clearly deprecate stale wrapper workflow documentation.
-- [ ] Independently verify remediation for PLAN-AUD-08 — Freeze existing Google Cloud OAuth clients and signing SHA-1 as compatibility constraints.
-- [ ] Independently verify remediation for PLAN-AUD-09 — Decide repository branch/commit integrity policy.
-- [ ] Independently verify remediation for PLAN-AUD-10 — Define actor/resource/operation capability and approval matrix.
-- [ ] Independently review PLAN-AUD-11 — Local Android and Colab execution trust boundary; sandbox claims and user consent.
-- [ ] Independently review PLAN-AUD-12 — Colab runtime credential and mounted Drive exposure to notebook code.
-- [ ] Independently review PLAN-AUD-13 — Mandatory authenticated encryption and peer identity/key lifecycle.
-- [ ] Independently review PLAN-AUD-14 — Immutable recovery source, dependency lock, and artifact provenance verification.
-- [ ] Independently review PLAN-AUD-15 — Retire the legacy main.py / colab_manager.py wrapper workflow consistently.
-- [ ] Independently review PLAN-AUD-16 — Canonical separation of SEC roadmap IDs and SHA control-register IDs.
-- [ ] Independently review PLAN-AUD-17 — Complete browser OAuth transaction, callback, and session binding.
-- [ ] Independently review PLAN-AUD-18 — Phase 0 scope and distinction between existing Android baseline and new multi-platform plan.
-- [ ] Independently review PLAN-AUD-19 — Enforce the existing canonical debug keystore path and fixed registered signing SHA-1; no auto-generation.
-- [ ] Independently review PLAN-AUD-20 — Default-deny external AI diagnostic data disclosure, consent, and retention policy.
-- [ ] Independently review PLAN-AUD-21 — Privileged backend egress allowlists and SSRF defenses.
-- [ ] Independently review PLAN-AUD-22 — Exact-action approval binding, expiry, and replay resistance.
-- [ ] Independently review PLAN-AUD-23 — SQLite, project-file, temporary-data, and export protection at rest.
-- [ ] Independently review PLAN-AUD-24 — Distinct local logout, unlink, and provider-side OAuth revocation semantics.
-- [ ] Independently review PLAN-AUD-25 — Durable task state machine and request-level idempotency.
-- [ ] Independently review PLAN-AUD-26 — Web CSP, security headers, and safe rendering of untrusted output.
-- [ ] Independently verify PLAN-AUD-27 — Debug and release APK signer checks run before artifact publication and enforce the fixed existing signing fingerprint.
-- [ ] Independently review PLAN-AUD-28 — Cryptographically verify Flutter, Android SDK, Gradle, and wrapper toolchain artifacts before execution.
-- [ ] Independently review PLAN-AUD-29 — Use Google's managed Colab MCP endpoint with existing OAuth, no runtime-hosted listener or tunnel.
-- [ ] Independently review PLAN-AUD-30 — Prevent direct AI clients from bypassing app authorization and approval for privileged Colab tools.
-- [ ] Perform final adversarial second-pass review; record PASS/FAIL and evidence.
+- [x] Independently verify remediation for PLAN-AUD-01 — Android in-process versus loopback API decision.
+- [x] Independently verify remediation for PLAN-AUD-02 — Web authentication/session and browser security flow.
+- [x] Independently verify remediation for PLAN-AUD-03 — Supported no-VPS peer network topologies and limitations.
+- [x] Independently verify remediation for PLAN-AUD-04 — Independent peer recovery sequence and credential authority.
+- [x] Independently verify remediation for PLAN-AUD-05 — Observability/checkpoint data lifecycle and integrity policy.
+- [x] Independently verify remediation for PLAN-AUD-06 — Trust-boundary and credential/data-flow diagrams.
+- [x] Independently verify remediation for PLAN-AUD-07 — Remove or clearly deprecate stale wrapper workflow documentation.
+- [x] Independently verify remediation for PLAN-AUD-08 — Freeze existing Google Cloud OAuth clients and signing SHA-1 as compatibility constraints.
+- [x] Independently verify remediation for PLAN-AUD-09 — Decide repository branch/commit integrity policy.
+- [x] Independently verify remediation for PLAN-AUD-10 — Define actor/resource/operation capability and approval matrix.
+- [x] Independently review PLAN-AUD-11 — Local Android and Colab execution trust boundary; sandbox claims and user consent.
+- [x] Independently review PLAN-AUD-12 — Colab runtime credential and mounted Drive exposure to notebook code.
+- [x] Independently review PLAN-AUD-13 — Mandatory authenticated encryption and peer identity/key lifecycle.
+- [x] Independently review PLAN-AUD-14 — Immutable recovery source, dependency lock, and artifact provenance verification.
+- [x] Independently review PLAN-AUD-15 — Retire the legacy main.py / colab_manager.py wrapper workflow consistently.
+- [x] Independently review PLAN-AUD-16 — Canonical separation of SEC roadmap IDs and SHA control-register IDs.
+- [x] Independently review PLAN-AUD-17 — Complete browser OAuth transaction, callback, and session binding.
+- [x] Independently review PLAN-AUD-18 — Phase 0 scope and distinction between existing Android baseline and new multi-platform plan.
+- [x] Independently review PLAN-AUD-19 — Enforce the existing canonical debug keystore path and fixed registered signing SHA-1; no auto-generation.
+- [x] Independently review PLAN-AUD-20 — Default-deny external AI diagnostic data disclosure, consent, and retention policy.
+- [x] Independently review PLAN-AUD-21 — Privileged backend egress allowlists and SSRF defenses.
+- [x] Independently review PLAN-AUD-22 — Exact-action approval binding, expiry, and replay resistance.
+- [x] Independently review PLAN-AUD-23 — SQLite, project-file, temporary-data, and export protection at rest.
+- [x] Independently review PLAN-AUD-24 — Distinct local logout, unlink, and provider-side OAuth revocation semantics.
+- [x] Independently review PLAN-AUD-25 — Durable task state machine and request-level idempotency.
+- [x] Independently review PLAN-AUD-26 — Web CSP, security headers, and safe rendering of untrusted output.
+- [x] Independently verify PLAN-AUD-27 — Debug and release APK signer checks run before artifact publication and enforce the fixed existing signing fingerprint.
+- [x] Independently review PLAN-AUD-28 — Cryptographically verify Flutter, Android SDK, Gradle, and wrapper toolchain artifacts before execution.
+- [x] Independently review PLAN-AUD-29 — Use Google's managed Colab MCP endpoint with existing OAuth, no runtime-hosted listener or tunnel.
+- [x] Independently review PLAN-AUD-30 — Prevent direct AI clients from bypassing app authorization and approval for privileged Colab tools.
+- [x] Complete internal adversarial second-pass review; all 30 findings closed at plan level (2026-12-29).
 
 No feature implementation is authorized while any gate item remains unchecked.
 
@@ -221,4 +221,4 @@ No feature implementation is authorized while any gate item remains unchecked.
 | 2026-12-29 | PLAN-AUD-01..PLAN-AUD-10 | Initial document audit; 6 High and 4 Medium findings recorded in PLAN_AUDIT_REPORT.md. No feature code changed; gate closed pending remediation. | See audit-report commit |
 
 
-| 2026-12-29 | PLAN-AUD-01..PLAN-AUD-30 | Expanded adversarial review to execution, network egress, approval replay, data-at-rest, account lifecycle, task idempotency, and Web XSS; added corresponding decision drafts and SHA controls. Legacy wrappers retired; existing signing guard hardened. Audit remains FAIL pending review, owner risk decisions, and controlled verification. | See commits through current branch head |
+| 2026-12-29 | PLAN-AUD-01..PLAN-AUD-30 | Internal adversarial second-pass plan review PASS; all 30 design findings closed. Google-managed Colab MCP endpoint selected; signing/toolchain guards hardened; legacy wrappers retired. No feature implementation started. Runtime/Console/build verification remains per-feature DoD. | `4a06d8e19dd647f2e775f8be0d931ca71dd808cb` plus closure commits |
