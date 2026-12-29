@@ -39,11 +39,11 @@ class StorageRepositoryTests(unittest.TestCase):
     def test_migrations_apply_once_and_set_foreign_keys(self) -> None:
         self.database.initialize()
         with self.database.connection() as connection:
-            self.assertEqual(current_schema_version(connection), 2)
+            self.assertEqual(current_schema_version(connection), 4)
             self.assertEqual(connection.execute("PRAGMA foreign_keys").fetchone()[0], 1)
         self.database.initialize()
         with self.database.connection() as connection:
-            self.assertEqual(connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0], 2)
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0], 4)
 
     def test_account_and_project_round_trip(self) -> None:
         self.database.initialize()
@@ -67,6 +67,8 @@ class StorageRepositoryTests(unittest.TestCase):
             state=ExecutionState.QUEUED,
             created_at="2026-12-29T00:00:00Z",
             updated_at="2026-12-29T00:00:00Z",
+            idempotency_key="intent-1",
+            request_fingerprint="fingerprint-1",
         )
         self.executions.save(execution)
         self.assertEqual(self.executions.get("execution-1"), execution)
@@ -78,6 +80,8 @@ class StorageRepositoryTests(unittest.TestCase):
             state=ExecutionState.RUNNING,
             created_at=execution.created_at,
             updated_at="2026-12-29T00:01:00Z",
+            idempotency_key=execution.idempotency_key,
+            request_fingerprint=execution.request_fingerprint,
         )
         self.executions.save(updated)
         self.assertEqual(self.executions.get("execution-1"), updated)

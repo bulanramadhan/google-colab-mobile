@@ -63,3 +63,5 @@ class ExecutionSummary:
     created_at: str
     updated_at: str
     runtime_id: str | None = None
+    idempotency_key: str | None = None
+    request_fingerprint: str | None = None

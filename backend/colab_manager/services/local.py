@@ -1,0 +1,189 @@
+"""Local service implementations with authorization enforced at service boundaries."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+import uuid
+from dataclasses import replace
+from datetime import datetime, timezone
+from typing import Sequence
+
+from colab_manager.core.contracts import (
+    AccountSummary,
+    ExecutionRequest,
+    ExecutionState,
+    ExecutionSummary,
+    ProjectSummary,
+)
+from colab_manager.core.errors import BackendError, ErrorCode
+from colab_manager.security.policy import AuthorizationPolicy
+from colab_manager.security.principal import Principal
+from colab_manager.storage.repositories import (
+    AccountRepository,
+    ExecutionRepository,
+    ProjectRepository,
+)
+
+
+class LocalAccountService:
+    def __init__(
+        self,
+        repository: AccountRepository,
+        policy: AuthorizationPolicy | None = None,
+    ) -> None:
+        self._repository = repository
+        self._policy = policy or AuthorizationPolicy()
+
+    def list_accounts(self, principal: Principal) -> Sequence[AccountSummary]:
+        self._policy.require_scope(principal, "accounts:read")
+        accounts = (self._repository.get(account_id) for account_id in sorted(principal.account_ids))
+        return tuple(account for account in accounts if account is not None)
+
+    def get_account(self, principal: Principal, account_id: str) -> AccountSummary:
+        self._policy.require_scope(principal, "accounts:read")
+        self._policy.require_account_access(principal, account_id)
+        account = self._repository.get(account_id)
+        if account is None:
+            raise BackendError(ErrorCode.NOT_FOUND, "Account was not found.")
+        return account
+
+
+class LocalProjectService:
+    def __init__(
+        self,
+        repository: ProjectRepository,
+        policy: AuthorizationPolicy | None = None,
+    ) -> None:
+        self._repository = repository
+        self._policy = policy or AuthorizationPolicy()
+
+    def list_projects(self, principal: Principal, account_id: str) -> Sequence[ProjectSummary]:
+        self._policy.require_scope(principal, "projects:read")
+        self._policy.require_account_access(principal, account_id)
+        return self._repository.list_all(account_id)
+
+    def get_project(self, principal: Principal, project_id: str) -> ProjectSummary:
+        self._policy.require_scope(principal, "projects:read")
+        project = self._repository.get(project_id)
+        if project is None:
+            raise BackendError(ErrorCode.NOT_FOUND, "Project was not found.")
+        if project.account_id is None:
+            raise BackendError(ErrorCode.PERMISSION_DENIED, "Project has no account owner.")
+        self._policy.require_account_access(principal, project.account_id)
+        return project
+
+
+class LocalExecutionService:
+    """Creates durable queued records; it does not execute code in this milestone."""
+
+    def __init__(
+        self,
+        executions: ExecutionRepository,
+        projects: ProjectRepository,
+        policy: AuthorizationPolicy | None = None,
+    ) -> None:
+        self._executions = executions
+        self._projects = projects
+        self._policy = policy or AuthorizationPolicy()
+
+    def submit(self, principal: Principal, request: ExecutionRequest) -> ExecutionSummary:
+        self._policy.require_scope(principal, "executions:create")
+        self._policy.require_account_access(principal, request.account_id)
+        if not request.idempotency_key or not request.idempotency_key.strip() or len(request.idempotency_key) > 128 or not request.source_uri.strip():
+            raise BackendError(
+                ErrorCode.INVALID_ARGUMENT,
+                "A valid idempotency key is required for execution submission.",
+            )
+        project = self._projects.get(request.project_id)
+        if project is None:
+            raise BackendError(ErrorCode.NOT_FOUND, "Project was not found.")
+        if project.account_id != request.account_id:
+            raise BackendError(
+                ErrorCode.PERMISSION_DENIED,
+                "The requested project does not belong to the selected account.",
+            )
+
+        fingerprint = hashlib.sha256(
+            json.dumps(
+                {
+                    "account_id": request.account_id,
+                    "project_id": request.project_id,
+                    "source_uri": request.source_uri,
+                    "mode": request.mode.value,
+                    "runtime_id": request.runtime_id,
+                },
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest()
+        existing = self._executions.find_by_idempotency_key(
+            request.account_id, request.idempotency_key
+        )
+        if existing is not None:
+            if existing.request_fingerprint != fingerprint:
+                raise BackendError(
+                    ErrorCode.CONFLICT,
+                    "Idempotency key was already used for a different execution request.",
+                )
+            return existing
+
+        timestamp = datetime.now(timezone.utc).isoformat()
+        execution = ExecutionSummary(
+            execution_id=str(uuid.uuid4()),
+            account_id=request.account_id,
+            project_id=request.project_id,
+            runtime_id=request.runtime_id,
+            state=ExecutionState.QUEUED,
+            created_at=timestamp,
+            updated_at=timestamp,
+            idempotency_key=request.idempotency_key,
+            request_fingerprint=fingerprint,
+        )
+        try:
+            self._executions.save(execution)
+        except sqlite3.IntegrityError as exc:
+            # Concurrent retries can race on the unique account/idempotency index.
+            existing = self._executions.find_by_idempotency_key(
+                request.account_id, request.idempotency_key
+            )
+            if existing is not None and existing.request_fingerprint == fingerprint:
+                return existing
+            if existing is not None:
+                raise BackendError(
+                    ErrorCode.CONFLICT,
+                    "Idempotency key was already used for a different execution request.",
+                )
+            raise BackendError(
+                ErrorCode.CONFLICT,
+                "Execution could not be queued because a related resource changed.",
+            ) from exc
+        return execution
+
+    def get_execution(self, principal: Principal, execution_id: str) -> ExecutionSummary:
+        self._policy.require_scope(principal, "executions:read")
+        execution = self._executions.get(execution_id)
+        if execution is None:
+            raise BackendError(ErrorCode.NOT_FOUND, "Execution was not found.")
+        self._policy.require_account_access(principal, execution.account_id)
+        return execution
+
+    def cancel(self, principal: Principal, execution_id: str) -> ExecutionSummary:
+        self._policy.require_scope(principal, "executions:cancel")
+        execution = self._executions.get(execution_id)
+        if execution is None:
+            raise BackendError(ErrorCode.NOT_FOUND, "Execution was not found.")
+        self._policy.require_account_access(principal, execution.account_id)
+        if execution.state is not ExecutionState.QUEUED:
+            raise BackendError(
+                ErrorCode.CONFLICT,
+                "Only queued executions can be cancelled before a runtime adapter is active.",
+            )
+        cancelled = replace(
+            execution,
+            state=ExecutionState.CANCELLED,
+            updated_at=datetime.now(timezone.utc).isoformat(),
+        )
+        self._executions.save(cancelled)
+        return cancelled

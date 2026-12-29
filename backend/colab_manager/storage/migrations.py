@@ -75,6 +75,19 @@ MIGRATIONS = (
             "CREATE INDEX idx_events_account_cursor ON events(account_id, cursor)",
         ),
     ),
+    Migration(
+        version=3,
+        statements=(
+            "ALTER TABLE executions ADD COLUMN idempotency_key TEXT",
+            "CREATE UNIQUE INDEX idx_executions_account_idempotency ON executions(account_id, idempotency_key) WHERE idempotency_key IS NOT NULL",
+        ),
+    ),
+    Migration(
+        version=4,
+        statements=(
+            "ALTER TABLE executions ADD COLUMN request_fingerprint TEXT NOT NULL DEFAULT ''",
+        ),
+    ),
 )
 
 

@@ -32,14 +32,14 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 - [x] **SEC-01** Threat model: assets, trust boundaries, attacker model, abuse cases, and data-flow diagrams. Owner risk review recorded; executable abuse-case verification and implementation controls remain open.
 - [ ] **SEC-02** Authentication architecture: Google OAuth per platform, mandatory Authorization Code + PKCE S256 for the browser public-client flow, and no duplicate token persistence. **Architecture documented; implementation, owner review of detailed flows, and live OAuth verification remain open.**
-- [ ] **SEC-03** Authorization: server-side RBAC/capabilities scoped by account, project, task, and operation.
+- [ ] **SEC-03** Authorization: server-side RBAC/capabilities scoped by account, project, task, and operation. **In Progress** — service-level scope/account ownership enforcement and idempotent execution submission implemented; 9 service tests and combined 79-test suite pass in isolated Python 3.13.5 workspace. Role templates, approvals, AI/MCP allowlists, and full policy versioning remain open.
 - [ ] **SEC-04** Secret storage adapters for Android Keystore, Windows Credential Manager, macOS Keychain, and Linux Secret Service.
 - [ ] **SEC-05** MCP credential lifecycle: separate credentials, scoped permissions, expiry, rotation, and revocation.
-- [ ] **SEC-06** Local API hardening: loopback-only defaults, origin/CSRF controls where relevant, request limits, and safe CORS.
+- [ ] **SEC-06** Local API hardening: loopback-only defaults, origin/CSRF controls where relevant, request limits, and safe CORS. **Partial** — loopback app factory, Host/Origin, CORS, request-size limits, and security headers implemented; auth middleware, rate limits, and production listener controls remain open.
 - [ ] **SEC-07** Remote transport hardening: HTTPS/WSS, peer identity, replay protection, and secure pairing.
-- [ ] **SEC-08** Secret redaction in logs, traces, exceptions, event payloads, and diagnostic bundles.
-- [ ] **SEC-09** File and execution sandbox policy: path traversal defenses, size limits, working-directory boundaries, and explicit code-execution consent.
-- [ ] **SEC-10** Audit trail: append-only security events and actor/action/resource attribution.
+- [ ] **SEC-08** Secret redaction in logs, traces, exceptions, event payloads, and diagnostic bundles. **Partial** — event-journal redactor implemented; other sinks and user-content minimization remain open.
+- [ ] **SEC-09** File and execution sandbox policy: path traversal defenses, size limits, working-directory boundaries, and explicit code-execution consent. **Partial** — bounded root-confined local storage and traversal/symlink checks implemented; race-free OS isolation, archive safety, and execution consent remain open.
+- [ ] **SEC-10** Audit trail: append-only security events and actor/action/resource attribution. **Partial** — SQLite event journal and cursor replay implemented; tamper resistance, complete audit coverage, and fail-closed mutation gating remain open.
 - [ ] **SEC-11** Dependency and supply-chain controls: lockfiles, hashes where practical, vulnerability review, provenance, and enforcement of SHA-19/SHA-26 signing-identity preservation.
 - [ ] **SEC-12** Security test suite: auth bypass, cross-account access, token leakage, replay, path traversal, privilege escalation, and unsafe MCP actions.
 
@@ -178,6 +178,10 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
 
 ## Progress log
+
+| 2026-12-29 | SEC-03 partial | Added deny-by-default scope/account policy, authorized account/project/execution services, and schema migrations for idempotency key plus request fingerprint. 9 service tests and combined 79-test suite pass; editable `[api,test]` install and compileall pass in isolated Python 3.13.5 workspace. | `feature/core-authorized-services` |
+
+| 2026-12-29 | SEC-03 partial | Added service-level scope/account authorization for account, project, and execution services; added durable idempotency keys and request fingerprints to execution records. Tests cover cross-account denial, scope enforcement, duplicate retries, altered-payload conflicts, and cancellation state. | `feature/core-authorized-services` |
 
 | 2026-12-29 | API-02 | Added SQLite event journal migration v2, credential redaction, account-filtered cursors, short-lived single-use WebSocket tickets, Bearer-verifier contract, and reconnectable event stream. 7 event-journal/ticket tests plus 8 WebSocket tests; combined 70-test suite passes in isolated Python 3.13.5 workspace. Editable `[api,test]` install and compileall pass. | `feature/api-event-stream` |
 
