@@ -179,6 +179,8 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 
 ## Progress log
 
+| 2026-12-29 | SEC-03 partial | Added service-level scope/account authorization for account, project, and execution services; added durable idempotency keys and request fingerprints to execution records. Tests cover cross-account denial, scope enforcement, duplicate retries, altered-payload conflicts, and cancellation state. | `feature/core-authorized-services` |
+
 | 2026-12-29 | API-02 | Added SQLite event journal migration v2, credential redaction, account-filtered cursors, short-lived single-use WebSocket tickets, Bearer-verifier contract, and reconnectable event stream. 7 event-journal/ticket tests plus 8 WebSocket tests; combined 70-test suite passes in isolated Python 3.13.5 workspace. Editable `[api,test]` install and compileall pass. | `feature/api-event-stream` |
 
 | 2026-12-29 | API-01/API-03/API-04 | Added FastAPI v1 local app factory with health/readiness/version routes, lifecycle integration, loopback-only host gate, exact CORS allowlist, TrustedHost, bounded request bodies, request IDs, and security headers. 8 API host tests and combined 55-test suite pass in isolated Python 3.13.5 workspace; editable `[api,test]` install and compileall pass. Domain routes/auth/WebSocket remain open. | `feature/api-host-foundation` |
