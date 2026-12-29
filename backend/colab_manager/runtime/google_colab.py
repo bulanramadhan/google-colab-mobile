@@ -1,10 +1,12 @@
-"""Google Colab v1beta runtime inventory adapter using caller-owned OAuth tokens."""
+"""Google Colab v1beta runtime inventory and lifecycle adapter."""
 
 from __future__ import annotations
 
 import json
+import time
 from typing import Callable
 from urllib.error import HTTPError, URLError
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 from colab_manager.core.contracts import RuntimeSummary
@@ -15,11 +17,7 @@ AccessTokenProvider = Callable[[str], str | None]
 
 
 class GoogleColabRuntimeProvider:
-    """Read-only Colab runtime inventory provider.
-
-    OAuth tokens remain owned by the host platform. The adapter requests a
-    token for the exact account on every call and never stores or logs it.
-    """
+    """Colab API adapter; OAuth tokens remain owned by the host platform."""
 
     BASE_URL = "https://colaboratory.googleapis.com/v1beta"
     MAX_RESPONSE_BYTES = 2 * 1024 * 1024
@@ -30,14 +28,26 @@ class GoogleColabRuntimeProvider:
         *,
         timeout_seconds: float = 20.0,
         opener=urlopen,
+        clock=time.monotonic,
+        sleeper=time.sleep,
     ) -> None:
         if timeout_seconds <= 0:
             raise ValueError("timeout_seconds must be positive")
         self._token_provider = access_token_for_account
         self._timeout = timeout_seconds
         self._opener = opener
+        self._clock = clock
+        self._sleep = sleeper
 
-    def list_runtimes(self, account_id: str) -> tuple[RuntimeSummary, ...]:
+    def _request_json(
+        self,
+        account_id: str,
+        method: str,
+        resource_path: str,
+        *,
+        query: dict[str, str] | None = None,
+        body: dict | None = None,
+    ) -> dict:
         if not account_id or not account_id.strip():
             raise BackendError(ErrorCode.INVALID_ARGUMENT, "Account ID must not be empty.")
         token = self._token_provider(account_id)
@@ -46,82 +56,153 @@ class GoogleColabRuntimeProvider:
                 ErrorCode.UNAUTHENTICATED,
                 "A Colab access token is not available for the selected account.",
             )
-        request = Request(
-            f"{self.BASE_URL}/runtimes",
-            headers={
-                "Authorization": f"Bearer {token}",
-                "Accept": "application/json",
-            },
-            method="GET",
-        )
+        safe_path = "/".join(quote(part, safe="") for part in resource_path.strip("/").split("/"))
+        url = f"{self.BASE_URL}/{safe_path}"
+        if query:
+            url = f"{url}?{urlencode(query)}"
+        headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+        data = None
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+            data = json.dumps(body, separators=(",", ":")).encode("utf-8")
+        request = Request(url, data=data, headers=headers, method=method)
         try:
             with self._opener(request, timeout=self._timeout) as response:
                 raw = response.read(self.MAX_RESPONSE_BYTES + 1)
                 if len(raw) > self.MAX_RESPONSE_BYTES:
                     raise BackendError(
                         ErrorCode.UNAVAILABLE,
-                        "Colab runtime inventory response exceeded the configured limit.",
+                        "Colab API response exceeded the configured limit.",
                     )
         except HTTPError as exc:
             if exc.code == 401:
-                raise BackendError(
-                    ErrorCode.UNAUTHENTICATED,
-                    "Google rejected the Colab access token.",
-                ) from exc
+                raise BackendError(ErrorCode.UNAUTHENTICATED, "Google rejected the Colab access token.") from exc
             if exc.code == 403:
                 raise BackendError(
                     ErrorCode.PERMISSION_DENIED,
-                    "The selected Google account is not authorized for Colab runtime inventory.",
+                    "The selected Google account is not authorized for this Colab operation.",
                 ) from exc
             if exc.code == 404:
-                raise BackendError(
-                    ErrorCode.NOT_FOUND,
-                    "The Colab runtime inventory endpoint was not found.",
-                ) from exc
+                raise BackendError(ErrorCode.NOT_FOUND, "The requested Colab resource was not found.") from exc
             raise BackendError(
                 ErrorCode.UNAVAILABLE,
-                "Colab runtime inventory request failed.",
+                "Colab API request failed.",
                 retryable=exc.code >= 500,
             ) from exc
         except (TimeoutError, URLError, OSError) as exc:
             raise BackendError(
                 ErrorCode.UNAVAILABLE,
-                "Colab runtime inventory is temporarily unavailable.",
+                "Colab API is temporarily unavailable.",
                 retryable=True,
             ) from exc
-
+        if not raw:
+            return {}
         try:
             payload = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise BackendError(
-                ErrorCode.UNAVAILABLE,
-                "Colab returned an invalid runtime inventory response.",
-            ) from exc
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab returned an invalid JSON response.") from exc
         if not isinstance(payload, dict):
-            raise BackendError(ErrorCode.UNAVAILABLE, "Colab returned an invalid runtime inventory response.")
-        items = payload.get("runtimes", [])
-        if not isinstance(items, list):
-            raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime inventory has an invalid shape.")
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab returned an invalid response shape.")
+        return payload
 
-        runtimes: list[RuntimeSummary] = []
-        for item in items:
-            if not isinstance(item, dict):
-                raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime inventory contains an invalid item.")
-            name = item.get("name")
-            if not isinstance(name, str) or not name.strip():
-                raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime inventory item has no resource name.")
-            runtime_spec = item.get("runtimeSpec")
-            if runtime_spec is not None and not isinstance(runtime_spec, dict):
-                raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime specification is invalid.")
-            raw_state = item.get("state") or item.get("runtimeState") or "unknown"
-            if not isinstance(raw_state, str):
-                raw_state = "unknown"
-            runtimes.append(
-                RuntimeSummary(
-                    runtime_id=name,
-                    account_id=account_id,
-                    state=raw_state,
-                    display_name=name.rsplit("/", 1)[-1],
+    @staticmethod
+    def _to_summary(account_id: str, item: dict) -> RuntimeSummary:
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime resource has no name.")
+        spec = item.get("runtimeSpec")
+        if spec is not None and not isinstance(spec, dict):
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime specification is invalid.")
+        state = item.get("state") or item.get("runtimeState") or "unknown"
+        if not isinstance(state, str):
+            state = "unknown"
+        return RuntimeSummary(
+            runtime_id=name,
+            account_id=account_id,
+            state=state,
+            display_name=name.rsplit("/", 1)[-1],
+        )
+
+    def list_runtimes(self, account_id: str) -> tuple[RuntimeSummary, ...]:
+        items: list[RuntimeSummary] = []
+        page_token: str | None = None
+        seen_tokens: set[str] = set()
+        for _ in range(100):
+            query = {"pageToken": page_token} if page_token else None
+            payload = self._request_json(account_id, "GET", "runtimes", query=query)
+            page = payload.get("runtimes", [])
+            if not isinstance(page, list):
+                raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime inventory has an invalid shape.")
+            for item in page:
+                if not isinstance(item, dict):
+                    raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime inventory contains an invalid item.")
+                items.append(self._to_summary(account_id, item))
+            next_token = payload.get("nextPageToken")
+            if not next_token:
+                return tuple(items)
+            if not isinstance(next_token, str) or next_token in seen_tokens:
+                raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime pagination token is invalid.")
+            seen_tokens.add(next_token)
+            page_token = next_token
+        raise BackendError(ErrorCode.UNAVAILABLE, "Colab runtime inventory exceeded the page limit.")
+
+    def get_runtime(self, account_id: str, runtime_name: str) -> RuntimeSummary:
+        payload = self._request_json(account_id, "GET", runtime_name)
+        return self._to_summary(account_id, payload)
+
+    def create_runtime(
+        self,
+        account_id: str,
+        runtime_spec: dict,
+        *,
+        request_id: str,
+        timeout_seconds: float = 360.0,
+        poll_interval_seconds: float = 2.0,
+    ) -> RuntimeSummary:
+        """Create using a caller-persisted request ID and poll its LRO.
+
+        A timeout does not mean creation failed. Retain the request ID and
+        reconcile before attempting another create; this method never retries.
+        """
+        if not isinstance(runtime_spec, dict) or not runtime_spec:
+            raise BackendError(ErrorCode.INVALID_ARGUMENT, "A runtime specification is required.")
+        if not request_id or not request_id.strip() or len(request_id) > 128:
+            raise BackendError(ErrorCode.INVALID_ARGUMENT, "A stable runtime creation request ID is required.")
+        if timeout_seconds <= 0 or poll_interval_seconds <= 0:
+            raise ValueError("Runtime creation polling intervals must be positive.")
+        operation = self._request_json(
+            account_id,
+            "POST",
+            "runtimes",
+            query={"requestId": request_id},
+            body={"runtimeSpec": runtime_spec},
+        )
+        operation_name = operation.get("name")
+        if not isinstance(operation_name, str) or not operation_name:
+            raise BackendError(ErrorCode.UNAVAILABLE, "Colab did not return a runtime operation ID.")
+        deadline = self._clock() + timeout_seconds
+        while self._clock() < deadline:
+            self._sleep(min(poll_interval_seconds, max(0.0, deadline - self._clock())))
+            state = self._request_json(account_id, "GET", operation_name)
+            if state.get("done") is not True:
+                continue
+            error = state.get("error")
+            if error is not None:
+                message = error.get("message") if isinstance(error, dict) else None
+                raise BackendError(
+                    ErrorCode.UNAVAILABLE,
+                    message if isinstance(message, str) and message else "Colab could not create the runtime.",
                 )
-            )
-        return tuple(runtimes)
+            result = state.get("response")
+            if not isinstance(result, dict):
+                raise BackendError(ErrorCode.UNAVAILABLE, "Runtime creation completed without a runtime resource.")
+            return self._to_summary(account_id, result)
+        raise BackendError(
+            ErrorCode.DEADLINE_EXCEEDED,
+            "Runtime creation is still pending; reconcile the existing request before retrying.",
+            retryable=True,
+            context={"request_id": request_id, "operation_name": operation_name},
+        )
+
+    def delete_runtime(self, account_id: str, runtime_name: str) -> None:
+        self._request_json(account_id, "DELETE", runtime_name)
