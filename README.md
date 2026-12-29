@@ -17,13 +17,13 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 - [x] **PLAN-05** Batch status checklist added to the roadmap to keep implementation, tests, Kanban, progress log, and commit evidence synchronized.
 
 ### In Progress
-- **PLAN-AUDIT-01..PLAN-AUDIT-10** Remediation decisions documented; independent review pending. Feature implementation remains prohibited.
+- **PLAN-AUDIT-01..PLAN-AUDIT-18** Second-pass audit identified additional unresolved risks; remediation work is documentation-only. Feature implementation remains prohibited.
 
 ### Ready
 - None. Security work and feature implementation are held until the Phase 0 plan audit passes.
 
 ### Backlog
-- [ ] **SHA-01–SHA-12** Security foundation roadmap (not started; held behind the plan-audit gate).
+- [ ] **SEC-01–SEC-12** Security foundation implementation backlog (not started; held behind the plan-audit gate). The separate [SHA security control register](docs/SECURITY_SHA_REGISTER.md) contains SHA-01–SHA-18.
 - [ ] **CORE-01–CORE-07** Shared Python backend core and service interfaces.
 - [ ] **API-01–API-04** Versioned REST/WebSocket API and health endpoints.
 - [ ] **ACC-01–ACC-05** Multi-account policy and safe failover.
@@ -41,7 +41,7 @@ Standalone Android application for managing Google Colab accounts, runtimes, Goo
 
 ### Current execution pointer
 - **Current phase:** Phase 0 — Architecture and project governance — audit in progress (PLAN-01..PLAN-05 are authored but not audit-cleared).
-- **Next item:** Close PLAN-AUD-01..PLAN-AUD-10 and pass an independent second review. SHA/security work and all feature implementation remain on hold.
+- **Next item:** Close PLAN-AUD-01..PLAN-AUD-18, reconcile every repository document, and pass the final adversarial review. SHA/security work and all feature implementation remain on hold.
 - **Active implementation:** None.
 - **Last progress update:** 2026-12-29.
 - **Progress rule:** At the end of every implementation batch, update this board and the roadmap progress log with the commit SHA, tests, and verification result.
@@ -93,15 +93,17 @@ The Web client ID is a public identifier and must refer to the existing `Colab M
 
 ## Build and Colab workflow note
 
-Legacy Termux Colab Manager wrapper instructions are intentionally not presented as the current workflow. Do not use `colab-manager.sh`, `colab_manager.sh`, `colab exec`, or wrapper-based execution for new project work. Use the direct Python entry points and native Google Colab notebook/runtime workflow documented by the active task. This section is a project policy note, not a claim that the current build workflow has been freshly verified.
+Legacy Termux Colab Manager wrapper entrypoints are retired historical artifacts, not supported operator workflows. `main.py` currently delegates to the retired `scripts/colab_manager.py`; do not run it. Do not use `colab-manager.sh`, `colab_manager.sh`, `colab exec`, or wrapper-based execution. Do not use `colab-manager.sh`, `colab_manager.sh`, `colab exec`, or wrapper-based execution for new project work. Use the native Google Colab notebook/runtime workflow for authorized work. No replacement command is declared verified in this README. This section is a retirement notice, not a claim that an alternative build workflow has been verified.
 
 ## Build locally
+
+The commands below are historical Flutter validation commands, not a verified replacement for the retired Colab wrapper workflow. Run them only in an environment with the required Flutter/Android toolchain and after confirming the existing signing/OAuth configuration. They do not authorize creating a new keystore or OAuth client.
 
 ```bash
 flutter pub get
 flutter analyze
 flutter test
-flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=447491041204-7rjftjddm6ej2t5apcuat5neh8n93ooa.apps.googleusercontent.com
+flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=<existing-web-client-id>
 ```
 
 Android platform scaffold is checked in. If Flutter reports missing wrapper/platform metadata, regenerate the Android platform files using the Flutter SDK and review the diff before committing.
