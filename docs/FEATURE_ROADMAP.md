@@ -16,7 +16,7 @@ This roadmap is the source of truth for feature progress. Work item IDs must rem
 
 ## Phase 0 — Architecture and project governance
 
-Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions for PLAN-AUD-01..29 are documented, but the phase is **not audit-cleared**. See [PLAN Audit Report](PLAN_AUDIT_REPORT.md) and [Architecture Security Decisions](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). PLAN-AUD-01..10 are still pending review and PLAN-AUD-29 remains open; PLAN-AUD-11..PLAN-AUD-28 are pending review; none is closed. Do not begin security implementation work or feature implementation until a second-pass review records PASS.
+Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions for PLAN-AUD-01..29 are documented, but the phase is **not audit-cleared**. See [PLAN Audit Report](PLAN_AUDIT_REPORT.md) and [Architecture Security Decisions](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). PLAN-AUD-01..10 are still pending review and PLAN-AUD-11..PLAN-AUD-29 are pending review; none is closed. Do not begin security implementation work or feature implementation until a second-pass review records PASS.
 
 - [x] **PLAN-01** Define the no-VPS, multi-platform architecture baseline.
 - [x] **PLAN-02** Define shared Python core, platform adapters, API, CLI, and MCP boundaries.
@@ -106,14 +106,14 @@ Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions
 
 ## Phase 7 — MCP Server and AI client integration
 
-- [ ] **MCP-01** MCP server process using the official Python MCP SDK.
-- [ ] **MCP-02** Streamable HTTP transport and authenticated HTTPS deployment in Colab.
-- [ ] **MCP-03** Scoped MCP credentials, rotation/revocation, and tool-level authorization.
+- [ ] **MCP-01** App-specific MCP adapter using the official Python MCP SDK, hosted only on an explicitly supported app platform (Android/Desktop/CLI).
+- [ ] **MCP-02** Authenticated client integration with Google's managed Colab MCP endpoint `https://colaboratory.googleapis.com/mcp`; no custom server deployment inside a Colab runtime.
+- [ ] **MCP-03** Separate app MCP credentials, rotation/revocation, and tool-level authorization; Google OAuth remains separate.
 - [ ] **MCP-04** Read-only monitoring tools for account/runtime/task/log/incident state.
-- [ ] **MCP-05** Execution, file, recovery, and repair tools with per-tool permission policies.
-- [ ] **MCP-06** MCP server health, startup, shutdown, and runtime bootstrap integration.
-- [ ] **MCP-07** End-to-end integration tests with an MCP client.
-- [ ] **MCP-08** Explicit documentation of MCP unavailability while Colab is stopped and independent recovery control-plane behavior.
+- [ ] **MCP-05** Execution, file, recovery, and repair tools with per-tool permission policies and exact-action approval.
+- [ ] **MCP-06** App adapter lifecycle and secure refresh of short-lived Colab runtime connection information.
+- [ ] **MCP-07** End-to-end integration tests against Google's official endpoint and a supported MCP client.
+- [ ] **MCP-08** Recovery behavior while Colab runtimes are stopped; Google-managed MCP endpoint remains available to list/create/reuse runtimes, subject to user auth and quota.
 
 ## Phase 8 — User CLI
 
@@ -210,7 +210,7 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] Independently review PLAN-AUD-26 — Web CSP, security headers, and safe rendering of untrusted output.
 - [ ] Independently verify PLAN-AUD-27 — Debug and release APK signer checks run before artifact publication and enforce the fixed existing signing fingerprint.
 - [ ] Independently review PLAN-AUD-28 — Cryptographically verify Flutter, Android SDK, Gradle, and wrapper toolchain artifacts before execution.
-- [ ] Independently review PLAN-AUD-29 — Supported Colab MCP endpoint publication, authentication, URL rotation, and reconnect behavior.
+- [ ] Independently review PLAN-AUD-29 — Use Google's managed Colab MCP endpoint with existing OAuth, no runtime-hosted listener or tunnel.
 - [ ] Perform final adversarial second-pass review; record PASS/FAIL and evidence.
 
 No feature implementation is authorized while any gate item remains unchecked.
