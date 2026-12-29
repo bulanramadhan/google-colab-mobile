@@ -25,7 +25,7 @@ Depends on: CORE-01 shared package on `develop`; SEC-03/SEC-06/SEC-07 contracts.
 - 9 CORE-02 tests passed in an isolated Python 3.13.5 workspace using the exact branch source contents mirrored from GitHub.
 - Combined CORE-01 + CORE-02 suite: 14 tests passed.
 - Python compileall passed for package and tests.
-- Editable package installation was previously verified for CORE-01. It must be repeated against this expanded branch before merge.
+- Editable package installation succeeded for the expanded package in the isolated workspace (`pip install --no-build-isolation -e .`).
 - Static analysis/type checking, Python 3.10 matrix, and Chaquopy compatibility remain open.
 - No Colab, Android, device, OAuth, or live network tests were run.
 
@@ -35,6 +35,6 @@ Depends on: CORE-01 shared package on `develop`; SEC-03/SEC-06/SEC-07 contracts.
 - [x] Explicit DI container and dependency cycle detection implemented.
 - [x] Lifecycle startup/shutdown ordering and rollback implemented.
 - [x] Unit tests and syntax compilation pass in isolated mirror.
-- [ ] Editable package installation and full combined suite against expanded branch pass.
-- [ ] Static analysis/type checking selected for the project passes.
+- [x] Editable package installation and full combined 14-test suite pass in an isolated Python 3.13.5 workspace using the branch source contents.
+- [x] Python compileall passes for package and tests.\n- [ ] Static analysis/type checking selected for the project passes.
 - [ ] Python 3.10 compatibility and Chaquopy compatibility verified.
