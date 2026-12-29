@@ -108,14 +108,15 @@ class ExecutionRepository:
             connection.execute(
                 """
                 INSERT INTO executions(
-                    execution_id, account_id, project_id, runtime_id, state, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    execution_id, account_id, project_id, runtime_id, state, created_at, updated_at, idempotency_key
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(execution_id) DO UPDATE SET
                     account_id = excluded.account_id,
                     project_id = excluded.project_id,
                     runtime_id = excluded.runtime_id,
                     state = excluded.state,
-                    updated_at = excluded.updated_at
+                    updated_at = excluded.updated_at,
+                    idempotency_key = excluded.idempotency_key
                 """,
                 (
                     execution.execution_id,
@@ -125,6 +126,7 @@ class ExecutionRepository:
                     execution.state.value,
                     execution.created_at,
                     execution.updated_at,
+                    execution.idempotency_key,
                 ),
             )
 
@@ -132,7 +134,7 @@ class ExecutionRepository:
         with self._database.connection() as connection:
             row = connection.execute(
                 """
-                SELECT execution_id, account_id, project_id, runtime_id, state, created_at, updated_at
+                SELECT execution_id, account_id, project_id, runtime_id, state, created_at, updated_at, idempotency_key
                 FROM executions WHERE execution_id = ?
                 """,
                 (execution_id,),
@@ -151,4 +153,35 @@ class ExecutionRepository:
             state=state,
             created_at=row["created_at"],
             updated_at=row["updated_at"],
+        )
+
+
+    def find_by_idempotency_key(
+        self, account_id: str, idempotency_key: str
+    ) -> ExecutionSummary | None:
+        with self._database.connection() as connection:
+            row = connection.execute(
+                """
+                SELECT execution_id, account_id, project_id, runtime_id, state,
+                       created_at, updated_at, idempotency_key
+                FROM executions
+                WHERE account_id = ? AND idempotency_key = ?
+                """,
+                (account_id, idempotency_key),
+            ).fetchone()
+        if row is None:
+            return None
+        try:
+            state = ExecutionState(row["state"])
+        except ValueError as exc:
+            raise RuntimeError("Stored execution state is invalid.") from exc
+        return ExecutionSummary(
+            execution_id=row["execution_id"],
+            account_id=row["account_id"],
+            project_id=row["project_id"],
+            runtime_id=row["runtime_id"],
+            state=state,
+            created_at=row["created_at"],
+            updated_at=row["updated_at"],
+            idempotency_key=row["idempotency_key"],
         )
