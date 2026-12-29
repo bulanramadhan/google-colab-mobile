@@ -97,6 +97,7 @@ class DirectPeerDataChannel {
   final List<PeerSignal> _pendingCandidates = [];
   final _messages = StreamController<PeerDataMessage>.broadcast();
   final _states = StreamController<RTCPeerConnectionState>.broadcast();
+  final _dataChannelStates = StreamController<RTCDataChannelState>.broadcast();
   bool _initiator = false;
   bool _closed = false;
   bool _remoteDescriptionSet = false;
@@ -105,6 +106,7 @@ class DirectPeerDataChannel {
 
   Stream<PeerDataMessage> get messages => _messages.stream;
   Stream<RTCPeerConnectionState> get connectionStates => _states.stream;
+  Stream<RTCDataChannelState> get dataChannelStates => _dataChannelStates.stream;
   bool get isClosed => _closed;
   bool get isDataChannelOpen =>
       _channel?.state?.toString().toLowerCase().contains('open') ?? false;
@@ -304,6 +306,13 @@ class DirectPeerDataChannel {
       return;
     }
     _channel = channel;
+    final initialState = channel.state;
+    if (initialState != null && !_dataChannelStates.isClosed) {
+      _dataChannelStates.add(initialState);
+    }
+    channel.onDataChannelState = (state) {
+      if (!_dataChannelStates.isClosed) _dataChannelStates.add(state);
+    };
     channel.onMessage = (message) {
       if (_messages.isClosed) return;
       if (message.isBinary) {
@@ -357,6 +366,7 @@ class DirectPeerDataChannel {
     _peer = null;
     await _messages.close();
     await _states.close();
+    await _dataChannelStates.close();
   }
 
   static bool isValidPeerId(String value) =>
