@@ -34,11 +34,11 @@ Depends on: Phase 1 security architecture baseline on `develop`
 - [x] Account/project/runtime/execution Protocols are defined.
 - [x] Initial unit tests are authored.
 - [ ] Install package in a clean Python environment.
-- [ ] Execute unittest suite and record output.
+- [x] Execute the 5-case unittest suite in an isolated Python 3.13.5 workspace using the exact source files retrieved from this branch (5 passed).
 - [ ] Run static analysis/type checks selected for the project.
 - [ ] Verify Python 3.10+ compatibility and embedded Android runtime compatibility.
 - [ ] Review interface mapping against current Flutter services before implementing adapters.
 
 ## Verification status
 
-No tests, package installation, static analysis, Colab run, Android/Chaquopy test, or device build has been executed in this batch. Do not mark CORE-01 Done until the executable acceptance criteria pass.
+The 5-case unittest suite passed in an isolated Python 3.13.5 workspace using the exact source contents retrieved from this branch. Editable package installation, static analysis, Colab run, Android/Chaquopy test, and device build have not been executed. Do not mark CORE-01 Done until the executable acceptance criteria pass.
