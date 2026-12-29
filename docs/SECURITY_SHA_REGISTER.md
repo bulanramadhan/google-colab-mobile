@@ -52,6 +52,7 @@ Finding status:
 | SHA-23 | Separate local sign-out, backend-session revocation, local credential-cache clearing, account unlink, and explicit provider-side OAuth revocation. | Medium | Open |
 | SHA-24 | Use durable task states and per-intent idempotency keys to deduplicate submissions and prevent unsafe duplicate execution after uncertain network outcomes. | High | Open |
 | SHA-25 | Protect Web UI against XSS and unsafe content rendering with strict CSP, security headers, and sanitized notebook/repository/AI output. | High | Open |
+| SHA-26 | Verify the final signer certificate of every distributable APK variant against the fixed existing Android OAuth SHA-1 before artifact publication. | High | Open |
 
 ## Security design decisions
 
