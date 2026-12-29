@@ -24,7 +24,7 @@ Do not create permanent branches per platform or per developer. Branches represe
 4. Open a PR from the feature branch to `develop`. The PR must describe scope, files/components affected, tests run, known limitations, security/privacy impact, and any migration/configuration changes.
 5. Update the feature branch from the latest `develop` before merging. Resolve conflicts in the feature branch, never by overwriting the integration branch.
 6. Merge only after review and required checks pass. Prefer squash merge for a focused feature PR so `develop` has a readable integration history.
-7. Delete the feature branch after merge when it is no longer needed. The commit remains in `develop`.
+7. Delete the feature branch after merge when it is no longer needed. With squash merge, the changes remain in `develop` as one new integration commit; the original feature-branch commit objects are not preserved as separate commits.
 
 A feature is not complete merely because its branch exists or its PR was merged. Its roadmap item is Done only when its Definition of Done and verification evidence are satisfied.
 
@@ -74,11 +74,12 @@ Do not add broad bypass permissions for ordinary feature contributors. The repos
 
 ## Retiring the old branch names
 
-The following historical branch heads are already ancestors of `develop` and are no longer the active work branches:
+The following historical development heads are already ancestors of `develop` and are no longer the active work branches:
 - `feature/android-app-foundation`
 - `feature/ai-self-healing-colab`
 - `mcp-server-colab`
-- `chore/repository-governance`
+
+The documentation-only branches `chore/repository-governance` and `chore/branch-protection-guidance` were squash-merged into `develop`: their file changes are present, but their original branch commits are not ancestors of `develop`.
 
 After confirming the `develop` branch contains the expected files and history, these branch references can be deleted in GitHub's Branches page. Deleting a branch reference does not remove commits reachable from `develop`. Keep `main` and `develop`.
 
