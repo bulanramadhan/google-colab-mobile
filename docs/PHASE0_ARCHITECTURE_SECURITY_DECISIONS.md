@@ -416,8 +416,8 @@ Acceptance: tests cover stored/reflected XSS, malicious Markdown links, HTML att
 
 The existing Android OAuth client and registered signing fingerprint are fixed compatibility inputs. A release build must not bypass the fingerprint check merely because it uses `android/key.properties` instead of the debug keystore.
 
-- Verify the final APK signer certificate for every distributable build type, debug and release, against the fixed registered SHA-1.
-- Fail the build before artifact publication if the certificate is missing, ambiguous, or mismatched.
+- Verify the final APK signer certificate for every distributable build type, debug and release, against the fixed registered SHA-1. The Python and shell build scripts now perform this check before copying the APK into dist/ or publishing it to Drive.
+- Fail the build before artifact publication if the certificate is missing, ambiguous, or mismatched. Static review of the guard snippets passed syntax checks; full controlled build verification remains outstanding.
 - Do not add a new SHA-1 to Google Cloud Console, create a replacement OAuth client, or silently change the release signing key.
 - If a distinct release signing identity is required in the future, stop and request an explicit owner-approved OAuth/signing migration; that migration is outside this plan.
 
