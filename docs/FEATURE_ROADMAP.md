@@ -57,10 +57,10 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 
 ## Phase 3 — API and platform runtime
 
-- [ ] **API-01** FastAPI REST API under `/api/v1`.
+- [ ] **API-01** FastAPI REST API under `/api/v1`. **In Progress** — local app factory and version/health routes implemented; domain endpoints await authenticated service wiring.
 - [ ] **API-02** Authenticated WebSocket event stream with reconnect cursors.
-- [ ] **API-03** Health/readiness endpoints and graceful shutdown.
-- [ ] **API-04** Local API binds to loopback by default and rejects unauthorized origins/clients.
+- [ ] **API-03** Health/readiness endpoints and graceful shutdown. **In Progress** — live/ready/version routes and lifecycle integration implemented.
+- [ ] **API-04** Local API binds to loopback by default and rejects unauthorized origins/clients. **In Progress** — loopback-only host gate, TrustedHost, exact CORS allowlist, body-size limit, request ID, and security headers implemented.
 - [ ] **PLAT-01** Android embedded-Python feasibility spike and supported dependency matrix.
 - [ ] **PLAT-02** Android backend lifecycle bridge, foreground execution rules, and Flutter integration.
 - [ ] **PLAT-03** Windows backend launcher and credential-store adapter.
@@ -178,6 +178,8 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
 
 ## Progress log
+
+| 2026-12-29 | API-01/API-03/API-04 | Added FastAPI v1 local app factory with health/readiness/version routes, lifecycle integration, loopback-only host gate, exact CORS allowlist, TrustedHost, bounded request bodies, request IDs, and security headers. 8 API host tests and combined 55-test suite pass in isolated Python 3.13.5 workspace; editable `[api,test]` install and compileall pass. Domain routes/auth/WebSocket remain open. | `feature/api-host-foundation` |
 
 | 2026-12-29 | CORE-06 | Fresh-process import guard blocks Flutter/FastAPI/Pydantic while exercising settings, SQLite repositories, local storage, DI, and lifecycle. Combined 39-test suite, editable `[api]` install, and compileall pass in isolated Python 3.13.5 workspace. | `feature/core-isolation-tests` |
 
