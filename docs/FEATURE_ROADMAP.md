@@ -53,12 +53,12 @@ Planning artifacts PLAN-01..PLAN-05 are complete. The internal adversarial secon
 - [ ] **CORE-04** File/storage abstraction for Android, desktop, Colab Local, and Google Drive. **In Progress** — common StorageProvider contract and bounded local filesystem adapter implemented; 6 file tests, combined 29-test suite, editable install, and compileall pass in isolated Python 3.13.5 workspace. Google Drive and platform-specific providers remain follow-up adapters.
 - [x] **CORE-05** Versioned Pydantic API contracts and compatibility policy. Strict v1 request models, forward-tolerant response models, generic envelopes, stable error contract, and optional Pydantic API extra; 9 API tests, combined 38-test suite, editable install with `[api]`, and compileall pass in isolated Python 3.13.5 workspace.
 - [x] **CORE-06** Unit tests proving core services run without Flutter or FastAPI. Fresh subprocess blocks Flutter/FastAPI/Pydantic imports while exercising settings, SQLite repositories, local file storage, DI, and lifecycle; combined 39-test suite passes in isolated Python 3.13.5 workspace.
-- [ ] **CORE-07** Platform runtime adapter interface and capability discovery. **In Progress** — explicit RuntimeAdapter Protocol, platform registry, and capability requirement resolver implemented; 8 runtime tests, combined 47-test suite, editable install with `[api]`, and compileall pass in isolated Python 3.13.5 workspace. No concrete Android/Desktop/Colab runtime adapter is claimed implemented.
+- [x] **CORE-07** Platform runtime adapter interface and capability discovery. Explicit RuntimeAdapter Protocol, platform registry, and capability requirement resolver; 8 runtime tests, combined 47-test suite, editable install with `[api]`, and compileall pass in isolated Python 3.13.5 workspace. No concrete Android/Desktop/Colab runtime adapter is claimed implemented.
 
 ## Phase 3 — API and platform runtime
 
 - [ ] **API-01** FastAPI REST API under `/api/v1`. **In Progress** — local app factory and version/health routes implemented; domain endpoints await authenticated service wiring.
-- [ ] **API-02** Authenticated WebSocket event stream with reconnect cursors.
+- [ ] **API-02** Authenticated WebSocket event stream with reconnect cursors. **In Progress** — durable SQLite event journal, central credential redaction, short-lived single-use connection tickets, scope/account filtering, and cursor-based WebSocket replay implemented; verification pending.
 - [ ] **API-03** Health/readiness endpoints and graceful shutdown. **In Progress** — live/ready/version routes and lifecycle integration implemented.
 - [ ] **API-04** Local API binds to loopback by default and rejects unauthorized origins/clients. **In Progress** — loopback-only host gate, TrustedHost, exact CORS allowlist, body-size limit, request ID, and security headers implemented.
 - [ ] **PLAT-01** Android embedded-Python feasibility spike and supported dependency matrix.
@@ -178,6 +178,8 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 - [ ] In the user-facing report, distinguish implemented, tested, unverified, and blocked work. Never imply a test or device check ran if it did not.
 
 ## Progress log
+
+| 2026-12-29 | API-02 | Added SQLite event journal migration v2, credential redaction, account-filtered cursors, short-lived single-use WebSocket tickets, Bearer-verifier contract, and reconnectable event stream. 7 event-journal/ticket tests plus 8 WebSocket tests; combined 70-test suite passes in isolated Python 3.13.5 workspace. Editable `[api,test]` install and compileall pass. | `feature/api-event-stream` |
 
 | 2026-12-29 | API-01/API-03/API-04 | Added FastAPI v1 local app factory with health/readiness/version routes, lifecycle integration, loopback-only host gate, exact CORS allowlist, TrustedHost, bounded request bodies, request IDs, and security headers. 8 API host tests and combined 55-test suite pass in isolated Python 3.13.5 workspace; editable `[api,test]` install and compileall pass. Domain routes/auth/WebSocket remain open. | `feature/api-host-foundation` |
 
