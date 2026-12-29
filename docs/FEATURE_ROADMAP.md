@@ -16,7 +16,7 @@ This roadmap is the source of truth for feature progress. Work item IDs must rem
 
 ## Phase 0 — Architecture and project governance
 
-Planning artifacts PLAN-01..PLAN-05 have been authored, but the phase is **not audit-cleared**. See [PLAN Audit Report](PLAN_AUDIT_REPORT.md). Do not begin SHA/security work or feature implementation until PLAN-AUD-01..PLAN-AUD-10 are closed and a second-pass review records PASS.
+Planning artifacts PLAN-01..PLAN-05 have been authored and remediation decisions for PLAN-AUD-01..10 are documented, but the phase is **not audit-cleared**. See [PLAN Audit Report](PLAN_AUDIT_REPORT.md) and [Architecture Security Decisions](PHASE0_ARCHITECTURE_SECURITY_DECISIONS.md). All findings are pending independent review; none is closed. Do not begin SHA/security work or feature implementation until a second-pass review records PASS.
 
 - [x] **PLAN-01** Define the no-VPS, multi-platform architecture baseline.
 - [x] **PLAN-02** Define shared Python core, platform adapters, API, CLI, and MCP boundaries.
@@ -182,16 +182,16 @@ Use this checklist at the end of every coding, documentation, or audit batch. Th
 
 ## Phase 0 audit gate
 
-- [ ] Close PLAN-AUD-01 — Android in-process versus loopback API decision.
-- [ ] Close PLAN-AUD-02 — Web authentication/session and browser security flow.
-- [ ] Close PLAN-AUD-03 — Supported no-VPS peer network topologies and limitations.
-- [ ] Close PLAN-AUD-04 — Independent peer recovery sequence and credential authority.
-- [ ] Close PLAN-AUD-05 — Observability/checkpoint data lifecycle and integrity policy.
-- [ ] Close PLAN-AUD-06 — Trust-boundary and credential/data-flow diagrams.
-- [ ] Close PLAN-AUD-07 — Remove or clearly deprecate stale wrapper workflow documentation.
-- [ ] Close PLAN-AUD-08 — Freeze existing Google Cloud OAuth clients and signing SHA-1 as compatibility constraints.
-- [ ] Close PLAN-AUD-09 — Decide repository branch/commit integrity policy.
-- [ ] Close PLAN-AUD-10 — Define actor/resource/operation capability and approval matrix.
+- [ ] Independently verify remediation for PLAN-AUD-01 — Android in-process versus loopback API decision.
+- [ ] Independently verify remediation for PLAN-AUD-02 — Web authentication/session and browser security flow.
+- [ ] Independently verify remediation for PLAN-AUD-03 — Supported no-VPS peer network topologies and limitations.
+- [ ] Independently verify remediation for PLAN-AUD-04 — Independent peer recovery sequence and credential authority.
+- [ ] Independently verify remediation for PLAN-AUD-05 — Observability/checkpoint data lifecycle and integrity policy.
+- [ ] Independently verify remediation for PLAN-AUD-06 — Trust-boundary and credential/data-flow diagrams.
+- [ ] Independently verify remediation for PLAN-AUD-07 — Remove or clearly deprecate stale wrapper workflow documentation.
+- [ ] Independently verify remediation for PLAN-AUD-08 — Freeze existing Google Cloud OAuth clients and signing SHA-1 as compatibility constraints.
+- [ ] Independently verify remediation for PLAN-AUD-09 — Decide repository branch/commit integrity policy.
+- [ ] Independently verify remediation for PLAN-AUD-10 — Define actor/resource/operation capability and approval matrix.
 - [ ] Perform independent second-pass review; record PASS/FAIL and evidence.
 
 No feature implementation is authorized while any gate item remains unchecked.
@@ -199,3 +199,6 @@ No feature implementation is authorized while any gate item remains unchecked.
 | Date | Work item(s) | Change / evidence | Commit |
 |---|---|---|---|
 | 2026-12-29 | PLAN-AUD-01..PLAN-AUD-10 | Initial document audit; 6 High and 4 Medium findings recorded in PLAN_AUDIT_REPORT.md. No feature code changed; gate closed pending remediation. | See audit-report commit |
+
+
+| 2026-12-29 | PLAN-AUD-01..PLAN-AUD-10 | Authored architecture/security remediation decisions; corrected README OAuth fingerprint guidance. All 10 findings are Remediated — Pending Review, none closed; no application code or feature implementation changed. | See remediation commits |
